@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -84,7 +84,17 @@ function ThreadHeader({ other, contextId, houseNm, onBack, children }) {
 }
 
 /** 대화 보기: 최신 30통, 위로 더 보기, 15초마다 새 쪽지 확인. 들어오면 읽음 처리된다. */
+/**
+ * 대화·새 쪽지 화면은 화면 높이에 맞춘 고정 높이라, 목록을 내린 채 열면 머리글(뒤로·상대 이름)이 위로 잘린다.
+ * 같은 경로(/messages?thread=)라 공통 '맨 위로' 규칙이 돌지 않으므로 새로 열 때만 맨 위로 올린다(뒤로가기로 돌아온 경우는 그대로).
+ */
+function useTopOnOpen() {
+  const navigationType = useNavigationType();
+  useLayoutEffect(() => { if (navigationType !== 'POP') window.scrollTo(0, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function ThreadView({ threadSeq, onBack }) {
+  useTopOnOpen();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -217,6 +227,7 @@ function ThreadView({ threadSeq, onBack }) {
 
 /** 새 쪽지: 프로필 카드에서 '쪽지 보내기'를 누르면 온다. 이미 대화가 있으면 그 대화로 바꿔 연다. */
 function ComposeView({ toUserSeq, contextId, onBack }) {
+  useTopOnOpen();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // staleTime 0: 캐시가 있어도 늘 새로 받는다(이미 대화가 생겼는지 최신 값으로 확인).

@@ -301,7 +301,11 @@ export default function AccountPage() {
   const openLogin = () => navigate(location.pathname + location.search, { state: { ...location.state, overlayLayers: [...(location.state?.overlayLayers || []), { id: 'layout', value: 'login' }] } });
   // 완료 안내는 화면 위쪽에 뜨므로, 아래쪽 칸에서 저장해도 보이게 맨 위로 올린다.
   // invalidateQueries: 'account'로 시작하는 캐시를 낡은 것으로 표시해 바로 다시 받게 한다. 바뀐 닉네임·캐릭터가 화면에 반영된다.
-  const finished = message => { setEditing(null); setNotice(message); queryClient.invalidateQueries({ queryKey: ACCOUNT_KEY }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // 양식을 닫으면 '변경' 버튼이 다시 생기므로, 키보드·화면 낭독기 사용자의 포커스를 그 버튼(취소)이나 완료 안내(저장)로 돌려준다.
+  const noticeRef = useRef(null);
+  const focusLater = find => requestAnimationFrame(() => find()?.focus({ preventScroll: true }));
+  const cancelEdit = kind => { setEditing(null); focusLater(() => document.querySelector(`[data-edit-trigger="${kind}"]`)); };
+  const finished = message => { setEditing(null); setNotice(message); queryClient.invalidateQueries({ queryKey: ACCOUNT_KEY }); window.scrollTo({ top: 0, behavior: 'smooth' }); focusLater(() => noticeRef.current); };
   const disableEmails = async () => {
     const result = await run(() => accountApi.disableFavoriteEmails());
     setEmailConfirm(false);
@@ -324,11 +328,11 @@ export default function AccountPage() {
 
   return <Box className="account-page">
     <header className="account-hero"><span className="account-eyebrow">MY ACCOUNT</span><h1>내 정보</h1><p>닉네임·비밀번호와 알림을 한곳에서 관리해요.</p></header>
-    {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
+    {notice && <Alert ref={noticeRef} tabIndex={-1} role="status" severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
     {summary.isError && <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => summary.refetch()}>다시 시도</Button>}>내 정보를 불러오지 못했어요.</Alert>}
 
     <section className="account-card account-profile" aria-label="프로필">
-      <button type="button" className="account-avatar-button" aria-label="프로필 캐릭터 바꾸기" aria-expanded={editing === 'icon'}
+      <button type="button" data-edit-trigger="icon" className="account-avatar-button" aria-label="프로필 캐릭터 바꾸기" aria-expanded={editing === 'icon'}
         onClick={() => { setEditing(editing === 'icon' ? null : 'icon'); setNotice(''); }}>
         <ProfileAvatar icon={data?.profileIcon} name={data?.nickname} size={60} decorative />
         <span className="account-avatar-edit" aria-hidden="true"><EditRounded /></span>
@@ -340,7 +344,7 @@ export default function AccountPage() {
     </section>
 
     {editing === 'icon' && <section className="account-card" aria-label="프로필 캐릭터 고르기">
-      <IconPicker current={data?.profileIcon || null} nickname={data?.nickname} onDone={finished} onCancel={() => setEditing(null)} />
+      <IconPicker current={data?.profileIcon || null} nickname={data?.nickname} onDone={finished} onCancel={() => cancelEdit('icon')} />
     </section>}
 
     <nav className="account-stats" aria-label="내 활동">
@@ -360,11 +364,11 @@ export default function AccountPage() {
       <h2 id="account-login-title"><LockOutlined fontSize="small" />로그인 정보</h2>
       <div className="account-row"><div><span className="account-label">이메일</span><span className="account-value">{data?.email || '—'}</span><small>로그인에 쓰는 주소는 바꿀 수 없어요.</small></div></div>
       <div className="account-row"><div><span className="account-label">닉네임</span><span className="account-value">{data?.nickname || '—'}</span></div>
-        {editing !== 'nickname' && <Button size="small" variant="outlined" onClick={() => { setEditing('nickname'); setNotice(''); }}>변경</Button>}</div>
-      {editing === 'nickname' && <NicknameForm current={data?.nickname} onDone={finished} onCancel={() => setEditing(null)} />}
+        {editing !== 'nickname' && <Button data-edit-trigger="nickname" size="small" variant="outlined" onClick={() => { setEditing('nickname'); setNotice(''); }}>변경</Button>}</div>
+      {editing === 'nickname' && <NicknameForm current={data?.nickname} onDone={finished} onCancel={() => cancelEdit('nickname')} />}
       <div className="account-row"><div><span className="account-label">비밀번호</span><span className="account-value">••••••••</span></div>
-        {editing !== 'password' && <Button size="small" variant="outlined" onClick={() => { setEditing('password'); setNotice(''); }}>변경</Button>}</div>
-      {editing === 'password' && <PasswordForm onDone={finished} onCancel={() => setEditing(null)} />}
+        {editing !== 'password' && <Button data-edit-trigger="password" size="small" variant="outlined" onClick={() => { setEditing('password'); setNotice(''); }}>변경</Button>}</div>
+      {editing === 'password' && <PasswordForm onDone={finished} onCancel={() => cancelEdit('password')} />}
     </section>
 
     <MessageSettings />
@@ -384,9 +388,9 @@ export default function AccountPage() {
         <Button size="small" variant="outlined" onClick={() => { logout(); navigate('/', { replace: true }); }}>로그아웃</Button></div>
       <div className="account-row account-danger"><div><span className="account-value">회원 탈퇴</span>
         <small>관심 공고·알림·캘린더 연결과 이메일·닉네임이 지워져요. 작성한 이야기는 '탈퇴회원'으로 남아요. 되돌릴 수 없어요.</small></div>
-        {editing !== 'withdraw' && <Button size="small" color="error" onClick={() => { setEditing('withdraw'); setNotice(''); }}>탈퇴</Button>}</div>
+        {editing !== 'withdraw' && <Button data-edit-trigger="withdraw" size="small" color="error" onClick={() => { setEditing('withdraw'); setNotice(''); }}>탈퇴</Button>}</div>
       {/* 탈퇴가 끝나면 이전 회원의 캐시가 남지 않게 React Query 캐시를 모두 비우고(queryClient.clear) 로그아웃한다. */}
-      {editing === 'withdraw' && <WithdrawForm phrase={data?.withdrawPhrase || '탈퇴합니다'} onCancel={() => setEditing(null)}
+      {editing === 'withdraw' && <WithdrawForm phrase={data?.withdrawPhrase || '탈퇴합니다'} onCancel={() => cancelEdit('withdraw')}
         onDone={message => { queryClient.clear(); logout({ server: false, clearDrafts: true }); setFarewell(message); window.scrollTo({ top: 0 }); }} />}
     </section>
 

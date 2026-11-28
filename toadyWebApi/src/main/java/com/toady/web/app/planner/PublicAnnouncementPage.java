@@ -160,24 +160,63 @@ public class PublicAnnouncementPage {
      * 그 지역에 목록에 보이는 공고가 하나도 없으면(시·군·구 페이지가 404) '전체 보기' 링크를 두지 않는다.
      */
     String nearby(String id,Regions.Region region) {
-        if(region==null || index==null) return "";
+        Nearby found=nearbyList(id,region);
+        if(found==null) return "";
+        String label=region.district()==null?region.sido().name():region.district();
+        StringBuilder out=new StringBuilder("<section class='card list'><h2>같은 ").append(region.district()==null?"시·도":"시·군·구").append("의 다른 공고 <span class='muted'>")
+            .append(esc(label)).append("</span></h2>");
+        if(found.picked().isEmpty()) out.append("<p class='empty'>최근 1년 안에 이 지역의 다른 공고가 없어요.</p>");
+        for(var entry:found.picked()) out.append(PublicRegionPages.item(domain,entry,found.today()));
+        if(!found.regionListed()) return out.append("</section>").toString();
+        return out.append("<a class='cta secondary' href='").append(esc(domain+region.path())).append("'>").append(esc(region.label())).append(" 청약 전체 보기</a></section>").toString();
+    }
+    /**
+     * 같은 지역 다른 공고의 공통 선택(공개 페이지 HTML과 앱 상세의 '같은 지역 다른 공고'가 같은 목록을 쓴다).
+     * regionListed: 지역 공개 페이지가 열리는지(시·군·구에 목록에 보이는 공고가 하나도 없으면 그 페이지는 404라 링크를 두지 않는다).
+     * 지역을 모르거나 공개 목록을 읽지 못하면 null.
+     */
+    record Nearby(java.time.LocalDate today,List<PublicAnnouncementIndex.Entry> picked,boolean regionListed) { }
+    Nearby nearbyList(String id,Regions.Region region) {
+        if(region==null || index==null) return null;
         java.time.LocalDate today;
         List<PublicAnnouncementIndex.Entry> inRegion;
         try {
             today=index.today();
             inRegion=index.recent().stream().filter(entry -> entry.listed(today) && entry.region()!=null && entry.region().sido().equals(region.sido())
                 && (region.district()==null || region.district().equals(entry.region().district()))).toList();
-        } catch(RuntimeException unavailable) { return ""; }
+        } catch(RuntimeException unavailable) { return null; }
         List<PublicAnnouncementIndex.Entry> same=inRegion.stream().filter(entry -> !entry.id().equals(id)).toList();
-        String label=region.district()==null?region.sido().name():region.district();
-        StringBuilder out=new StringBuilder("<section class='card list'><h2>같은 ").append(region.district()==null?"시·도":"시·군·구").append("의 다른 공고 <span class='muted'>")
-            .append(esc(label)).append("</span></h2>");
         var picked=PublicAnnouncementIndex.ordered(same,today).stream().limit(NEARBY).toList();
-        if(picked.isEmpty()) out.append("<p class='empty'>최근 1년 안에 이 지역의 다른 공고가 없어요.</p>");
-        for(var entry:picked) out.append(PublicRegionPages.item(domain,entry,today));
-        if(inRegion.isEmpty() && region.district()!=null) return out.append("</section>").toString();
-        return out.append("<a class='cta secondary' href='").append(esc(domain+region.path())).append("'>").append(esc(region.label())).append(" 청약 전체 보기</a></section>").toString();
+        return new Nearby(today,picked,!(inRegion.isEmpty() && region.district()!=null));
     }
+
+    /** 앱 상세 '같은 지역 다른 공고' 한 줄. status: OPEN·UPCOMING·CLOSED(공개 목록과 같은 판정). 날짜는 YYYY-MM-DD, 없으면 null. */
+    public record NearbyItem(String id,String houseNm,String typeLabel,String houseKind,String status,String start,String end,String announced,String address) { }
+    /** regionPath: 앱의 지역별 청약 주소(지역 페이지가 없으면 null). scope: district(시·군·구) 또는 sido(시·도). */
+    public record NearbyResponse(String regionLabel,String regionPath,String scope,List<NearbyItem> items) { }
+    // @GetMapping: 앱 상세가 상세 아래에 '같은 지역 다른 공고'를 붙이려고 부른다. 공개 목록 캐시(30분)만 읽어 가볍다.
+    @GetMapping("/api/v1/public/nearby-announcements/{type}/{house}/{notice}")
+    public ResponseEntity<NearbyResponse> nearbyItems(@PathVariable String type,@PathVariable String house,@PathVariable String notice) {
+        if(!valid(type,house,notice)) return ResponseEntity.notFound().build();
+        if(overrides!=null && overrides.hidden(type.toUpperCase(Locale.ROOT).replace('-','_'),house,notice)) return ResponseEntity.notFound().build();
+        String id=type+"/"+house+"/"+notice;
+        java.util.Optional<PublicAnnouncementIndex.Entry> indexed;
+        try { indexed = index==null ? java.util.Optional.empty() : index.find(id); } catch(RuntimeException unavailable) { indexed = java.util.Optional.empty(); }
+        // 지역은 공고 페이지와 같은 기준(공개 목록의 지역, 목록에 없는 지난 공고는 주소)으로 정한다.
+        Regions.Region region = indexed.map(PublicAnnouncementIndex.Entry::region).orElse(null);
+        if(region==null && indexed.isEmpty()) {
+            try { region=Regions.of(summaries.get(type,house,notice).address()).orElse(null); }
+            catch(EntityNotFoundException missing) { return ResponseEntity.notFound().build(); }
+        }
+        Nearby found=nearbyList(id,region);
+        CacheControl cache=CacheControl.maxAge(Duration.ofMinutes(5));
+        if(found==null) return ResponseEntity.ok().cacheControl(cache).body(new NearbyResponse(null,null,null,List.of()));
+        List<NearbyItem> items=found.picked().stream().map(entry -> new NearbyItem(entry.id(),entry.houseNm(),entry.typeLabel(),entry.houseKind(),
+            entry.status(found.today()).name(),iso(entry.start()),iso(entry.end()),iso(entry.announced()),entry.address())).toList();
+        return ResponseEntity.ok().cacheControl(cache).body(new NearbyResponse(region.label(),found.regionListed()?region.path():null,
+            region.district()==null?"sido":"district",items));
+    }
+    private static String iso(java.time.LocalDate day) { return day==null?null:day.toString(); }
     // @GetMapping: 공유 카드 PNG. produces로 image/png를 알리고, 그린 결과는 메모리(최대 64MB)에 10분 둔다.
     @GetMapping(value="/api/v1/public/announcement-images/{type}/{house}/{notice}.png",produces=MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> image(@PathVariable String type,@PathVariable String house,@PathVariable String notice,@RequestParam(defaultValue="detail") String tabType) throws IOException {

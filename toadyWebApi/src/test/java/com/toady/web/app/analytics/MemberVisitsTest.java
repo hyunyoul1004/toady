@@ -67,4 +67,15 @@ class MemberVisitsTest {
         assertTrue(UsageEventController.validPair("guest_import", "tool/import-6"));
         assertFalse(UsageEventController.validPair("guest_import", "tool/import-17"), "정확한 개수는 받지 않는다");
     }
+
+    @Test
+    void detailNextStepEventsTakeAnnouncementsAndClientKindTakesOnlyKnownGroups() {
+        for (String action : new String[]{"calendar_add", "alert_cta", "related_open"}) {
+            assertTrue(UsageEventController.validPair(action, "apt/2026000553/2026000553"), action);
+            assertFalse(UsageEventController.validPair(action, "tool/calendar"), action + "는 공고만 받는다");
+        }
+        for (String kind : new String[]{"pwa", "kakao", "naver", "inapp", "mobile", "pc"}) assertTrue(UsageEventController.validPair("client_kind", "tool/client-" + kind));
+        assertFalse(UsageEventController.validPair("client_kind", "tool/client-chrome"), "브라우저 이름은 받지 않는다");
+        assertFalse(UsageEventController.validPair("client_kind", "apt/1/1"));
+    }
 }

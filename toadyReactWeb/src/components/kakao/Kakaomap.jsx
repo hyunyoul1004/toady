@@ -16,7 +16,7 @@ import TuneRounded from '@mui/icons-material/TuneRounded';
 import FormatListBulletedRounded from '@mui/icons-material/FormatListBulletedRounded';
 import MyLocationRounded from '@mui/icons-material/MyLocationRounded';
 import {useHistoryOverlay} from '@/hooks/useHistoryOverlay';
-import {closeStackSteps,liftedOverlayStates,stackedDetailState} from '@/utils/overlay.util';
+import {closeStackSteps,liftedOverlayStates,stackedDetailTarget} from '@/utils/overlay.util';
 import {trackAction} from '@/features/analytics/trackAction';
 import {ensureKakaoLoaded} from '@/config/ensureKakaoLoaded';
 import {koreaToday} from '@/features/planner/plannerUtils';
@@ -72,11 +72,8 @@ export default function Kakaomap({subscriptDetail:detail={}}) {
   // 지도에서 고른 단지·공고(price-map-complex)와 전체 화면(map-fullscreen) 레이어는 새 공고로 따라가지 않게 빼고 넘긴다
   // (남기면 새 공고에서 '닫기'·전체 화면 닫기가 이전 공고로 뒤로가기 됐다).
   // stackedDetailState가 이전 상세를 닫는 칸 수를 적어 두어, 새 공고의 '닫기'(X)는 쌓인 상세를 모두 닫고 목록으로 돌아간다(detailCloseSteps).
-  const openSale=id=>{const next=new URLSearchParams(routeLocation.search);next.set('subscriptSeq',id);next.set('tabType','map');
-    const state=stackedDetailState(routeLocation.state,['price-map-complex','map-fullscreen']);
-    // 공고 주소(/announcements/종류/번호/번호)로 연 상세는 주소 경로가 공고를 정하므로 경로째 바꾼다(쿼리만 바꾸면 같은 공고에 머문다).
-    if(routeLocation.pathname.startsWith('/announcements/')){next.delete('subscriptSeq');navigate({pathname:`/announcements/${id}`,search:`?${next}`},{state});return;}
-    navigate({pathname:routeLocation.pathname,search:`?${next}`},{state});};
+  // 공고 주소(/announcements/종류/번호/번호)로 연 상세는 주소 경로가 공고를 정하므로 경로째 바꾼다(stackedDetailTarget).
+  const openSale=id=>{const {to,state}=stackedDetailTarget(routeLocation,id,'map',['price-map-complex','map-fullscreen']);navigate(to,{state});};
   const today=koreaToday();
   const saleBubbles=useRef(new Map()),salePanelRef=useRef(null);
   // 검색 예시는 공고 지역의 동 이름으로(다른 지역 공고에 파주 예시가 보이지 않게).

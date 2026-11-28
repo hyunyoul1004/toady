@@ -35,6 +35,11 @@
             <ul class="rank" th:unless="${#lists.isEmpty(mapTools)}"><li th:each="t : ${mapTools}">
                 <span class="name" th:text="${t.label}" th:title="${t.key}"></span><span class="bar"><i th:style="${'width:' + t.percent + '%'}"></i></span><em th:text="${t.count + '회 · ' + t.visitors + '명'}"></em></li></ul>
         </section>
+        <section class="panel"><div class="panel-head"><h2>접속 환경 · 28일</h2><span class="panel-note">환경별 방문자 합계 대비 · 한 사람이 여러 환경이면 각각 셈 · 앱 안 브라우저는 웹 푸시를 받을 수 없음</span></div>
+            <div class="empty" th:if="${#lists.isEmpty(clients)}"><p>아직 접속 환경 기록이 없습니다. 이번 배포 뒤 방문부터 셉니다.</p></div>
+            <ul class="rank" th:unless="${#lists.isEmpty(clients)}"><li th:each="c : ${clients}">
+                <span class="name" th:text="${c.label}" th:title="${c.key}"></span><span class="bar"><i th:style="${'width:' + c.percent + '%'}"></i></span><em th:text="${c.visitors + '명 · ' + c.percent + '%'}"></em></li></ul>
+        </section>
         <section class="panel" th:with="sp=${signupPrompts}"><div class="panel-head"><h2>가입 권유 · 28일</h2><span class="panel-note">목표: 주 5명 가입 · 클릭률 5% · 노출·클릭은 탭당 1회, 캘린더는 로그인 완료 기준</span></div>
             <ul class="rank"><li th:each="p : ${sp.prompts}">
                 <span class="name" th:text="${p.label}" th:title="${p.key}"></span><span class="bar"><i th:style="${'width:' + (p.rate != null ? (p.rate > 100 ? 100 : p.rate) : 0) + '%'}"></i></span>
@@ -93,6 +98,19 @@
         </p>
         <p class="hint">신규 방문자: 첫 방문 전 28일 동안 방문이 없고 첫 방문이 13~27일 전인 방문자(재방문 판정 기간 7~13일이 끝난 사람만 셉니다). 알림은 첫 방문 7일 안에 켠 경우만 셉니다. 관심이 많은 사람이 알림을 켜기도 하므로, 두 비율의 차이는 알림 효과를 가늠하는 참고값입니다.</p>
         </th:block>
+    </section>
+    <section class="panel spaced" th:with="ns=${nextSteps}"><div class="panel-head"><h2>공고 상세 다음 행동 · 최근 28일</h2><span class="panel-note" th:text="${'상세를 본 방문자 ' + #numbers.formatInteger(ns.viewers,1,'COMMA') + '명 기준 · 행동별로 따로 셈'}"></span></div>
+        <div class="alert error" th:if="${ns.error}" th:text="${ns.error}"></div>
+        <ul class="sources funnel" th:unless="${ns.error}">
+            <li th:each="step : ${ns.steps}"><div><strong th:text="${step.label}"></strong></div><span class="bar"><i th:style="${'width:' + (step.percent < 1 and step.visitors > 0 ? 1 : step.percent) + '%'}"></i></span><em th:text="${#numbers.formatInteger(step.visitors,1,'COMMA') + '명 · ' + step.percent + '%'}"></em></li>
+        </ul>
+        <p class="hint">순서가 있는 흐름이 아니라 상세를 본 사람 중 각 행동을 한 사람의 비율입니다. 관심 저장·알림 켬은 상세 밖(목록·나의 청약 등)에서 한 경우도 들어갑니다. 다른 공고 열기·알림 받기 누름·캘린더 추가는 이번 배포 뒤부터 기록됩니다(이전 기간은 0).</p>
+    </section>
+    <section class="panel spaced"><div class="panel-head"><h2>첫 화면 · 최근 28일</h2><span class="panel-note">세션의 첫 조회 화면 · 외부 = 유입처가 기록된 세션</span></div>
+        <div class="empty" th:if="${#lists.isEmpty(entryPages)}"><p>최근 28일 방문이 없습니다.</p></div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(entryPages)}"><table class="metrics"><thead><tr><th>첫 화면</th><th>세션</th><th>비율</th><th>검색에서</th><th>외부 전체</th></tr></thead><tbody>
+            <tr th:each="e : ${entryPages}"><td><strong th:text="${e.label}" th:title="${e.path}"></strong></td><td th:text="${e.sessions}"></td><td th:text="${e.percent + '%'}"></td><td th:text="${e.search}"></td><td th:text="${e.external}"></td></tr>
+        </tbody></table></div>
     </section>
     <section class="panel spaced"><div class="panel-head"><h2>유입 경로 · 최근 28일</h2><span class="panel-note" th:text="${'세션 ' + report.sourceSessions + '개 · 검색 ' + report.searchPercent + '%'}"></span></div>
         <div class="alert notice" th:if="${report.sourceNotice}" th:text="${report.sourceNotice}"></div>

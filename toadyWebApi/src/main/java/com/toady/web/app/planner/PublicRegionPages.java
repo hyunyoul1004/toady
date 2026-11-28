@@ -192,7 +192,9 @@ public class PublicRegionPages {
         String badge = switch (entry.status(today)) { case OPEN -> "<span class='badge open'>접수 중</span>"; case UPCOMING -> "<span class='badge'>예정</span>"; default -> "<span class='badge'>마감</span>"; };
         String period = entry.start() == null ? "모집공고 " + PublicHtml.shortDate(entry.announced(), today)
             : "접수 " + PublicHtml.receiptPeriod(entry.start(), entry.end(), " ~ ", true, day -> PublicHtml.shortDate(day, today));
-        String kind = entry.houseKind().isBlank() ? entry.typeLabel() : entry.typeLabel() + " · " + entry.houseKind();
+        // 유형 이름과 주택 구분이 같은 말이면(임의공급 · 임의공급) 한 번만 적는다. 앱 상세의 같은 지역 목록(detailNextRules.nearbyLine)과 같은 규칙.
+        boolean same = entry.houseKind().replaceAll("\\s", "").equals(entry.typeLabel().replaceAll("\\s", ""));
+        String kind = entry.houseKind().isBlank() || same ? entry.typeLabel() : entry.typeLabel() + " · " + entry.houseKind();
         return "<a href='" + esc(domain + entry.path()) + "'><strong>" + badge + esc(entry.houseNm()) + "</strong><span class='muted'>" + esc(kind + " · " + period)
             + "</span><br><span class='muted'>" + esc(entry.address()) + "</span></a>";
     }

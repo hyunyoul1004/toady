@@ -66,22 +66,35 @@ function generateMonthWeeks(targetDate) {
   return weeks;
 }
 
+// 사용자가 고른 날짜·목록 펼침을 탭(세션 저장소)에 남긴다. 다른 메뉴를 다녀오거나 달력/목록 보기를 바꿔 이 달력이 다시 그려져도
+// 같은 날짜가 선택된 채로 돌아온다(펼친 주가 바뀌면 페이지 높이가 달라져 뒤로가기 스크롤 복원도 어긋난다). 달이 다르면 쓰지 않는다.
+// 지역 캘린더(/regions/…)와 첫 화면 캘린더는 따로 기억한다(한쪽에서 고른 날짜·접힘이 다른 쪽에 남지 않게).
+const pickKey = () => { const path = typeof window === 'undefined' ? '' : window.location.pathname; return `toady.calendarPick:${path.startsWith('/regions/') ? path : 'home'}`; };
+function readPick(month) {
+  try { const saved = JSON.parse(sessionStorage.getItem(pickKey()) || 'null'); return saved && saved.month === month && /^\d{4}-\d{2}-\d{2}$/.test(saved.date || '') ? saved : null; }
+  catch { return null; }
+}
+function writePick(month, date, open) { try { sessionStorage.setItem(pickKey(), JSON.stringify({ month, date, open })); } catch { /* 이번 화면에서만 기억 */ } }
+
 export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen, status = 'ready' }) {
   // 불러오는 중·오류일 때 빈 달력을 '0건/일정 없음'으로 보이지 않는다.
   const ready = status === 'ready';
+  const initialPick = useMemo(() => readPick(dayjs(currentDate).format('YYYY-MM')), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedDate, setSelectedDate] = useState('');
-  const [isListOpen, setIsListOpen] = useState(true);
+  const [isListOpen, setIsListOpen] = useState(initialPick ? initialPick.open !== false : true);
   // 사용자가 직접 누른 날짜. 데이터가 다시 와도 이 선택을 지키려고 기억해 둔다(표시용이 아니라 ref).
-  const userSelectedDate=useRef('');
+  const userSelectedDate=useRef(initialPick?.date || '');
 
   // 날짜 클릭 시 토글 동작: 같은 날짜를 다시 누르면 닫힘/열림 토글, 다른 날짜는 선택 및 열림
   const handleDateClick = (dateStr) => {
     userSelectedDate.current=dateStr;
+    const month=dateStr.slice(0,7);
     if (selectedDate === dateStr) {
-      setIsListOpen((prev) => !prev);
+      setIsListOpen((prev) => { writePick(month, dateStr, !prev); return !prev; });
     } else {
       setSelectedDate(dateStr);
       setIsListOpen(true);
+      writePick(month, dateStr, true);
     }
   };
 
@@ -102,7 +115,9 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
     setSelectedDate(calendarSelection(calendarMonth,Object.keys(eventsByDate),today,userSelectedDate.current,fallback));
   }, [calendarMonth,eventsByDate,today,fallback]);
   // 목록은 달이 바뀔 때만 다시 펼친다(필터·데이터만 바뀌면 사용자가 접은 상태를 유지).
-  useEffect(() => { setIsListOpen(true); }, [calendarMonth]);
+  // 처음 그릴 때는 남겨 둔 펼침 상태를 지킨다(다른 메뉴를 다녀온 경우).
+  const shownMonth = useRef(calendarMonth);
+  useEffect(() => { if (shownMonth.current === calendarMonth) return; shownMonth.current = calendarMonth; setIsListOpen(true); }, [calendarMonth]);
 
   // 현재 선택된 날짜의 공고 목록
   const selectedEvents = useMemo(() => {

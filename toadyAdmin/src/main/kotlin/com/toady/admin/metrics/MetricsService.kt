@@ -236,6 +236,56 @@ class MetricsService(private val jdbc: JdbcTemplate, private val exclusions: Exc
 		rows.map { (path, views, people) -> Ranked(path, PAGE_NAMES[path] ?: path, views, people, views * 100 / max) }
 	} catch (missing: DataAccessException) { emptyList() }
 
+	/**
+	 * 공고 상세 다음 행동(최근 days일, 사람 수). 분모는 공고 상세를 본 방문자이고, 행동별로 따로 센다(순서가 있는 흐름이 아니다).
+	 * 다른 공고 열기(related_open)·일정 알림 받기 누름(alert_cta)·캘린더 추가(calendar_add)·관심 저장·알림 켬(메일·푸시).
+	 */
+	data class NextSteps(val days: Int, val viewers: Long, val steps: List<Step>, val error: String?)
+	fun nextSteps(days: Int = 28, today: LocalDate = Kst.today()): NextSteps = try {
+		val start = today.minusDays((days - 1).toLong())
+		val acted = HashMap<String, HashSet<String>>()
+		jdbc.query("SELECT DISTINCT VISITOR_ID,ACTION_NAME FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? " +
+			"AND ACTION_NAME IN ('detail_view','related_open','alert_cta','calendar_add','favorite_add','alert_enable','push_enable')${exclusions.clause()}",
+			RowCallbackHandler { r -> acted.getOrPut(r.getString(2)) { HashSet() }.add(r.getString(1)) }, start, today)
+		val viewers = acted["detail_view"] ?: emptySet<String>()
+		val base = viewers.size.toLong()
+		fun step(label: String, vararg actions: String): Step {
+			val people = actions.flatMap { acted[it] ?: emptySet() }.toSet().count { it in viewers }.toLong()
+			return Step(label, people, if (base == 0L) 0 else people * 100 / base)
+		}
+		NextSteps(days, base, listOf(step("다른 공고 열기(같은 지역)", "related_open"), step("‘일정 알림 받기’ 누름", "alert_cta"),
+			step("캘린더에 일정 추가", "calendar_add"), step("관심 공고 저장", "favorite_add"), step("알림 켬(메일·푸시)", "alert_enable", "push_enable")), null)
+	} catch (missing: DataAccessException) { NextSteps(days, 0, emptyList(), "상세 다음 행동을 읽지 못했습니다. TB_USAGE_EVENT 조회 권한을 확인하세요.") }
+
+	/** 접속 환경(최근 days일, 방문자 수). 한 사람이 여러 환경으로 오면 각각 센다. 측정 이름은 웹 clientKind와 같다. */
+	fun clients(days: Int = 28, today: LocalDate = Kst.today()): List<Ranked> = try {
+		val rows = jdbc.query("SELECT SUBJECT_ID, COUNT(DISTINCT VISITOR_ID) FROM TB_USAGE_EVENT WHERE ACTION_NAME='client_kind' AND VISIT_DATE >= ?${exclusions.clause()} GROUP BY SUBJECT_ID",
+			{ r, _ -> r.getString(1) to r.getLong(2) }, today.minusDays((days - 1).toLong())).filter { it.first in CLIENT_NAMES }
+		val total = rows.sumOf { it.second }
+		rows.sortedByDescending { it.second }.map { (subject, people) -> Ranked(subject, CLIENT_NAMES.getValue(subject), people, people, if (total == 0L) 0 else people * 100 / total) }
+	} catch (missing: DataAccessException) { emptyList() }
+
+	/**
+	 * 첫 화면(최근 days일, 세션 기준): 세션의 첫 조회 화면과 그 세션이 외부(검색 등)에서 왔는지.
+	 * 검색으로 들어온 사람이 어느 화면에 먼저 닿는지 본다. 유입처는 세션 첫 조회에만 기록된다(PageViewController).
+	 */
+	data class Entry(val path: String, val label: String, val sessions: Long, val search: Long, val external: Long, val percent: Long)
+	fun entryPages(days: Int = 28, today: LocalDate = Kst.today()): List<Entry> = try {
+		// 세션마다 첫 조회 시각과 유입처를 DB에서 묶어(유입처는 세션 첫 조회에만 있어 MAX로 충분) 세션 수만큼만 읽는다.
+		// 조회 기록 전체를 관리자 메모리로 가져오지 않는다. 같은 시각 조회가 둘이면 먼저 읽은 한 줄만 쓴다.
+		class First(val path: String, val host: String?)
+		val firsts = HashMap<String, First>()
+		jdbc.query("SELECT f.SESSION_ID,p.PAGE_PATH,f.HOST FROM (SELECT SESSION_ID,MIN(REG_DT) AS FIRST_AT,MAX(REFERRER_HOST) AS HOST FROM TB_PAGE_VIEW " +
+			"WHERE VISIT_DATE BETWEEN ? AND ?${exclusions.clause()} GROUP BY SESSION_ID) f JOIN TB_PAGE_VIEW p ON p.VISIT_DATE BETWEEN ? AND ? AND p.SESSION_ID=f.SESSION_ID AND p.REG_DT=f.FIRST_AT",
+			// 바깥 조인에도 날짜 범위를 줘야 (VISIT_DATE, SESSION_ID) 인덱스를 타고 전 기간을 훑지 않는다.
+			RowCallbackHandler { r -> firsts.putIfAbsent(r.getString(1), First(r.getString(2), r.getString(3))) }, today.minusDays((days - 1).toLong()), today, today.minusDays((days - 1).toLong()), today)
+		val total = maxOf(1, firsts.size)
+		firsts.values.groupBy { it.path }.map { (path, list) ->
+			val external = list.mapNotNull { it.host }
+			Entry(path, PAGE_NAMES[path] ?: path, list.size.toLong(), external.count { sourceLabel(it).startsWith("검색") }.toLong(), external.size.toLong(), list.size * 100L / total)
+		}.sortedByDescending { it.sessions }.take(8)
+	} catch (missing: DataAccessException) { emptyList() }
+
 	/** 가입 권유 한 순간의 노출·클릭(최근 days일, 사람 수 기준이 아니라 횟수). */
 	data class Prompt(val key: String, val label: String, val views: Long, val clicks: Long) {
 		val rate: Long? get() = if (views == 0L) null else clicks * 100 / views
@@ -364,6 +414,9 @@ class MetricsService(private val jdbc: JdbcTemplate, private val exclusions: Exc
 			"tool/signup-calendar" to "캘린더 연동", "tool/signup-story" to "이야기 쓰기")
 		val MAP_TOOL_NAMES = mapOf("tool/map-fullscreen" to "지도 전체 화면", "tool/map-measure" to "거리 재기", "tool/map-radius" to "반경 그리기",
 			"tool/map-search" to "지도 검색", "tool/map-suggest" to "검색 자동완성 선택")
+		/** 접속 환경 이름(웹 pageViews.clientKind, API UsageEventController.CLIENT_KINDS와 같은 목록). */
+		val CLIENT_NAMES = linkedMapOf("tool/client-mobile" to "휴대폰 브라우저", "tool/client-pc" to "PC 브라우저", "tool/client-naver" to "네이버 앱 안 브라우저",
+			"tool/client-kakao" to "카카오톡 안 브라우저", "tool/client-inapp" to "그 밖의 앱 안 브라우저", "tool/client-pwa" to "홈 화면 앱")
 		val PAGE_NAMES = mapOf("/" to "청약 캘린더", "/announcements" to "공고 상세", "/match" to "맞춤 청약", "/match/zupzup" to "무순위·줍줍", "/score" to "가점 계산기",
 			"/my" to "나의 청약", "/faq" to "자주 묻는 질문", "/this-week" to "이번 주 청약", "/regions" to "지역별 청약", "/login" to "로그인", "/certify" to "이메일 인증",
 			"/showSubscriptDetail" to "공고 상세(이전 주소)")
@@ -372,10 +425,15 @@ class MetricsService(private val jdbc: JdbcTemplate, private val exclusions: Exc
 		fun sourceLabel(host: String): String {
 			val h = host.lowercase(Locale.ROOT)
 			return when {
+				// gemini.google.com은 구글 검색 정규식에도 맞으므로 AI 검색을 먼저 본다.
+				AI_SEARCH.any { isHost(h, it) } -> "AI 검색"
 				GOOGLE.matches(h) -> "검색 · 구글"
 				isHost(h, "naver.com") -> if (isHost(h, "cafe.naver.com")) "네이버 카페" else if (isHost(h, "blog.naver.com")) "네이버 블로그" else "검색 · 네이버"
 				isHost(h, "daum.net") -> if (isHost(h, "cafe.daum.net")) "다음 카페" else "검색 · 다음"
 				isHost(h, "bing.com") -> "검색 · 빙"
+				// 안드로이드 구글 앱 검색은 referrer가 android-app://com.google.android.googlequicksearchbox 로 온다.
+				h == "com.google.android.googlequicksearchbox" -> "검색 · 구글"
+				isHost(h, "tistory.com") -> "티스토리 블로그"
 				h.startsWith("push.") -> "알림 · " + (PUSH_OPEN_NAMES["tool/push-" + h.removePrefix("push.")] ?: "기타 알림")
 				isHost(h, "kakao.com") || isHost(h, "kakaocorp.com") -> "카카오톡·카카오"
 				SNS.any { isHost(h, it) } -> "SNS"
@@ -383,6 +441,7 @@ class MetricsService(private val jdbc: JdbcTemplate, private val exclusions: Exc
 			}
 		}
 		private val GOOGLE = Regex("(?:.+\\.)?google\\.(?:com|co\\.[a-z]{2}|com\\.[a-z]{2}|[a-z]{2})")
+		private val AI_SEARCH = listOf("perplexity.ai", "chatgpt.com", "chat.openai.com", "gemini.google.com", "copilot.microsoft.com", "claude.ai")
 		private val SNS = listOf("instagram.com", "threads.net", "threads.com", "facebook.com", "t.co", "x.com", "twitter.com")
 		fun isHost(host: String, domain: String) = host == domain || host.endsWith(".$domain")
 		/** 재방문 지표에서 공고 키의 당첨자 발표일을 읽을 상세 테이블(고정 목록). */

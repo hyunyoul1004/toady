@@ -111,5 +111,5 @@ export function usePlanner() {
   async function disableEmails() { if (useAuthStore.getState().user?.userSeq !== userSeq) throw Error('계정이 변경되었습니다. 다시 시도해 주세요.'); await apiClient.post('/api/v1/me/favorites/disable-emails', {}); await client.invalidateQueries({ queryKey: key }); }
   return { scope: userSeq || 'guest', items, guestCount: local.length, loggedIn: Boolean(userSeq), isLoading: Boolean(userSeq) && query.isLoading,
     error: userSeq ? query.error : null, refetch: query.refetch, save, remove, importGuest, disableEmails,
-    guestRefreshError: guestSummaries.error, remindersEnabled: settings.data?.remindersEnabled === true };
+    guestRefreshError: guestSummaries.error, remindersEnabled: settings.data?.remindersEnabled === true, remindersLoading: settings.isLoading };
 }

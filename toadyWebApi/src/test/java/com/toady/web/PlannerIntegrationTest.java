@@ -611,6 +611,17 @@ class PlannerIntegrationTest {
         String far=html(mvc.perform(get("/api/v1/public/announcements/apt/F2/N1")).andExpect(status().isOk()));
         mvc.perform(get("/api/v1/public/regions/{sido}/{district}","경기도","연천군")).andExpect(status().isNotFound());
         assertFalse(far.contains("cta secondary' href='https://www.toady.co.kr/regions/"+enc("경기도")+"/"+enc("연천군")+"'"),"404인 시·군·구 페이지로 잇지 않는다");
+        // 앱 상세의 '같은 지역 다른 공고'도 공개 페이지와 같은 목록·순서·지역 링크 판정을 쓴다.
+        var near=json.readTree(mvc.perform(get("/api/v1/public/nearby-announcements/apt/H1/N1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("경기도 파주시",near.path("regionLabel").asText());
+        assertEquals("district",near.path("scope").asText());
+        assertEquals("/regions/"+enc("경기도").replace("+","%20")+"/"+enc("파주시").replace("+","%20"),near.path("regionPath").asText());
+        java.util.List<String> ids=new java.util.ArrayList<>();near.path("items").forEach(item->ids.add(item.path("id").asText()));
+        assertTrue(ids.contains("apt/P1/N1") && !ids.contains("apt/H1/N1") && !ids.contains("apt/F1/N1"),ids.toString());
+        var farJson=json.readTree(mvc.perform(get("/api/v1/public/nearby-announcements/apt/F2/N1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertTrue(farJson.path("regionPath").isNull(),"404인 시·군·구 페이지 주소는 주지 않는다");
+        mvc.perform(get("/api/v1/public/nearby-announcements/apt/none/none")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/nearby-announcements/bad/H1/N1")).andExpect(status().isNotFound());
     }
     @Test void missingAnnouncementCannotBeSaved() throws Exception {
         var account=user("missing@example.test");

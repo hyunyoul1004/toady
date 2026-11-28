@@ -17,7 +17,7 @@ import { kakaoShareKey, preloadKakaoShare, shareToKakao } from '@/utils/kakaoSha
  * - 상세 열기/닫기는 브라우저 히스토리와 연결된다. 상세 하나가 히스토리 한 칸이라 뒤로가기로 상세만 닫힌다.
  */
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
-import { useSearchParams, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useSearchParams, useParams, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/api/client';
 
@@ -90,6 +90,27 @@ function DetailTab({ title, resetKey, children }) {
 
 /** 무순위·잔여세대(06), 임의공급(07), 불법행위 재공급(08) */
 const UNRANKED_RCEPT_SE=['06','07','08'];
+// 진입 링크 조건(Main 참고): { citys: 지역 검색, supply: 공급유형 8자리 Y/N }.
+const ALL_SUPPLY = 'YYYYYYYY';
+const UNRANKED_SUPPLY = Array.from({length:8},(_,index)=>UNRANKED_RCEPT_SE.includes(String(index+1).padStart(2,'0'))?'Y':'N').join('');
+const supplyFromKey = key => Object.fromEntries(Array.from({length:8},(_,index)=>[`rceptSe${String(index+1).padStart(2,'0')}`, key[index]==='N'?'N':'Y']));
+// 진입 조건 비교 값: 지역 검색 + 전국 체크(진입은 지역 체크를 전국으로 둔다). 저장 effect가 같은 식으로 만든 값과 비교한다.
+const entryKey = citys => JSON.stringify([normalizeSearchTargets(citys), ALL_REGIONS.map(r=>r.code)]);
+// 사용자가 조건을 바꿔 '놓은' 진입 조건 id(탭 세션 동안). 상세를 연 채 바꾸는 등 그 진입 칸이 아닌 곳에서 놓아도,
+// 뒤로가기·새로고침으로 그 칸에 돌아왔을 때 진입 조건이 사용자 조건을 덮지 않게 한다.
+const ABANDONED_KEY = 'toady.abandonedEntries';
+// 저장소가 막힌 브라우저에서도 새로고침 전까지는 막히도록 메모리에도 둔다.
+const memoryAbandoned = new Set();
+const abandonedEntries = () => { let list = []; try { const saved = JSON.parse(sessionStorage.getItem(ABANDONED_KEY) || '[]'); if (Array.isArray(saved)) list = saved; } catch { /* 저장소가 막혀 있음 */ } return [...list, ...memoryAbandoned]; };
+const abandonEntry = id => { if (!id) return; memoryAbandoned.add(id); try { sessionStorage.setItem(ABANDONED_KEY, JSON.stringify([...new Set([...abandonedEntries().filter(x => x !== id), id])].slice(-20))); } catch { /* 이번 화면에서만 */ } };
+const newEntryId = () => { try { return crypto.randomUUID(); } catch { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; } };
+// 히스토리 칸(location.state.entryBrowse)에 남긴 진입 조건을 읽는다. 형식이 맞지 않거나 사용자가 놓은 조건이면 없는 것으로 본다.
+const readStateEntry = state => {
+  const entry = state?.entryBrowse;
+  if (!entry || !Array.isArray(entry.citys) || !/^[YN]{8}$/.test(entry.supply || '') || !entry.supply.includes('Y')) return null;
+  if (entry.id && abandonedEntries().includes(entry.id)) return null;
+  return { id: entry.id || null, citys: normalizeSearchTargets(entry.citys, FLAT_CITY_OPTIONS), supply: entry.supply };
+};
 
 /** 상단 필터 영역은 MUI 기본 테마(기본 글꼴·색)로 표시한다. */
 const FILTER_THEME = createTheme();
@@ -131,26 +152,68 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
   // 사생활 보호 모드 등에서 저장이 막혀도 화면이 깨지지 않게 try/catch로 감싼다.
   useEffect(() => { if(detailOnly)return;try { localStorage.setItem('toady.viewMode',JSON.stringify(viewMode)); } catch {} },[viewMode,detailOnly]);
 
+  // 진입 링크 조건(생활권·사이트 검색·'캘린더에서 보기'·무순위 모아보기)은 그 진입의 히스토리 칸(location.state.entryBrowse)에만 둔다.
+  // 주소의 ?area·?search·?focus는 적용 뒤 지우므로, 뒤로가기·새로고침으로 그 칸에 돌아오면 같은 조건을 다시 보여 주려고 남긴다.
+  // 메뉴로 새로 오면(칸이 다름) 저장해 둔 조건(localStorage)을 보여 준다. 지역 캘린더(/regions/…)는 주소에 조건이 남아 여기 두지 않는다.
+  const initialEntry = useMemo(() => (detailOnly ? null : readStateEntry(location.state)), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 공급지역 체크 목록 (최초에는 전국 17개 시/도가 모두 선택된 상태)
   const [selectedRegions, setSelectedRegions] = useState(() => {
+    if (initialEntry) return ALL_REGIONS;
     const saved = safeRead({getItem:key=>localStorage.getItem(key)},'toady.regions',null);
     return Array.isArray(saved) ? ALL_REGIONS.filter(r => saved.includes(r.code)) : ALL_REGIONS;
   });
-  useEffect(() => { if(detailOnly)return;try { localStorage.setItem('toady.regions', JSON.stringify(selectedRegions.map(r=>r.code))); } catch {} },[selectedRegions,detailOnly]);
 
   // 필터 파라미터 상태
   // 공급유형 선택도 지역·검색어처럼 저장해 메뉴를 다녀와도 그대로 복원한다(8자리 Y/N, 잘못된 값은 모두 선택).
   const [paramInfo, setParamInfo] = useState(() => ({
-    ...readSupplyTypes({getItem:key=>localStorage.getItem(key)}),
+    ...(initialEntry ? supplyFromKey(initialEntry.supply) : readSupplyTypes({getItem:key=>localStorage.getItem(key)})),
     startStr: initialBrowse.startStr,
     endStr: initialBrowse.endStr,
-    citys: readSearchTargets({getItem:key=>localStorage.getItem(key)},FLAT_CITY_OPTIONS)
+    citys: initialEntry ? initialEntry.citys : readSearchTargets({getItem:key=>localStorage.getItem(key)},FLAT_CITY_OPTIONS)
   }));
   // 지금 공급유형이 '진입 링크로 임시 적용한 값'인지 표시한다. 화면에 보일 값이 아니라서 state 대신 ref를 쓴다
   // (ref는 바꿔도 다시 렌더링되지 않고, 다음 렌더까지 값이 유지된다).
-  const supplyFromEntry = useRef(false);
+  const supplyFromEntry = useRef(Boolean(initialEntry));
   useEffect(() => { if(detailOnly || supplyFromEntry.current)return;try { localStorage.setItem('toady.supplyTypes',JSON.stringify(supplyTypesKey(paramInfo))); } catch {} },[paramInfo,detailOnly]);
-  useEffect(() => { if(detailOnly)return;try { localStorage.setItem('toady.searchAreas',JSON.stringify(normalizeSearchTargets(paramInfo.citys))); } catch {} },[paramInfo.citys,detailOnly]);
+  // 지역 체크·지역 검색 저장. 진입 링크(지역 캘린더 주소·생활권·사이트 검색)로 바꾼 조건은 이번 화면에만 쓰고 저장하지 않는다
+  // (블로그·공유의 지역 링크를 한 번 열었다고 첫 화면에 저장해 둔 조건이 바뀌지 않게). 공급유형의 supplyFromEntry와 같은 원칙이다.
+  // entryBrowse: 진입 조건의 값(applyEntry가 적어 둠). 지금 값이 그와 같으면 저장하지 않고, 사용자가 바꾸면 비우고 그때부터 저장한다.
+  const entryBrowse = useRef(initialEntry ? entryKey(initialEntry.citys) : null);
+  // 지금 화면에 적용된 진입 링크 조건의 id(지역 캘린더 조건은 주소에 있어 id가 없다). 사용자가 놓으면 abandonEntry로 기록한다.
+  const activeEntryId = useRef(initialEntry?.id || null);
+  useEffect(() => {
+    if(detailOnly)return;
+    const citys = normalizeSearchTargets(paramInfo.citys), regions = selectedRegions.map(r=>r.code);
+    const key = JSON.stringify([citys, regions]);
+    if (entryBrowse.current) { if (entryBrowse.current === key) return; forgetEntry(); }
+    try { localStorage.setItem('toady.regions', JSON.stringify(regions)); localStorage.setItem('toady.searchAreas',JSON.stringify(citys)); } catch {}
+  },[paramInfo.citys,selectedRegions,detailOnly]);
+  /**
+   * 사용자가 조건을 직접 바꾸면(지역·검색·유형·초기화) 진입 조건을 놓고 지금 화면 조건을 저장 대상으로 삼는다.
+   * 히스토리 칸에 남긴 진입 조건도 지워, 뒤로가기·새로고침으로 돌아왔을 때 사용자가 바꾼 조건 대신 진입 조건이 다시 나오지 않게 한다.
+   */
+  const forgetEntry = () => {
+    abandonEntry(activeEntryId.current); activeEntryId.current = null;
+    entryBrowse.current = null; supplyFromEntry.current = false;
+    // 지금 화면 조건 전체를 바로 저장한다(유형만 바꿔 지역 저장 effect가 돌지 않거나, 지역만 바꿔 유형 저장이 막혀 있던 경우에도
+    // 새로고침·메뉴 왕복 뒤 보던 화면 그대로 나오게). 유형 칩을 누른 직후에는 바뀐 유형을 유형 저장 effect가 이어서 저장한다.
+    try {
+      localStorage.setItem('toady.regions', JSON.stringify(selectedRegions.map(r=>r.code)));
+      localStorage.setItem('toady.searchAreas', JSON.stringify(normalizeSearchTargets(paramInfo.citys)));
+      localStorage.setItem('toady.supplyTypes', JSON.stringify(supplyTypesKey(paramInfo)));
+    } catch { /* 저장이 막혀 있음 */ }
+    if (location.state?.entryBrowse) { const { entryBrowse: _dropped, ...rest } = location.state; navigate(location.pathname + location.search + location.hash, { replace:true, state:rest }); }
+  };
+  /** 진입 링크 조건을 걷고 저장해 둔 지역·검색·공급유형으로 돌아간다(지역 캘린더에서 첫 화면 캘린더로 갈 때). */
+  const restoreSavedBrowse = () => {
+    const store = {getItem:key=>localStorage.getItem(key)};
+    const saved = safeRead(store,'toady.regions',null);
+    entryBrowse.current = null; supplyFromEntry.current = false; activeEntryId.current = null;
+    setSelectedRegions(Array.isArray(saved) ? ALL_REGIONS.filter(r => saved.includes(r.code)) : ALL_REGIONS);
+    setSearchInputValue('');
+    setParamInfo(previous => ({ ...previous, ...readSupplyTypes(store), citys: readSearchTargets(store,FLAT_CITY_OPTIONS) }));
+  };
 
   // 캘린더 특정 날짜로 강제 이동 요청 (전체 기간 아파트 선택, 생활권·모음 페이지 진입 시 사용).
   // { date, nonce } 객체로 두어 같은 날짜를 다시 요청해도 달력이 다시 이동하게 한다.
@@ -195,16 +258,17 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
     if (!areaSlug || (!Array.isArray(livingAreaQuery.data) && !livingAreaQuery.isError)) return;
     const area = Array.isArray(livingAreaQuery.data) ? livingAreaQuery.data.find(item => item.slug === areaSlug) : null;
     const month = searchParams.get('month');
+    let areaEntry = null;
     if (area) {
       // 생활권 페이지에서 온 건수와 맞도록 저장된 유형·지역 조건 없이 그 생활권만 보여 준다.
-      resetForEntry();
-      setParamInfo(previous => ({ ...previous, citys: normalizeSearchTargets([{ type:'living_area', label:area.label, key:`area_${area.label}`, terms:area.terms }]) }));
+      areaEntry = { id: newEntryId(), citys: normalizeSearchTargets([{ type:'living_area', label:area.label, key:`area_${area.label}`, terms:area.terms }]), supply: ALL_SUPPLY };
+      applyEntry(areaEntry);
       // 달력은 첫 표시 월만 받아 두므로, 검색 결과 이동과 같은 jumpToDate 경로로 월을 옮긴다.
       if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) requestJumpToDate(`${month}-01`);
     }
     const next = new URLSearchParams(searchParams);
     next.delete('area'); next.delete('month');
-    setSearchParams(next, { replace:true, state:location.state });
+    setSearchParams(next, { replace:true, state: areaEntry ? { ...location.state, entryBrowse: areaEntry } : location.state });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areaSlug, livingAreaQuery.data, livingAreaQuery.isError]);
 
@@ -216,32 +280,40 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
   // 진입 조건(검색어·유형·월)은 한 효과에서 함께 적용하고 주소에서 한 번에 지운다(따로 지우면 나중 호출이 앞의 삭제를 되돌린다).
   useEffect(() => {
     if (!entrySearch && !entryFocus && !entryMonth) return;
-    if (entrySearch) {
-      // 지역별 청약·사이트 검색에서 온 검색은 저장된 유형·지역 조건 없이 그 검색어만으로 보여 준다(건수가 맞도록).
-      resetForEntry();
-      // '경기도 파주시'처럼 검색 목록의 지역 이름이면 지역 검색으로, 아니면 검색어로 적용한다.
-      setParamInfo(previous => ({ ...previous, citys: normalizeSearchTargets([entrySearch], FLAT_CITY_OPTIONS) }));
-    }
+    let entry = null;
+    // 지역별 청약·사이트 검색에서 온 검색은 저장된 유형·지역 조건 없이 그 검색어만으로 보여 준다(건수가 맞도록).
+    // '경기도 파주시'처럼 검색 목록의 지역 이름이면 지역 검색으로, 아니면 검색어로 적용한다.
+    if (entrySearch) entry = { id: newEntryId(), citys: normalizeSearchTargets([entrySearch], FLAT_CITY_OPTIONS), supply: ALL_SUPPLY };
     // 이번 주 청약 등에서 '캘린더에서 보기'로 오면 예전에 저장한 검색 조건 대신 전체 공고로 보여 준다(건수가 맞도록).
-    if (entryFocus === 'all') resetForEntry();
-    if (entryFocus === 'unranked') {
-      setSelectedRegions(ALL_REGIONS);
-      setSearchInputValue('');
-      // 진입으로 적용한 유형은 저장하지 않는다(다음에 그냥 열었을 때 무순위만 보이지 않게). 사용자가 직접 바꾸면 그때부터 저장한다.
-      supplyFromEntry.current = true;
-      setParamInfo(previous => ({ ...previous, citys: [], ...Object.fromEntries(Array.from({length:8},(_,index)=>{const key=String(index+1).padStart(2,'0');return [`rceptSe${key}`,UNRANKED_RCEPT_SE.includes(key)?'Y':'N'];})) }));
-    }
+    if (entryFocus === 'all') entry = { id: newEntryId(), citys: [], supply: ALL_SUPPLY };
+    // 무순위 모아보기: 무순위·임의공급 유형만, 지역·검색 조건 없이.
+    if (entryFocus === 'unranked') entry = { id: newEntryId(), citys: [], supply: UNRANKED_SUPPLY };
+    if (entry) applyEntry(entry);
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(entryMonth || '')) requestJumpToDate(`${entryMonth}-01`);
     const next = new URLSearchParams(searchParams);
     next.delete('search'); next.delete('focus'); next.delete('month');
-    setSearchParams(next, { replace:true, state:location.state });
+    setSearchParams(next, { replace:true, state: entry ? { ...location.state, entryBrowse: entry } : location.state });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entrySearch, entryFocus, entryMonth]);
 
   // (위 effect들이 아래 함수를 먼저 부르지만 괜찮다. effect는 렌더가 끝난 뒤 실행되므로 그때는 이미 만들어져 있다.)
   // 진입 링크(지역별 청약·생활권·'캘린더에서 보기')로 조건을 비울 때는 이번 화면에만 적용하고,
   // 사용자가 저장해 둔 공급유형 선택은 덮어쓰지 않는다(사용자가 유형을 직접 바꾸거나 '초기화'를 누를 때만 저장).
-  const resetForEntry = () => { resetBrowseFilters(); supplyFromEntry.current = true; };
+  // entry: { citys, supply }. 저장 effect가 '진입 조건 그대로인지' 비교할 값을 미리 적어 둔다
+  // (적용 결과가 지금 값과 같아 다시 그리지 않아도 표시가 맞게).
+  const applyEntry = entry => {
+    supplyFromEntry.current = true; activeEntryId.current = entry.id || null;
+    entryBrowse.current = entryKey(entry.citys);
+    setSelectedRegions(ALL_REGIONS);
+    setSearchInputValue('');
+    setParamInfo(previous => ({ ...previous, ...supplyFromKey(entry.supply), citys: entry.citys }));
+  };
+  // 사용자가 누르는 '초기화'. 진입 조건을 놓고 전체 조건을 저장한다.
+  // 초기화 결과가 지금 화면과 같으면(전체 조건으로 들어온 경우) 다시 그리지 않아 저장 effect가 돌지 않으므로 바로 저장한다.
+  const resetByUser = () => {
+    forgetEntry(); resetBrowseFilters();
+    try { localStorage.setItem('toady.regions', JSON.stringify(ALL_REGIONS.map(r=>r.code))); localStorage.setItem('toady.searchAreas', '[]'); localStorage.setItem('toady.supplyTypes', JSON.stringify(ALL_SUPPLY)); } catch { /* 저장이 막혀 있음 */ }
+  };
   const resetBrowseFilters = () => {
     supplyFromEntry.current = false;
     setSelectedRegions(ALL_REGIONS);
@@ -264,16 +336,37 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
   // 같은 지역 위에 연 상세를 닫고 돌아올 때는 다시 적용하지 않아 그사이 바꾼 달력 월 등을 유지한다. 홈 주소로 가면 기록을 지운다.
   useEffect(() => {
     if (detailOnly) return;
-    if (!route.sido) { if (location.pathname === '/') appliedRegion.current = null; return; }
+    if (!route.sido) {
+      // 지역 캘린더에서 첫 화면 캘린더로 오면(메뉴·하단 탭) 지역 링크로 임시 적용한 조건을 걷고 저장해 둔 조건으로 돌아간다.
+      // 지역 화면에서 사용자가 조건을 직접 바꿨으면(entryBrowse가 비었으면) 그 조건을 그대로 둔다.
+      // 첫 화면 주소에 오면 지역 적용 기록만 비운다. 진입 조건·저장 조건 판단은 아래 '첫 화면 칸' effect가 칸마다 한다.
+      if (location.pathname === '/') appliedRegion.current = null;
+      return;
+    }
     if (!regionTarget) { navigate('/regions', { replace:true }); return; }
     // 시·군·구로 확인되지 않는 조각(지구·신도시 이름)은 시·도 주소로, '화성특례시'처럼 다른 표기는 정식 이름 주소로 바꾼다(서버 공개 페이지는 지구 이름 주소를 404로 둔다).
     if (route.district && regionTarget.districtName !== route.district) { navigate(regionPath(regionTarget) + location.search, { replace:true, state:location.state }); return; }
     if (appliedRegion.current === regionKey) return;
     appliedRegion.current = regionKey;
-    resetForEntry();
-    setParamInfo(previous => ({ ...previous, citys: normalizeSearchTargets([regionTarget]) }));
+    applyEntry({ citys: normalizeSearchTargets([regionTarget]), supply: ALL_SUPPLY });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [regionKey, route.sido, route.district, location.pathname, detailOnly]);
+  // 첫 화면(/) 칸에 올 때마다(뒤로가기·로고·메뉴·지역 캘린더에서 돌아옴) 그 칸의 조건을 맞춘다. 같은 Main이 /·상세·지역 캘린더에서
+  // 계속 쓰이므로 주소가 같아도 칸(location.key)이 바뀌면 다시 본다. 처음 뜬 칸은 initialEntry가 이미 맞췄다.
+  // - 칸에 진입 조건이 남아 있으면(뒤로가기·새로고침) 그 조건으로.
+  // - 진입 조건이 없는 칸인데 화면이 아직 진입·지역 조건이면(메뉴·로고로 새로 옴) 저장해 둔 조건으로.
+  // - 사용자가 이미 조건을 바꿨으면(entryBrowse 비어 있음) 그대로 둔다.
+  const handledHomeKey = useRef(location.key);
+  useEffect(() => {
+    // 칸 기록은 경로와 상관없이 갱신한다(지역 캘린더·상세를 거쳐 앞으로가기로 같은 / 칸에 돌아와도 다시 판단하게).
+    if (detailOnly || handledHomeKey.current === location.key) return;
+    handledHomeKey.current = location.key;
+    if (location.pathname !== '/') return;
+    const entry = readStateEntry(location.state);
+    if (entry) { if (activeEntryId.current !== entry.id || entryBrowse.current !== entryKey(entry.citys)) applyEntry(entry); }
+    else if (entryBrowse.current) restoreSavedBrowse();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, location.pathname, detailOnly]);
 
   // 상세 패널 상태 및 탭 (상세 0, 경쟁률 1, 위치 2, 이야기 3)
   // researchTab은 '상세' 탭 안의 하위 탭(info: 공고 정보, trades: 동네 실거래 등)이다.
@@ -285,19 +378,42 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
   const detailScrollRef=useRef(null);
   // 상세 본문을 내리면 제목·탭만 남기고 상단(유형·주소·저장 버튼)을 접어 본문을 넓게 보여 준다.
   const [headerCompact,setHeaderCompact]=useState(false);
+  // 핵심 요약의 '일정 알림 받기'를 누른 횟수. 머리글의 저장·알림 영역(AnnouncementActions)이 받아 저장하고 알림 안내를 연다.
+  const [alertRequest,setAlertRequest]=useState(0);
+  const requestAlert=()=>{
+    setHeaderCompact(false);
+    // 접힌 머리글을 펴고 맨 위로 올려, 저장 결과와 알림 안내가 보이는 곳으로 데려간다.
+    // 부드러운 스크롤은 도중에 머리글 접힘 판정(handleDetailScroll)이 다시 돌아 접혔다 펴지므로 바로 이동한다.
+    if(detailScrollRef.current) detailScrollRef.current.scrollTop=0;
+    setAlertRequest(value=>value+1);
+  };
   const [detailTabValue, setDetailTabValue] = useState(0);
   // 위치 탭 지도의 전체 화면 여부. 열고 닫는 일은 지도 컴포넌트가 하고, 여기서는 값만 읽는다.
   // useHistoryOverlay는 팝업 상태를 location.state.overlayLayers에 두어 '팝업 하나 = 히스토리 한 칸'으로 만든다(뒤로가기로 닫힘).
   const [mapFullscreenLayer] = useHistoryOverlay('map-fullscreen');
   const mapFullscreen = Boolean(mapFullscreenLayer);
   const [selectedSubscriptSeq, setSelectedSubscriptSeq] = useState(null);
-  useEffect(()=>{if(detailScrollRef.current) detailScrollRef.current.scrollTop=0; setHeaderCompact(false);},[researchTab,detailTabValue,selectedSubscriptSeq]);
+  // 상세 본문 스크롤 위치를 히스토리 칸(location.key)마다 기억한다. 같은 지역 다른 청약·지도의 다른 공고로 쌓아 연 뒤
+  // 뒤로가기로 이전 공고에 돌아오면, 맨 위가 아니라 보던 위치(예: 본문 끝의 목록)로 되돌린다. 새로 연 공고·탭 이동은 맨 위에서 시작한다.
+  const navigationType = useNavigationType();
+  const detailScrollMemory = useRef(new Map());
+  const pendingDetailScroll = useRef(0);
+  useEffect(()=>{
+    const saved = navigationType === 'POP' ? detailScrollMemory.current.get(location.key) || 0 : 0;
+    pendingDetailScroll.current = saved;
+    if(detailScrollRef.current) detailScrollRef.current.scrollTop=0;
+    setHeaderCompact(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[researchTab,detailTabValue,selectedSubscriptSeq]);
   // DOM 요소 높이를 재려고 접히는 영역 3곳에 ref를 단다.
   const headerChipsRef=useRef(null), headerAddressRef=useRef(null), headerActionsRef=useRef(null);
   const collapsibleHeightRef=useRef(0);
   // 본문 스크롤에 따라 머리글을 접고 편다. 접힌 상태에서는 맨 위 근처(24px 이하)로 올라와야 다시 편다.
   const handleDetailScroll=event=>{
     const target=event.currentTarget, top=target.scrollTop;
+    // 기억할 칸 수를 제한한다(오래 쓰면 Map이 끝없이 커지지 않게).
+    detailScrollMemory.current.delete(location.key); detailScrollMemory.current.set(location.key, top);
+    if(detailScrollMemory.current.size>50) detailScrollMemory.current.delete(detailScrollMemory.current.keys().next().value);
     setHeaderCompact(previous=>{
       if(previous) return top>24;
       // 펼친 상태에서 접힐 영역 높이를 잰다. 접으면 본문이 그만큼 커지므로, 남는 스크롤 여유가 그보다 충분히 클 때만 접어 짧은 본문에서 접힘↔펼침이 반복되지 않게 한다.
@@ -317,6 +433,25 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
     error: detailError,
     refetch: refetchDetail
   } = useAnnouncementDetailQuery(selectedSubscriptSeq, modalOpen);
+  // 뒤로가기로 돌아온 공고의 본문 위치 되돌리기. 본문 아래쪽(같은 지역 목록 등)은 따로 받아 늦게 길어지므로,
+  // 그 높이가 될 때까지 잠깐(최대 약 2초) 다시 시도한다. 사용자가 그사이 직접 스크롤하면 멈춘다.
+  useEffect(()=>{
+    const target=pendingDetailScroll.current, box=detailScrollRef.current;
+    if(!target || isDetailLoading || !box) return;
+    let tries=0, frame=0, stopped=false;
+    const stop=()=>{stopped=true;};
+    // 사용자가 직접 움직이면(휠·터치·키보드·스크롤바 누르기) 되돌리기를 멈춘다.
+    const events=['wheel','touchstart','keydown','pointerdown'];
+    events.forEach(name=>box.addEventListener(name,stop,{passive:true,once:true}));
+    const apply=()=>{
+      if(stopped || !detailScrollRef.current) return;
+      const el=detailScrollRef.current;
+      if(el.scrollHeight-el.clientHeight>=target || tries>=40){ el.scrollTop=target; pendingDetailScroll.current=0; return; }
+      tries+=1; frame=window.setTimeout(apply,50);
+    };
+    apply();
+    return ()=>{window.clearTimeout(frame); events.forEach(name=>box.removeEventListener(name,stop));};
+  },[isDetailLoading,selectedSubscriptSeq]);
   // 찾을 수 없는 공고: 서버 404, 또는 주소의 공고 id 형식이 틀려 조회조차 하지 않은 경우(빈 상세 대신 같은 안내를 보여 준다).
   const detailNotFound = modalOpen && Boolean(selectedSubscriptSeq)
     && (!isValidSubscriptId(selectedSubscriptSeq) || (isDetailError && detailError?.status === 404));
@@ -427,6 +562,8 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
     const next = new URLSearchParams(searchParams);
     if (!route.type) next.set('subscriptSeq', selectedSubscriptSeq);
     next.set('tabType', tabType);
+    // 이야기 탭의 '이 글로 이동'(comment)은 처음 연 한 번만 쓴다. 다른 탭으로 가면 지워, 이야기 탭으로 돌아왔을 때 같은 글로 다시 튀지 않게 한다.
+    if (tabType !== 'comment') next.delete('comment');
     setSearchParams(next, { replace: true, state: location.state });
   };
   // 위치 탭 지도에서 고른 단지·전체 화면 레이어(히스토리 칸)가 위에 있는 채로 다른 탭으로 가면, 그 칸들이 숨은 채 남아
@@ -526,7 +663,7 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
               paramInfo={paramInfo}
               setParamInfo={setParamInfo}
               // 사용자가 공급유형을 직접 바꿨을 때만 진입으로 적용한 유형을 저장 대상으로 돌린다(검색어 변경은 해당 없음).
-              onSupplyTouched={() => { supplyFromEntry.current = false; }}
+              onSupplyTouched={() => { supplyFromEntry.current = false; forgetEntry(); }}
               selectedRegions={selectedRegions}
               setSelectedRegions={setSelectedRegions}
               allSearchOptions={allSearchOptions}
@@ -540,7 +677,7 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
         </Box>
 
         <AreaSubscribe targets={paramInfo.citys} />
-        <TodayOverview onResetFilters={resetBrowseFilters} month={calendarMonth} onMonthChange={setCalendarMonth} isLoading={(announcementsRes == null || isListPlaceholder) && !isListError} isError={isListError} items={subscriptList} onOpen={handleOpenDetail} viewMode={viewMode} setViewMode={setViewMode}
+        <TodayOverview onResetFilters={resetByUser} month={calendarMonth} onMonthChange={setCalendarMonth} isLoading={(announcementsRes == null || isListPlaceholder) && !isListError} isError={isListError} items={subscriptList} onOpen={handleOpenDetail} viewMode={viewMode} setViewMode={setViewMode}
           searchTargets={paramInfo.citys} onApplyAreas={targets => setParamInfo(previous => ({ ...previous, citys: normalizeSearchTargets(targets) }))}
           filtered={browseFiltered({ paramInfo, selectedRegionCount: selectedRegions.length, totalRegionCount: ALL_REGIONS.length })} />
         {/* 캘린더 또는 목록 표시 */}
@@ -549,7 +686,7 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
             action={<Button color="inherit" onClick={() => refetchAnnouncements()}>다시 시도</Button>}>
             공고 목록을 불러오지 못했습니다. {listError?.message}
           </Alert>}
-          {viewMode==='calendar' && announcementsRes!=null && !isListPlaceholder && !isListError && !subscriptList.some(item=>String(item.inDate || '').startsWith(calendarMonth)) && <Alert severity="info" sx={{mb:1.5}} action={<Button size="small" onClick={resetBrowseFilters}>검색 조건 초기화</Button>}>이 달에는 선택한 조건의 청약 일정이 없습니다. 다른 달을 선택하거나 검색 조건을 초기화해 주세요.</Alert>}
+          {viewMode==='calendar' && announcementsRes!=null && !isListPlaceholder && !isListError && !subscriptList.some(item=>String(item.inDate || '').startsWith(calendarMonth)) && <Alert severity="info" sx={{mb:1.5}} action={<Button size="small" onClick={resetByUser}>검색 조건 초기화</Button>}>이 달에는 선택한 조건의 청약 일정이 없습니다. 다른 달을 선택하거나 검색 조건을 초기화해 주세요.</Alert>}
           {viewMode === 'calendar' && <SubscriptionCalendar
             initialMonth={calendarMonth}
             onMonthChange={setCalendarMonth}
@@ -777,7 +914,7 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
         </Box>
 
         {/* 저장·알림 등 공고 액션 버튼. key를 공고 번호로 두어 다른 공고를 열면 안쪽 상태를 새로 시작한다. */}
-        {!isDetailLoading && !isDetailError && currentSubscriptDetail.subscriptSeq && <Collapse in={!headerCompact} ref={headerActionsRef} timeout={150}><AnnouncementActions key={currentSubscriptDetail.subscriptSeq} detail={currentSubscriptDetail}/></Collapse>}
+        {!isDetailLoading && !isDetailError && currentSubscriptDetail.subscriptSeq && <Collapse in={!headerCompact} ref={headerActionsRef} timeout={150}><AnnouncementActions key={currentSubscriptDetail.subscriptSeq} detail={currentSubscriptDetail} alertRequest={alertRequest}/></Collapse>}
         {/* 운영 안내: 관리자가 정정·취소를 알리거나 숨긴 공고. 탭과 상관없이 늘 보이게 머리글 아래에 둔다. */}
         {!isDetailLoading && !isDetailError && currentSubscriptDetail.operatorNotice && (currentSubscriptDetail.operatorNotice.hidden || currentSubscriptDetail.operatorNotice.message) &&
           <Alert severity={currentSubscriptDetail.operatorNotice.hidden ? 'warning' : 'info'} role="status" sx={{ mx: { xs: 2, sm: 2.5 }, mt: 1, borderRadius: 2, wordBreak: 'keep-all' }}>
@@ -873,7 +1010,7 @@ export const Main = ({detailOnly=false,onDetailClose}) => {
           ) : (
             <>
               {/* 지금 고른 탭 하나만 그린다. 경쟁률·위치·이야기는 lazy라 처음 고를 때 파일을 받는다. */}
-              {detailTabValue === 0 && <DetailTab title="공고 상세를 표시하지 못했어요" resetKey={`${selectedSubscriptSeq}/${researchTab}`}><ResearchPanel key={currentSubscriptDetail.subscriptSeq} detail={currentSubscriptDetail} tab={researchTab} onTabChange={handleResearchTabChange} onShowMap={() => handleTabChange(null, 2)} showTabs={false} after={<AnnouncementNotice mainDetail={mainDetail} part="original" />}><AnnouncementNotice mainDetail={mainDetail} part="schedule" /></ResearchPanel></DetailTab>}
+              {detailTabValue === 0 && <DetailTab title="공고 상세를 표시하지 못했어요" resetKey={`${selectedSubscriptSeq}/${researchTab}`}><ResearchPanel key={currentSubscriptDetail.subscriptSeq} detail={currentSubscriptDetail} tab={researchTab} onTabChange={handleResearchTabChange} onShowMap={() => handleTabChange(null, 2)} onShowRate={currentSubscriptDetail.subscriptSeq?.startsWith('apt/') ? () => handleTabChange(null, 1) : undefined} onRequestAlert={requestAlert} showTabs={false} after={<AnnouncementNotice mainDetail={mainDetail} part="original" />}><AnnouncementNotice mainDetail={mainDetail} part="schedule" /></ResearchPanel></DetailTab>}
               {detailTabValue === 1 && currentSubscriptDetail && (
                 <DetailTab title="경쟁률을 표시하지 못했어요" resetKey={selectedSubscriptSeq}>
                   <SubscriptRate subscriptDetail={currentSubscriptDetail} />

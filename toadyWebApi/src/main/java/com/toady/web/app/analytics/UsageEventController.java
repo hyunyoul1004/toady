@@ -25,10 +25,12 @@ public class UsageEventController {
     public UsageEventController(JdbcTemplate jdbc,@Value("${toady.analytics.enabled:true}") boolean enabled) { this.jdbc=jdbc;this.enabled=enabled; }
     /** 요청 본문. action은 정해진 행동 이름, subject는 공고 주소(유형/주택관리번호/공고번호) 또는 tool/기능이름. */
     public record Event(@NotNull UUID eventId,@NotNull UUID visitorId,
-        @NotNull @Pattern(regexp="detail_view|favorite_add|alert_enable|official_click|research_click|compare|share|score_save|poll_vote|push_enable|match_save|map_tool|push_open|push_denied|push_disable|app_install|signup_prompt_view|signup_prompt_click|guest_import") String action,
+        @NotNull @Pattern(regexp="detail_view|favorite_add|alert_enable|official_click|research_click|compare|share|score_save|poll_vote|push_enable|match_save|map_tool|push_open|push_denied|push_disable|app_install|signup_prompt_view|signup_prompt_click|guest_import|calendar_add|alert_cta|related_open|client_kind") String action,
         @NotNull @Pattern(regexp="(apt|urban|remaining|public-rental|optional)/[a-zA-Z0-9_-]{1,40}/[a-zA-Z0-9_-]{1,40}|tool/[a-z0-9-]{1,40}") String subject) { }
     /** 공고 행동은 공고 주소만, 지도 기능은 정해진 기능 이름만 받는다(임의 값으로 관리자 집계가 채워지지 않게). */
-    static final java.util.Set<String> ANNOUNCEMENT_ACTIONS=java.util.Set.of("detail_view","favorite_add","alert_enable","official_click","research_click","compare","poll_vote");
+    static final java.util.Set<String> ANNOUNCEMENT_ACTIONS=java.util.Set.of("detail_view","favorite_add","alert_enable","official_click","research_click","compare","poll_vote","calendar_add","alert_cta","related_open");
+    /** 접속 환경(방문자당 탭마다 한 번): 홈 화면 앱·카카오톡·네이버 앱·그 밖의 앱 안 브라우저·모바일 브라우저·PC 브라우저. 브라우저 정보 원문은 받지 않는다. */
+    static final java.util.Set<String> CLIENT_KINDS=java.util.Set.of("tool/client-pwa","tool/client-kakao","tool/client-naver","tool/client-inapp","tool/client-mobile","tool/client-pc");
     static final java.util.Set<String> MAP_TOOLS=java.util.Set.of("tool/map-fullscreen","tool/map-measure","tool/map-radius","tool/map-search","tool/map-suggest");
     /** 알림 열기(어떤 알림인지)·권한 거절·알림 끄기는 정해진 이름만 받는다. 열기는 웹 서비스 워커가 붙인 src(push.digest 등)에서 온다. */
     static final java.util.Set<String> PUSH_OPEN=java.util.Set.of("tool/push-digest","tool/push-result","tool/push-message","tool/push-notice","tool/push-other");
@@ -42,6 +44,7 @@ public class UsageEventController {
     static boolean validPair(String action,String subject) {
         if("signup_prompt_view".equals(action)||"signup_prompt_click".equals(action)) return SIGNUP_MOMENTS.contains(subject);
         if("guest_import".equals(action)) return GUEST_IMPORT.contains(subject);
+        if("client_kind".equals(action)) return CLIENT_KINDS.contains(subject);
         if("app_install".equals(action)) return INSTALL.contains(subject);
         if("map_tool".equals(action)) return MAP_TOOLS.contains(subject);
         if("push_open".equals(action)) return PUSH_OPEN.contains(subject);

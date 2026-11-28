@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import config from 'config';
-import { createPageViewTracker, externalReferrer, pushOpenSubject } from './pageViews';
+import { clientKind, createPageViewTracker, externalReferrer, pushOpenSubject, sendClientKindOnce } from './pageViews';
 import { trackAction } from './trackAction';
 
 // 기록기는 처음 쓸 때 한 번만 만든다(||=: 비어 있을 때만 대입). 모듈 변수라 화면이 다시 그려져도 유지된다.
@@ -49,6 +49,16 @@ export default function PageViewTracker() {
     previous.current = { key, path };
     track(path);
   }, [path, key]);
+  // 접속 환경(카카오톡·네이버 앱·홈 화면 앱 등)을 탭마다 한 번 센다. 브라우저 정보 원문은 보내지 않는다.
+  useEffect(() => {
+    try {
+      let standalone = window.navigator.standalone === true;
+      try { standalone ||= Boolean(window.matchMedia?.('(display-mode: standalone)').matches); } catch { /* 지원하지 않는 브라우저 */ }
+      const touchMac = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+      sendClientKindOnce(trackAction, clientKind(window.navigator.userAgent, { standalone, touchMac }),
+        { getItem: k => window.sessionStorage.getItem(k), setItem: (k, v) => window.sessionStorage.setItem(k, v) });
+    } catch { /* 측정 실패는 화면에 영향을 주지 않는다 */ }
+  }, []);
   // 유입 꼬리표(src)는 첫 기록에만 쓰고 주소에서 지운다(기록은 위 track이 동기로 먼저 읽는다).
   // 남겨 두면 이 주소를 복사해 공유했을 때 받은 사람의 방문까지 같은 출처로 잡힌다.
   useEffect(() => {

@@ -29,6 +29,30 @@ export function externalReferrer(referrer, search, ownHost) {
   } catch { return null; }
 }
 
+/**
+ * 접속 환경 묶음(관리자 '접속 환경' 지표). 브라우저 정보 원문은 보내지 않고 아래 여섯 가지 중 하나만 보낸다.
+ * pwa: 홈 화면 아이콘으로 연 앱 · kakao: 카카오톡 · naver: 네이버 앱 · inapp: 그 밖의 앱 안 브라우저 · mobile: 휴대폰·태블릿 브라우저 · pc: 그 밖.
+ * 앱 안 브라우저는 웹 푸시를 받을 수 없어(pushSupport) 알림 설계에 이 비율이 필요하다.
+ */
+export function clientKind(userAgent = '', { standalone = false, touchMac = false } = {}) {
+  if (standalone) return 'pwa';
+  if (/KAKAOTALK/i.test(userAgent)) return 'kakao';
+  if (/NAVER\(inapp/i.test(userAgent)) return 'naver';
+  if (/Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(userAgent)) return 'inapp';
+  if (touchMac || /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent)) return 'mobile';
+  return 'pc';
+}
+const CLIENT_SENT_KEY = 'toady.analytics.client';
+/** 접속 환경을 탭(세션 저장소)마다 한 번만 보낸다. 저장소가 막혀 있으면 이번 화면에서 한 번만. */
+let clientSentInMemory = false;
+export function sendClientKindOnce(track, kind, storage) {
+  try { if (storage.getItem(CLIENT_SENT_KEY) === kind) return false; } catch { if (clientSentInMemory) return false; }
+  clientSentInMemory = true;
+  try { storage.setItem(CLIENT_SENT_KEY, kind); } catch { /* 이번 화면에서만 기억 */ }
+  track('client_kind', `tool/client-${kind}`);
+  return true;
+}
+
 /** 알림 클릭 꼬리표(src=push.digest 등)를 행동 기록 이름으로 바꾼다. 정해진 값이 아니면 null. */
 const PUSH_SOURCES = { 'push.digest': 'tool/push-digest', 'push.result': 'tool/push-result', 'push.message': 'tool/push-message', 'push.notice': 'tool/push-notice', 'push.other': 'tool/push-other' };
 export function pushOpenSubject(source) { return PUSH_SOURCES[(source || '').toLowerCase()] || null; }

@@ -86,3 +86,22 @@ export function stackedDetailState(state, dropIds = []) {
     detailStackSteps: detailCloseSteps(state)
   };
 }
+
+/**
+ * 지금 화면 위에서 다른 공고 상세를 한 칸 쌓아 여는 이동 대상({ to, state }). 위치 탭 지도의 다른 분양 공고와
+ * 상세 아래 '같은 지역 다른 공고'가 같이 쓴다. 공고 주소(/announcements/…)로 연 상세는 경로째 바꾸고(쿼리만 바꾸면 같은 공고에 머문다),
+ * 다른 메뉴 위에 연 상세는 그 화면 주소에서 subscriptSeq만 바꾼다. 브라우저 뒤로가기는 이전 공고로, 새 공고의 '닫기'는 쌓인 상세를 모두 닫는다.
+ */
+export function stackedDetailTarget(location, id, tabType, dropIds = []) {
+  const next = new URLSearchParams(location.search);
+  next.set('subscriptSeq', id);
+  next.set('tabType', tabType);
+  // 이전 공고의 댓글 위치 같은 값은 새 공고로 따라가지 않게 뺀다.
+  next.delete('comment');
+  const state = stackedDetailState(location.state, dropIds);
+  if (location.pathname.startsWith('/announcements/')) {
+    next.delete('subscriptSeq');
+    return { to: { pathname: `/announcements/${id}`, search: `?${next}` }, state };
+  }
+  return { to: { pathname: location.pathname, search: `?${next}` }, state };
+}

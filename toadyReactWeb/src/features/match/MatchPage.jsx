@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Snackbar, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -132,6 +132,12 @@ export default function MatchPage({ tab = 'match' }) {
   const [editLayer, setEditLayer] = useHistoryOverlay('match-edit');
   const editing = Boolean(editLayer);
   const setEditing = open => setEditLayer(open ? true : null);
+  // 수정 양식을 닫으면(저장·취소·뒤로가기) 사라졌던 '조건 수정' 버튼으로 키보드 포커스를 돌려준다(화면은 움직이지 않음).
+  const wasEditing = useRef(editing);
+  useEffect(() => {
+    if (wasEditing.current && !editing) requestAnimationFrame(() => document.querySelector('[data-edit-trigger="match"]')?.focus({ preventScroll: true }));
+    wasEditing.current = editing;
+  }, [editing]);
   // 진단 기록 지우기는 되돌릴 수 없어 확인 창을 한 단계 띄운다(뒤로가기로 취소).
   const [clearLayer, setClearLayer] = useHistoryOverlay('match-clear');
   // 필터는 주소(?filter=)에 둬서 상세·다른 화면에 갔다가 뒤로 와도 그대로 보이게 한다.
@@ -222,7 +228,7 @@ export default function MatchPage({ tab = 'match' }) {
           <div className="match-profile-chips">{profileSummary(profile).map(text => <span key={text}>{text}</span>)}</div>
           <div className="match-profile-actions">
             <Button size="small" startIcon={<IosShareRounded />} onClick={() => share((counts.ok || 0) + (counts.check || 0))}>공유</Button>
-            <Button size="small" startIcon={<EditOutlined />} onClick={() => setEditing(true)}>조건 수정</Button>
+            <Button data-edit-trigger="match" size="small" startIcon={<EditOutlined />} onClick={() => setEditing(true)}>조건 수정</Button>
           </div>
         </div>
         {feed.isLoading ? <FeedSkeleton /> : feed.isError ? <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => feed.refetch()}>다시 시도</Button>}>공고를 불러오지 못했어요.</Alert> : <>

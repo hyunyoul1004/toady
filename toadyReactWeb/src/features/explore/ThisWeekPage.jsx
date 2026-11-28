@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { isReturnVisit } from '@/hooks/useScrollTopOnNavigate';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -96,7 +97,10 @@ export default function ThisWeekPage() {
   // 오늘의 요약 숫자에서 들어오면(#week-winners) 자료를 받은 뒤 그 목록으로 내려간다.
   // 처음 들어올 때 한 번만 내려간다(상세를 닫고 돌아올 때 보던 위치에서 다시 점프하지 않게).
   // useRef라 값이 바뀌어도 다시 그리지 않고, 화면이 살아 있는 동안 값이 유지된다.
-  const jumped = useRef(false);
+  // 뒤로가기·앞으로가기(POP)로 돌아오면 브라우저가 복원한 읽던 위치를 지킨다(다른 메뉴를 다녀와 다시 그려져도 #목록으로 점프하지 않게).
+  // 처음 불러온 칸(알림·외부 링크로 새 창)도 POP이라 isReturnVisit로 가른다. 그때는 #목록으로 내려간다.
+  const navigationType = useNavigationType();
+  const jumped = useRef(isReturnVisit(navigationType, location.key));
   useEffect(() => {
     if (!data || !location.hash || jumped.current) return;
     jumped.current = true;

@@ -164,3 +164,34 @@
 
 /* 동네 실거래 → 위치 탭 지도 연결 */
 .research-map-link{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#f8fafc;font-size:13px;color:#475569}
+
+/* 핵심 요약 아래 '청약 결과'·'다음 일정' 한 줄씩(DetailNext.jsx). 라벨 · 내용 · 행동 버튼 순으로 한 줄, 좁으면 버튼이 아래로 내려간다. */
+.detail-highlights{display:grid;gap:8px;margin:12px 20px 0}
+.detail-highlight{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:11px 14px;border-radius:12px;border:1px solid #dce7f5;background:#f7faff}
+.detail-highlight.is-result{background:#fff8ec;border-color:#f6dfb6}
+.detail-highlight-label{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#536e90;white-space:nowrap}
+.detail-highlight.is-result .detail-highlight-label{color:#8a5a12}
+.detail-highlight-label svg{font-size:15px}
+.detail-highlight>strong{flex:1 1 180px;font-size:13px;font-weight:700;color:#1f3550;line-height:1.5;word-break:keep-all;font-variant-numeric:tabular-nums}
+.detail-highlight .MuiButton-root{font-size:12px;font-weight:700;min-height:40px;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.detail-highlight .MuiChip-root{font-size:11px}
+.detail-alert-note{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 20px 4px;font-size:11px;color:#536e90;line-height:1.7;word-break:keep-all}
+.detail-alert-note>span{flex:1 1 200px}
+.detail-alert-note .MuiButton-root{font-size:12px;min-height:40px;padding:6px 14px;font-weight:700;border-radius:8px}
+/* 상세 끝 '같은 지역 다른 청약'. 한 줄 전체가 버튼이라 손가락으로 누르기 쉽게 최소 높이 52px. */
+.detail-nearby{margin-top:28px;padding-top:20px;border-top:1px solid #e4eaf3}
+.detail-nearby header{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.detail-nearby h3{margin:0;font-size:15px;font-weight:750;color:#1f3550}
+.detail-nearby header span{font-size:11px;color:#7d8ea4}
+.detail-nearby ul{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.detail-nearby li button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:9px 10px 9px 12px;border:1px solid #e4eaf3;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.detail-nearby li button:hover{border-color:#bcd0ea;background:#f8fbff}
+.detail-nearby li button:focus-visible{outline:2px solid #3265ba;outline-offset:2px}
+.detail-nearby li button>svg{margin-left:auto;color:#9aa9bc;flex-shrink:0}
+.detail-nearby-status{flex-shrink:0;font-size:10px;font-weight:750;padding:3px 7px;border-radius:999px;background:#eef2f7;color:#5d6f86}
+.detail-nearby-status.is-open{background:#e3f4ec;color:#11795a}
+.detail-nearby-status.is-upcoming{background:#e8f0fd;color:#2f5fae}
+.detail-nearby-body{display:grid;gap:2px;min-width:0}
+.detail-nearby-body strong{font-size:13px;font-weight:700;color:#1f3550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-nearby-body small{font-size:11px;color:#71839a}
+@media(max-width:600px){.detail-highlights{margin:10px 14px 0}.detail-highlight{padding:10px 12px}.detail-highlight>strong{font-size:12.5px}.detail-alert-note{margin:6px 16px 4px}}

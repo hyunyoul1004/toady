@@ -239,6 +239,13 @@ class AdminSiteTest {
 			.andExpect(content().string(org.hamcrest.Matchers.containsString("가입 권유 · 28일")))
 			.andExpect(content().string(org.hamcrest.Matchers.containsString("노출 2 · 클릭 1 · 50%")))
 			.andExpect(content().string(org.hamcrest.Matchers.containsString("이어받기 1회")))
+		// 상세 다음 행동(상세를 본 방문자 기준)·접속 환경·첫 화면(세션의 첫 조회와 유입처).
+		jdbc.update("INSERT INTO TB_USAGE_EVENT VALUES ('n1','v1','related_open','apt/H2/P1',?,CURRENT_TIMESTAMP),('n2','v9','related_open','apt/H2/P1',?,CURRENT_TIMESTAMP),('c1','v1','client_kind','tool/client-naver',?,CURRENT_TIMESTAMP),('c2','v2','client_kind','tool/client-pc',?,CURRENT_TIMESTAMP)", today, today, today, today)
+		val dash = mvc.perform(get("/admin/").with(admin)).andExpect(status().isOk).andReturn().response.contentAsString
+		assertTrue(dash.contains("공고 상세 다음 행동") && dash.contains("상세를 본 방문자 1명 기준"), "분모는 상세를 본 방문자")
+		assertTrue(Regex("다른 공고 열기\\(같은 지역\\).{0,400}?1명 · 100%", RegexOption.DOT_MATCHES_ALL).containsMatchIn(dash), "상세를 보지 않은 v9는 세지 않는다")
+		assertTrue(dash.contains("네이버 앱 안 브라우저") && dash.contains("PC 브라우저") && dash.contains("1명 · 50%"), "접속 환경")
+		assertTrue(dash.contains("첫 화면 · 최근 28일") && dash.contains("청약 캘린더"), "첫 화면")
 		// 수집이 멈췄는지는 작업 이력(마지막 성공)으로 판단한다: 어제 성공 → 정상, 사흘 전 성공뿐 → 확인 필요.
 		jdbc.update("DELETE FROM TB_SCHEDULER_ADMIN_JOB")
 		jdbc.update("INSERT INTO TB_SCHEDULER_ADMIN_JOB (JOB_ID,JOB_KIND,JOB_SOURCE,START_DATE,END_DATE,STATUS,TOTAL_CHUNKS,REQUESTED_BY,MESSAGE,CREATED_AT,FINISHED_AT,HEARTBEAT_AT) VALUES ('j1','ANNOUNCEMENTS','SCHEDULE',?,?,'SUCCEEDED',1,'scheduler','ok',?,?,?),('j2','COMPETITION','SCHEDULE',?,?,'SUCCEEDED',1,'scheduler','ok',?,?,?)",
@@ -603,6 +610,12 @@ class MetricsRulesTest {
 		assertEquals("검색 · 구글", MetricsService.sourceLabel("www.google.co.kr"))
 		assertEquals("네이버 카페", MetricsService.sourceLabel("m.cafe.naver.com"))
 		assertEquals("dropbox.com", MetricsService.sourceLabel("dropbox.com"), "x.com 같은 짧은 도메인이 부분 문자열로 잡히지 않는다")
+		assertEquals("검색 · 구글", MetricsService.sourceLabel("com.google.android.googlequicksearchbox"), "안드로이드 구글 앱 검색")
+		assertEquals("티스토리 블로그", MetricsService.sourceLabel("toady-news.tistory.com"))
+		assertEquals("AI 검색", MetricsService.sourceLabel("www.perplexity.ai"))
+		assertEquals("AI 검색", MetricsService.sourceLabel("chatgpt.com"))
+		assertEquals("AI 검색", MetricsService.sourceLabel("gemini.google.com"), "구글 검색 정규식보다 먼저 본다")
+		assertEquals("notchatgpt.com", MetricsService.sourceLabel("notchatgpt.com"), "도메인 전체로만 판별")
 		assertEquals(LocalDate.of(2026, 11, 9), MetricsService.weekStart(LocalDate.of(2026, 11, 15)))
 		assertTrue(MetricsService.Week(LocalDate.MIN, LocalDate.MIN, 3, 0, 0, 1, 0, 0, 0, 0).returningRate == 33L)
 	}
