@@ -211,7 +211,7 @@ public class PublicAnnouncementPage {
         Nearby found=nearbyList(id,region);
         CacheControl cache=CacheControl.maxAge(Duration.ofMinutes(5));
         if(found==null) return ResponseEntity.ok().cacheControl(cache).body(new NearbyResponse(null,null,null,List.of()));
-        List<NearbyItem> items=found.picked().stream().map(entry -> new NearbyItem(entry.id(),entry.houseNm(),entry.typeLabel(),entry.houseKind(),
+        List<NearbyItem> items=found.picked().stream().map(entry -> new NearbyItem(entry.id(),entry.houseNm(),entry.typeLabel(),entry.kindDetail(),
             entry.status(found.today()).name(),iso(entry.start()),iso(entry.end()),iso(entry.announced()),entry.address())).toList();
         return ResponseEntity.ok().cacheControl(cache).body(new NearbyResponse(region.label(),found.regionListed()?region.path():null,
             region.district()==null?"sido":"district",items));

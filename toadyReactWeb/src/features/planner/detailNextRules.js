@@ -60,6 +60,7 @@ export function nearbyLine(item, today) {
   const upcomingDays = item.status === 'UPCOMING' && item.start ? daysUntil(item.start, today) : null;
   const due = upcomingDays !== null && upcomingDays >= 0 ? ` · ${dueLabel(upcomingDays)}` : '';
   // 유형 이름과 주택 구분이 같은 말이면(임의공급 · 임의공급, 공공지원 민간임대 · 공공지원민간임대) 한 번만 적는다(공개 목록과 같은 규칙).
+  // 아파트 공고의 'APT'처럼 뜻만 같은 값은 서버(Entry.kindDetail)가 먼저 비워 보낸다.
   const same = (item.typeLabel || '').replace(/\s/g, '') === (item.houseKind || '').replace(/\s/g, '');
   const kind = same ? item.typeLabel || '' : [item.typeLabel, item.houseKind].filter(Boolean).join(' · ');
   return { status, period: period + due, kind };

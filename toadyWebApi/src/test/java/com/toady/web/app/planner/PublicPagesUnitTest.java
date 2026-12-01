@@ -316,6 +316,19 @@ class PublicPagesUnitTest {
             .section("접수 중", List.of(new PublicAreaPage.Item(source, start, never, PublicAreaPage.Status.OPEN)), "");
         assertTrue(area.contains("접수 2026-11-12 ~ 상시 접수") && !area.contains("9999"), area);
     }
+    @Test void kindDetailDropsWordsThatRepeatTheTypeLabel() {
+        java.util.function.BiFunction<String, String, PublicAnnouncementIndex.Entry> entry = (type, kind) ->
+            new PublicAnnouncementIndex.Entry(type, "H", "N", "단지", kind, "경기도 시흥시 1", null, null, LocalDate.of(2026, 11, 1), null, null, null);
+        // 청약홈은 아파트 공고의 주택 구분을 'APT'로 준다. '아파트 · APT'처럼 같은 뜻을 두 번 적지 않는다.
+        assertEquals("", entry.apply("apt", "APT").kindDetail());
+        assertEquals("", entry.apply("optional", "임의공급").kindDetail());
+        assertEquals("", entry.apply("apt", " ").kindDetail());
+        assertEquals("", entry.apply("apt", null).kindDetail());
+        assertEquals("신혼희망타운", entry.apply("apt", "신혼희망타운").kindDetail());
+        assertEquals("APT", entry.apply("remaining", "APT").kindDetail());
+        String line = PublicRegionPages.item("https://www.toady.co.kr", entry.apply("apt", "APT"), LocalDate.of(2026, 11, 30));
+        assertTrue(line.contains("아파트 · 모집공고") && !line.contains("APT"), line);
+    }
     @Test void areaCalendarDropsAlwaysOpenAnnouncementsAfterTheirReceiptCap() {
         var today = LocalDate.of(2026, 11, 20);
         LocalDate never = LocalDate.of(9999, 12, 31);

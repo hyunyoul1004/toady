@@ -77,6 +77,16 @@ public class PublicAnnouncementIndex {
          */
         public boolean listed(LocalDate today) { return active(today) || status(today) == Status.CLOSED; }
         public String typeLabel() { return LABELS.getOrDefault(type, ""); }
+        /**
+         * 유형 이름 뒤에 덧붙일 주택 구분. 유형 이름과 같은 말이면(임의공급 · 임의공급, 아파트 공고의 'APT') 빈 값이라
+         * 목록에 한 번만 적힌다. 공개 지역 페이지와 앱 상세의 같은 지역 목록이 함께 쓴다.
+         */
+        public String kindDetail() {
+            String kind = houseKind == null ? "" : houseKind.strip();
+            String plain = kind.replaceAll("\\s", "");
+            if (plain.isEmpty() || plain.equals(typeLabel().replaceAll("\\s", "")) || ("apt".equals(type) && plain.equalsIgnoreCase("APT"))) return "";
+            return kind;
+        }
     }
 
     private final JdbcTemplate jdbc; private final int recentDays; private final Clock clock;
