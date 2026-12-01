@@ -4,7 +4,7 @@
  */
 import { receiptChannel } from '../announcement/receiptChannel.js';
 import { isAlwaysOpenEnd } from '../announcement/receiptState.js';
-import { detailSupplyScale } from '../announcement/supplyScale.js';
+import { detailSupplyScale, supplyScale } from '../announcement/supplyScale.js';
 /** 준비 체크리스트 항목. 체크 상태는 비트로 저장한다(1번 항목=1, 2번=2, 3번=4 …). 서버 checklist 값은 0~31. */
 export const CHECKS = [
   '모집공고 원문 확인',
@@ -86,13 +86,15 @@ export function daysUntil(date, today) {
 }
 
 /**
- * 관심 공고 요약의 공급 세대 표시. 지금은 supplyScale 문구를 저장하고, 예전에 숫자만 저장한 요약('300')은 '300세대'로 보인다.
+ * 관심 공고 요약의 공급 세대 표시(상세·이미지 저장과 같은 supplyScale 계산).
+ * 서버 요약은 전체 세대(supply)와 이번 모집 세대(recruitSupply, APT 주택형별 일반+특별 합)를 함께 준다
+ * → '이번 모집 105세대 (전체 300세대)' | '300세대'. 기기에 저장된 예전 요약은 문구('…세대')나 숫자만 있을 수 있다.
  */
-export function plannerSupplyText(value) {
-  const text = String(value ?? '').trim();
+export function plannerSupplyText(summary = {}) {
+  const text = String(summary?.supply ?? '').trim();
   if (!/^\d[\d,]*$/.test(text)) return text;
-  const number = Number(text.replace(/,/g, ''));
-  return number > 0 ? `${number.toLocaleString('ko-KR')}세대` : '';
+  const scale = supplyScale({ total: text, recruit: summary?.recruitSupply });
+  return scale.value ? scale.text : '';
 }
 /** 공고 상세 응답 → 관심 공고에 저장할 요약(단지명·주소·주요 일정). 공고 유형마다 필드 이름이 달라 후보를 차례로 본다. */
 export function summaryOf(detail = {}) {

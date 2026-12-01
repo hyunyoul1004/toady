@@ -327,7 +327,7 @@ export default function MyPlanner() {
                               ? formatSupplySummary(x.summary[key])
                               : key === 'endDate' && isAlwaysOpenEnd(x.summary.endDate)
                                 ? '상시 접수'
-                                : (key === 'supply' ? plannerSupplyText(x.summary.supply) : x.summary[key]) || '미제공'}
+                                : (key === 'supply' ? plannerSupplyText(x.summary) : x.summary[key]) || '미제공'}
                           </TableCell>
                         ))}
                       </TableRow>

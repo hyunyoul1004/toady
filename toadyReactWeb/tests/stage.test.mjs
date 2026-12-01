@@ -135,9 +135,13 @@ test('접수 기간 중이어도 오늘 신청일이 아니면 다음 신청일�
 
 test('관심 공고 비교표의 공급 세대: supplyScale 문구, 예전 숫자 요약은 세대를 붙인다', async () => {
   const { plannerSupplyText, summaryOf } = await import('../src/features/planner/plannerUtils.js');
-  assert.equal(plannerSupplyText('300'), '300세대');
-  assert.equal(plannerSupplyText('이번 모집 105세대 (전체 300세대)'), '이번 모집 105세대 (전체 300세대)');
-  assert.equal(plannerSupplyText(''), '');
+  assert.equal(plannerSupplyText({ supply: '300' }), '300세대');
+  // 서버 요약의 이번 모집 세대(주택형별 일반+특별 합)가 전체보다 적으면 상세와 같은 문구로 나눠 보여 준다.
+  assert.equal(plannerSupplyText({ supply: '300', recruitSupply: 105 }), '이번 모집 105세대 (전체 300세대)');
+  assert.equal(plannerSupplyText({ supply: '300', recruitSupply: 300 }), '300세대');
+  assert.equal(plannerSupplyText({ supply: '이번 모집 105세대 (전체 300세대)' }), '이번 모집 105세대 (전체 300세대)');
+  assert.equal(plannerSupplyText({ supply: '' }), '');
+  assert.equal(plannerSupplyText(undefined), '');
   assert.equal(
     summaryOf({ subscriptSeq: 'apt/1/1', totSuplyHshldco: '300', recruitHouseholds: 105 }).supply,
     '이번 모집 105세대 (전체 300세대)'

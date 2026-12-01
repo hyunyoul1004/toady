@@ -47,7 +47,46 @@ public class PlannerSummary {
             Long minPriceManwon,
             Long maxPriceManwon,
             String moveInMonth,
-            String receiptChannel) {
+            String receiptChannel,
+            Long recruitSupply) {
+        /**
+         * 이번 모집 세대(recruitSupply) 없이 만드는 모양. recruitSupply는 APT 주택형별 일반+특별 공급 세대 합이다.
+         * supply(전체 세대)보다 적으면 웹이 '이번 모집 105세대 (전체 300세대)'로 보여 준다(상세와 같은 supplyScale 계산).
+         */
+        public Summary(
+                String id,
+                String houseNm,
+                String address,
+                String supply,
+                String housingType,
+                LocalDate startDate,
+                LocalDate endDate,
+                LocalDate winnerDate,
+                String priceSummary,
+                List<Event> events,
+                boolean unavailable,
+                Long minPriceManwon,
+                Long maxPriceManwon,
+                String moveInMonth,
+                String receiptChannel) {
+            this(
+                    id,
+                    houseNm,
+                    address,
+                    supply,
+                    housingType,
+                    startDate,
+                    endDate,
+                    winnerDate,
+                    priceSummary,
+                    events,
+                    unavailable,
+                    minPriceManwon,
+                    maxPriceManwon,
+                    moveInMonth,
+                    receiptChannel,
+                    null);
+        }
         /** 접수처 없이 만드는 모양(청약홈 접수로 본다). */
         public Summary(
                 String id,
@@ -145,9 +184,10 @@ public class PlannerSummary {
         add(events, "계약 시작", date(value(a, "cntrctCnclsBgnde")));
         add(events, "계약 마감", date(value(a, "cntrctCnclsEndde")));
         String prices = "";
-        Long min = null, max = null;
+        Long min = null, max = null, recruit = null;
         if (type.equals("apt")) {
             List<Map<String, Object>> models = mapper.convertValue(data.get("models"), new TypeReference<>() {});
+            recruit = recruitHouseholds(models);
             prices = models.stream()
                     .filter(m -> !value(m, "lttotTopAmount").isBlank())
                     .limit(5)
@@ -181,7 +221,30 @@ public class PlannerSummary {
                 // 접수처 판정은 목록(AnnouncementListMapper)과 같이 APT만 한다.
                 type.equals("apt")
                         ? ReceiptChannel.of(value(a, "bsnsMbyNm"), value(a, "hmpgAdres"), value(a, "spsplyRceptBgnde"))
-                        : null);
+                        : null,
+                recruit);
+    }
+    /**
+     * 이번 모집 세대: 주택형별 일반(suplyHshldco)+특별(spsplyHshldco) 공급 세대 합. 주택형이 없거나 합이 0이면 null.
+     * 웹 supplyScale.recruitHouseholds와 같은 계산이다(상세·이미지 저장·관심 공고 비교표가 같은 숫자를 보여 주게).
+     */
+    static Long recruitHouseholds(List<Map<String, Object>> models) {
+        if (models == null || models.isEmpty()) return null;
+        long sum = 0;
+        for (Map<String, Object> model : models) {
+            String general = value(model, "suplyHshldco", "gnsplyHshldco");
+            sum += households(general) + households(value(model, "spsplyHshldco"));
+        }
+        return sum > 0 ? sum : null;
+    }
+
+    private static long households(String value) {
+        String digits = value == null ? "" : value.replace(",", "").trim();
+        try {
+            return digits.isEmpty() ? 0 : Math.max(0, Long.parseLong(digits));
+        } catch (NumberFormatException notNumber) {
+            return 0;
+        }
     }
     /** 입주 예정월 '202901' → '2029-01'. 형식이 다르면 null(당첨·계약 뒤 화면이 입주까지 남은 기간을 보여 준다). */
     static String moveInMonth(String value) {
