@@ -119,3 +119,27 @@ test('LH청약플러스 접수 공고는 신청·결과 확인 안내가 LH청�
   assert.match(home.text, /청약홈에서 결과를 확인/);
   assert.equal(home.action.href, 'https://www.applyhome.co.kr');
 });
+
+test('접수 기간 중이어도 오늘 신청일이 아니면 다음 신청일을 알려 준다(이번 주 청약과 같은 판정)', () => {
+  const summary = { startDate: '2026-11-16', endDate: '2026-11-25' };
+  const between = nextStep(1, summary, '2026-11-18', null, { applyToday: false, nextApplyDay: '2026-11-24' });
+  assert.equal(between.tone, 'info');
+  assert.match(between.text, /접수 기간 중 · 다음 신청일 11.24/);
+  assert.match(nextStep(1, summary, '2026-11-18', null, { applyToday: true }).text, /접수 중 · 마감 D-7/);
+  assert.match(nextStep(1, summary, '2026-11-18').text, /접수 중 · 마감 D-7/, '판정 자료가 없으면 접수 기간으로 본다');
+  assert.equal(
+    nextStep(3, { events: [{ label: '계약 시작', date: '2026-12-10' }] }, '2026-12-01').action.label,
+    '공고 보기'
+  );
+});
+
+test('관심 공고 비교표의 공급 세대: supplyScale 문구, 예전 숫자 요약은 세대를 붙인다', async () => {
+  const { plannerSupplyText, summaryOf } = await import('../src/features/planner/plannerUtils.js');
+  assert.equal(plannerSupplyText('300'), '300세대');
+  assert.equal(plannerSupplyText('이번 모집 105세대 (전체 300세대)'), '이번 모집 105세대 (전체 300세대)');
+  assert.equal(plannerSupplyText(''), '');
+  assert.equal(
+    summaryOf({ subscriptSeq: 'apt/1/1', totSuplyHshldco: '300', recruitHouseholds: 105 }).supply,
+    '이번 모집 105세대 (전체 300세대)'
+  );
+});

@@ -23,8 +23,10 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useHistoryOverlay } from '@/hooks/useHistoryOverlay';
 import { detailLinkState } from '@/components/layout/navItems';
 import PushSettingsDialog from '@/features/push/PushSettingsDialog';
+import { usePushStore } from '@/features/push/pushStore';
 import { updatePageSeo, resetDefaultSeo } from '@/utils/seo.util';
-import { ACCOUNT_KEY, NICKNAME_RULE, PASSWORD_RULE, accountApi } from './accountApi';
+import { PASSWORD_RULE_TEXT, passwordProblem } from '@/features/auth/passwordRule';
+import { ACCOUNT_KEY, NICKNAME_RULE, accountApi } from './accountApi';
 import './account.css';
 
 // 숫자를 '1,234'로. 아직 모르면(불러오는 중) '—'.
@@ -162,7 +164,7 @@ function PasswordForm({ onDone, onCancel }) {
     [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const weak = next.length > 0 && !PASSWORD_RULE.test(next),
+  const weak = next.length > 0 && Boolean(passwordProblem(next)),
     mismatch = confirm.length > 0 && confirm !== next;
   const submit = async e => {
     e.preventDefault();
@@ -170,8 +172,9 @@ function PasswordForm({ onDone, onCancel }) {
       setError('현재 비밀번호를 입력해 주세요.');
       return;
     }
-    if (!PASSWORD_RULE.test(next)) {
-      setError('새 비밀번호는 6~20자로, 영문과 숫자 또는 특수문자를 함께 써 주세요.');
+    const problem = passwordProblem(next);
+    if (problem) {
+      setError(`새 ${problem}`);
       return;
     }
     if (next !== confirm) {
@@ -207,7 +210,7 @@ function PasswordForm({ onDone, onCancel }) {
         onChange={setNext}
         autoComplete="new-password"
         error={weak}
-        helperText="6~20자, 영문과 숫자 또는 특수문자를 함께"
+        helperText={weak ? passwordProblem(next) : PASSWORD_RULE_TEXT}
       />
       <PasswordField
         label="새 비밀번호 확인"
@@ -549,7 +552,7 @@ export default function AccountPage() {
   useEffect(() => {
     updatePageSeo({
       title: '내 정보 | TOADY',
-      description: '닉네임·비밀번호와 알림 설정을 관리합니다.',
+      description: '닉네임·비밀번호와 알림 설정을 관리해요.',
       path: '/account',
     });
     return () => resetDefaultSeo();
@@ -593,7 +596,9 @@ export default function AccountPage() {
         <section className="account-card account-farewell" role="status">
           <h1>탈퇴가 끝났어요</h1>
           <p>{farewell}</p>
-          <p className="account-note">같은 이메일로 언제든 다시 가입할 수 있어요.</p>
+          <p className="account-note">
+            같은 이메일로 언제든 다시 가입할 수 있어요. 진행 중이던 이용 제한은 다시 가입해도 이어져요.
+          </p>
           <Button variant="contained" disableElevation component={Link} to="/" replace>
             청약 캘린더로
           </Button>
@@ -804,7 +809,7 @@ export default function AccountPage() {
         <button type="button" className="account-link-row" onClick={() => setPushOpen(true)}>
           <div>
             <span className="account-value">웹 푸시 알림</span>
-            <small>관심 공고 일정과 관심 지역의 새 공고를 이 기기로 알려 드려요.</small>
+            <small>관심 공고 일정과 고른 생활권의 새 공고를 이 기기로 알려 드려요.</small>
           </div>
           <ChevronRightRounded />
         </button>
@@ -880,8 +885,9 @@ export default function AccountPage() {
           <div>
             <span className="account-value">회원 탈퇴</span>
             <small>
-              관심 공고·알림·캘린더 연결과 이메일·닉네임이 지워져요. 작성한 이야기는 '탈퇴회원'으로 남아요. 되돌릴 수
-              없어요.
+              관심 공고·알림·캘린더 연결과 이메일·닉네임이 지워져요. 작성한 이야기는 ‘탈퇴한 회원’으로 남고, 보낸 쪽지는
+              상대 쪽지함에 보낸 날부터 180일까지 남아요. 진행 중인 이용 제한은 같은 이메일로 다시 가입해도 이어져요.
+              되돌릴 수 없어요.
             </small>
           </div>
           {editing !== 'withdraw' && (
@@ -903,7 +909,13 @@ export default function AccountPage() {
           <WithdrawForm
             phrase={data?.withdrawPhrase || '탈퇴합니다'}
             onCancel={() => cancelEdit('withdraw')}
-            onDone={message => {
+            onDone={async message => {
+              // 서버는 탈퇴하면서 이 회원의 알림 구독을 지운다. 브라우저 구독도 먼저 해제해야 로그아웃 뒤
+              // 비회원 알림으로 다시 저장되지 않는다(알림을 계속 받게 되는 문제).
+              await usePushStore
+                .getState()
+                .disable()
+                .catch(() => {});
               queryClient.clear();
               logout({ server: false, clearDrafts: true });
               setFarewell(message);

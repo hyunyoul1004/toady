@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/api/client';
 import { openReceiptText, receiptState } from '@/features/announcement/receiptState';
 import { formatManwon } from '@/features/planner/researchUtils';
+import { recruitHouseholds, supplyScale } from '@/features/announcement/supplyScale';
 import { RCEPT_SE_META } from '@/views/main/calendar/calendarGroup';
 
 /**
@@ -42,6 +43,19 @@ export function priceRange(units = []) {
   const min = Math.min(...amounts),
     max = Math.max(...amounts);
   return min === max ? formatManwon(max) : `${formatManwon(min)} ~ ${formatManwon(max)}`;
+}
+
+/**
+ * 맞춤 청약 카드의 공급 규모. 상세·이미지 저장과 같은 supplyScale로 계산한다('이번 모집 105세대 (전체 300세대)' | '300세대').
+ * 이번 모집 세대는 상세와 같게 APT만 주택형(일반+특별) 합으로 본다. 숫자가 없으면 null.
+ */
+export function feedSupplyText(item = {}) {
+  const recruit =
+    item.type === 'apt'
+      ? recruitHouseholds((item.units || []).map(unit => ({ suplyHshldco: unit.general, spsplyHshldco: unit.special })))
+      : null;
+  const scale = supplyScale({ total: item.totalSupply, recruit });
+  return scale.value ? scale.text : null;
 }
 
 // 'YYYY-MM-DD' → 'MM.DD'. 카드 안 접수 기간 표시에 쓴다.

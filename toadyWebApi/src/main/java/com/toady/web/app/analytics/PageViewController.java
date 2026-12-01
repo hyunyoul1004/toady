@@ -51,7 +51,7 @@ public class PageViewController {
             @NotNull
                     @Pattern(
                             regexp =
-                                    "^(/|/my|/score|/match|/match/zupzup|/faq|/this-week|/regions|/announcements|/login|/certify|/showSubscriptDetail)$")
+                                    "^(/|/my|/score|/match|/match/zupzup|/faq|/this-week|/regions|/announcements|/login|/certify|/showSubscriptDetail|/messages)$")
                     String path,
             // 세션 첫 조회의 외부 유입 도메인만 받는다. 전체 URL·검색어는 받지 않는다.
             @Pattern(regexp = "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")

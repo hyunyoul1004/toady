@@ -544,6 +544,53 @@ class PublicPagesUnitTest {
     }
 
     @Test
+    void areaMonthOpensLastMonthStartButNotOlderOnes() {
+        var today = LocalDate.of(2026, 12, 1);
+        java.util.function.Function<LocalDate, PublicAreaPage.Item> open = start -> {
+            var source = new com.toady.web.app.announcement.dto.AnnouncementListItem(
+                    "apt",
+                    "H",
+                    "N",
+                    "단지",
+                    "01",
+                    "APT",
+                    "410",
+                    "경기",
+                    "경기도 파주시 1",
+                    "",
+                    start.toString(),
+                    "2027-12-31",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    "100",
+                    0);
+            return new PublicAreaPage.Item(source, start, LocalDate.of(2027, 12, 31), PublicAreaPage.Status.OPEN);
+        };
+        // 지난달에 시작한 접수 중 공고는 시작일 줄이 보이게 그 달로 연다.
+        assertEquals(
+                "2026-11",
+                new PublicAreaPage.Groups(List.of(open.apply(LocalDate.of(2026, 11, 20))), List.of(), List.of())
+                        .month(today));
+        // 오래전에 시작한 상시 접수 공고 때문에 먼 과거 달을 열지 않는다(웹 regionRules.firstMonth와 같은 규칙).
+        assertEquals(
+                "2026-12",
+                new PublicAreaPage.Groups(List.of(open.apply(LocalDate.of(2024, 3, 1))), List.of(), List.of())
+                        .month(today));
+    }
+
+    @Test
     void kindDetailDropsWordsThatRepeatTheTypeLabel() {
         java.util.function.BiFunction<String, String, PublicAnnouncementIndex.Entry> entry =
                 (type, kind) -> new PublicAnnouncementIndex.Entry(

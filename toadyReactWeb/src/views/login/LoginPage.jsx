@@ -106,10 +106,10 @@ export const LoginPage = props => {
           props.handleLoginModalClose();
         }
       } else {
-        setErrorMessage(res?.resultMessage || '이메일 또는 비밀번호가 일치하지 않습니다.');
+        setErrorMessage(res?.resultMessage || '이메일 또는 비밀번호가 일치하지 않아요.');
       }
     } catch (err) {
-      setErrorMessage(err.message || '로그인 요청 중 오류가 발생했습니다.');
+      setErrorMessage(err.message || '로그인 요청 중 오류가 발생했어요.');
     } finally {
       setIsLoading(false);
     }

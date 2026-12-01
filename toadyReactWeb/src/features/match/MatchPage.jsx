@@ -30,7 +30,7 @@ import { withZupzup, zupzupTopic, ZUPZUP_TOPICS } from '@/features/push/pushTopi
 import { evaluate, monthsFromAccountIndex, profileComplete, rankFeed } from './eligibilityRules';
 import { clearProfile, saveProfile, useEligibilityProfile } from './eligibilityProfile';
 import EligibilityForm, { accountChoice, ACCOUNT_CHOICES } from './EligibilityForm';
-import { priceRange, receiptBadge, shortDate, TYPE_LABEL, useEligibilityFeed } from './matchShared';
+import { feedSupplyText, priceRange, receiptBadge, shortDate, TYPE_LABEL, useEligibilityFeed } from './matchShared';
 import { gapBadge, sortZupzup } from './priceGapRules';
 import './match.css';
 import { shareLink, toolShareText } from '@/utils/share.util';
@@ -89,7 +89,7 @@ function FeedCard({ item, result, today, onOpen }) {
         <span className="match-card-meta">
           {[
             item.region,
-            item.totalSupply ? `${item.totalSupply.toLocaleString('ko-KR')}세대` : null,
+            feedSupplyText(item),
             `접수 ${shortDate(item.start)}${item.end && item.end !== item.start ? ` ~ ${shortDate(item.end)}` : ''}`,
           ]
             .filter(Boolean)
@@ -97,7 +97,7 @@ function FeedCard({ item, result, today, onOpen }) {
         </span>
         {price && (
           <span className="match-card-price">
-            최고 공급금액 <b>{price}</b>
+            주택형별 최고 공급금액 <b>{price}</b>
           </span>
         )}
         {gapBadge(item.gap) && <span className={`match-gap-badge is-${item.gap.tone}`}>{gapBadge(item.gap).text}</span>}
@@ -332,11 +332,13 @@ export default function MatchPage({ tab = 'match' }) {
   const showForm = tab === 'match' && (!complete || editing);
   function save(form) {
     const wasComplete = complete;
+    // 공고 상세의 '조건 수정' 링크로 들어와 연 수정 양식은 닫으면(뒤로가기) 그 상세로 돌아간다. 돌아간 화면의 스크롤은 건드리지 않는다.
+    const leaving = editing && Boolean(location.state?.editFromLink);
     saveProfile(form);
     if (editing) setEditing(false);
     if (!wasComplete) trackAction('match_save', 'tool/match');
     // 긴 진단 양식이 결과 목록으로 바뀐 뒤에 맨 위로 올린다(바꾸기 전에 올리면 줄어든 화면 아래에 머문다).
-    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+    if (!leaving) requestAnimationFrame(() => window.scrollTo({ top: 0 }));
   }
 
   return (

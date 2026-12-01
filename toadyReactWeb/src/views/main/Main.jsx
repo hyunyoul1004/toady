@@ -46,7 +46,7 @@ import AnnouncementFilters from './components/AnnouncementFilters';
 import AnnouncementNotice from './components/AnnouncementNotice';
 import { useAnnouncementSearch } from './hooks/useAnnouncementSearch';
 
-import { updateAnnouncementSeo, resetDefaultSeo, updatePageSeo } from '@/utils/seo.util';
+import { updateAnnouncementSeo, resetDefaultSeo, updatePageSeo, setPageRobots } from '@/utils/seo.util';
 import { regionPath, regionTargetOf } from '@/features/explore/regionRules';
 import {
   useAnnouncementsQuery,
@@ -650,7 +650,19 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
   const scoreShort = detailTabValue === 1 ? scoreShareShort(shareScores?.data || []) : '';
 
   // 공고 상세 열람 시 검색엔진 메타태그(SEO) 및 OpenGraph/Schema.org 동적 갱신
+  // 운영자가 숨긴 공고: 예전 링크로 열려도 공유·검색 노출로 다시 퍼지지 않게 공유 버튼을 감추고 색인하지 않게 한다.
+  const hiddenByOperator = Boolean(currentSubscriptDetail?.operatorNotice?.hidden);
+  // 검색·유형·지역 조건이 걸려 있는지. 오늘의 요약 '전국 기준' 표시와 빈 달 안내(초기화 버튼)가 함께 쓴다.
+  const isFiltered = browseFiltered({
+    paramInfo,
+    selectedRegionCount: selectedRegions.length,
+    totalRegionCount: ALL_REGIONS.length,
+  });
   useEffect(() => {
+    if (modalOpen && hiddenByOperator) {
+      resetDefaultSeo();
+      return setPageRobots('noindex, nofollow');
+    }
     if (modalOpen && currentSubscriptDetail?.houseNm) {
       updateAnnouncementSeo(currentSubscriptDetail, ['detail', 'rate', 'map', 'comment'][detailTabValue], scoreText);
     } else if (!modalOpen && regionTarget) {
@@ -663,7 +675,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     } else if (!modalOpen) {
       resetDefaultSeo();
     }
-  }, [modalOpen, currentSubscriptDetail, detailTabValue, scoreText, regionTarget]);
+  }, [modalOpen, hiddenByOperator, currentSubscriptDetail, detailTabValue, scoreText, regionTarget]);
 
   // 상세가 실제로 다 불러와졌을 때 한 번만 '최근 본 공고'에 저장하고 열람 통계를 보낸다.
   // 응답의 subscriptSeq가 지금 고른 공고와 같은지 확인해, 이전 공고 데이터가 남아 있는 순간에는 기록하지 않는다.
@@ -840,7 +852,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     if (result === 'shared' || result === 'copied') trackAction('share', seq);
     if (result === 'copied')
       setSnackbar({ open: true, message: '공유 문구와 링크를 복사했어요.', severity: 'success' });
-    else if (result === 'failed') setSnackbar({ open: true, message: '링크 복사에 실패했습니다.', severity: 'error' });
+    else if (result === 'failed') setSnackbar({ open: true, message: '링크 복사에 실패했어요.', severity: 'error' });
   };
 
   // 상단 헤더 주소 복사 핸들러
@@ -849,10 +861,10 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     try {
       await navigator.clipboard.writeText(addr);
       setAddressCopied(true);
-      setSnackbar({ open: true, message: '공급위치 주소가 복사되었습니다.', severity: 'success' });
+      setSnackbar({ open: true, message: '주소를 복사했어요.', severity: 'success' });
       setTimeout(() => setAddressCopied(false), 2000);
     } catch {
-      setSnackbar({ open: true, message: '주소 복사에 실패했습니다.', severity: 'error' });
+      setSnackbar({ open: true, message: '주소 복사에 실패했어요.', severity: 'error' });
     }
   };
 
@@ -900,11 +912,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
             onApplyAreas={targets =>
               setParamInfo(previous => ({ ...previous, citys: normalizeSearchTargets(targets) }))
             }
-            filtered={browseFiltered({
-              paramInfo,
-              selectedRegionCount: selectedRegions.length,
-              totalRegionCount: ALL_REGIONS.length,
-            })}
+            filtered={isFiltered}
           />
           {/* 캘린더 또는 목록 표시 */}
           <Box sx={{ mt: 0.5 }}>
@@ -918,7 +926,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
                   </Button>
                 }
               >
-                공고 목록을 불러오지 못했습니다. {listError?.message}
+                공고 목록을 불러오지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.
               </Alert>
             )}
             {viewMode === 'calendar' &&
@@ -930,12 +938,16 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
                   severity="info"
                   sx={{ mb: 1.5 }}
                   action={
-                    <Button size="small" onClick={resetByUser}>
-                      검색 조건 초기화
-                    </Button>
+                    isFiltered ? (
+                      <Button size="small" onClick={resetByUser}>
+                        필터 초기화
+                      </Button>
+                    ) : undefined
                   }
                 >
-                  이 달에는 선택한 조건의 청약 일정이 없습니다. 다른 달을 선택하거나 검색 조건을 초기화해 주세요.
+                  {isFiltered
+                    ? '이달에는 고른 조건의 청약 일정이 없어요. 다른 달을 고르거나 필터를 초기화해 보세요.'
+                    : '이달에는 청약 일정이 없어요. 다른 달을 골라 보세요.'}
                 </Alert>
               )}
             {viewMode === 'calendar' && (
@@ -1102,7 +1114,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
                       '&:hover': { bgcolor: addressCopied ? '#f0fdf4' : '#f1f5f9' },
                     }}
                   >
-                    {addressCopied ? '복사완료' : '주소 복사'}
+                    {addressCopied ? '복사됨' : '주소 복사'}
                   </Button>
                 </Box>
               </Collapse>
@@ -1111,44 +1123,46 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
 
           {/* 우측 액션 버튼들: 공유하기 버튼 + 닫기 원형 버튼 */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexShrink: 0 }}>
-            <Tooltip title="공고 공유하기">
-              <IconButton
-                ref={shareButton}
-                onClick={openShare}
-                aria-haspopup={kakaoShareKey() ? 'menu' : undefined}
-                aria-expanded={kakaoShareKey() ? Boolean(shareOpen) : undefined}
-                aria-label="공고 공유하기"
-                size="small"
-                sx={{
-                  width: 36,
-                  height: 36,
-                  color: '#2563eb',
-                  bgcolor: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: '#dbeafe',
-                    borderColor: '#2563eb',
-                  },
-                }}
-              >
-                {/* 모바일 브라우저에서도 크기와 색상이 명확하도록 직접 지정한다. */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                  style={{ display: 'block', flexShrink: 0 }}
+            {!hiddenByOperator && (
+              <Tooltip title="공고 공유하기">
+                <IconButton
+                  ref={shareButton}
+                  onClick={openShare}
+                  aria-haspopup={kakaoShareKey() ? 'menu' : undefined}
+                  aria-expanded={kakaoShareKey() ? Boolean(shareOpen) : undefined}
+                  aria-label="공고 공유하기"
+                  size="small"
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    color: '#2563eb',
+                    bgcolor: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    transition: 'all 0.15s ease',
+                    '&:hover': {
+                      bgcolor: '#dbeafe',
+                      borderColor: '#2563eb',
+                    },
+                  }}
                 >
-                  <path d="M7 11L17 6M7 13L17 18" fill="none" stroke="#2563eb" strokeWidth="2" />
-                  <circle cx="5" cy="12" r="3" fill="#2563eb" />
-                  <circle cx="19" cy="5" r="3" fill="#2563eb" />
-                  <circle cx="19" cy="19" r="3" fill="#2563eb" />
-                </svg>
-              </IconButton>
-            </Tooltip>
+                  {/* 모바일 브라우저에서도 크기와 색상이 명확하도록 직접 지정한다. */}
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                    style={{ display: 'block', flexShrink: 0 }}
+                  >
+                    <path d="M7 11L17 6M7 13L17 18" fill="none" stroke="#2563eb" strokeWidth="2" />
+                    <circle cx="5" cy="12" r="3" fill="#2563eb" />
+                    <circle cx="19" cy="5" r="3" fill="#2563eb" />
+                    <circle cx="19" cy="19" r="3" fill="#2563eb" />
+                  </svg>
+                </IconButton>
+              </Tooltip>
+            )}
             {/* 공유 메뉴: shareOpen은 히스토리 레이어 값이라 뒤로가기로도 닫힌다. */}
             <Menu
               anchorEl={shareButton.current}
@@ -1297,13 +1311,13 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
             // 서버 404와 형식이 틀린 공고 주소(조회하지 않음)는 같은 안내를 쓴다.
             <Box role="alert" sx={{ textAlign: 'center', py: 6, px: 2 }}>
               <Typography component="p" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '1.05rem', mb: 0.75 }}>
-                마감됐거나 찾을 수 없는 공고예요
+                찾을 수 없는 공고예요
               </Typography>
               <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5, wordBreak: 'keep-all' }}>
                 공고가 정정·취소됐거나 주소가 바뀌었을 수 있어요. 청약 일정에서 다른 공고를 찾아보세요.
               </Typography>
               <Button variant="contained" disableElevation onClick={handleCloseDetail}>
-                공고 목록으로
+                {detailOnly ? '닫기' : '공고 목록으로'}
               </Button>
             </Box>
           ) : isDetailError ? (
@@ -1315,9 +1329,9 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
                 </Button>
               }
             >
-              {detailError?.status >= 500 || !detailError?.status
-                ? '공고 상세를 잠시 불러오지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.'
-                : '공고 상세를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
+              {!detailError?.status
+                ? '공고 상세를 불러오지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.'
+                : '공고 상세를 잠시 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
             </Alert>
           ) : (
             <>

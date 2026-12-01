@@ -1,5 +1,6 @@
 package com.toady.web.apt.scheduler;
 
+import com.toady.web.admin.AdminJobService;
 import com.toady.web.apt.service.ApplyhomeCompetitionSyncService;
 import com.toady.web.apt.service.ApplyhomeSyncBusyException;
 import com.toady.web.apt.service.ApplyhomeSyncService;
@@ -61,17 +62,21 @@ public class ApplyhomeSyncScheduler {
         this.clock = clock.withZone(SEOUL);
     }
 
-    /** 공고·주택형 수집. 서버 시간대와 무관하게 한국시간 cron으로 돈다. */
+    /**
+     * 공고·주택형 수집. 서버 시간대와 무관하게 한국시간 cron으로 돈다.
+     * 청약홈이 모집공고일보다 먼저 올려 둔 공고도 받도록 끝을 오늘 이후 FUTURE_DAYS일까지 둔다(관리 기능 모드의 자동·수동 실행과 같은 상한).
+     */
     // @Scheduled(cron): 설정값(없으면 매일 3시 15분)에 맞춰 호출된다. cron 6자리는 초 분 시 일 월 요일 순서다.
     @Scheduled(cron = "${applyhome.scheduler.cron:0 15 3 * * *}", zone = "Asia/Seoul")
     public void synchronizeDaily() {
         LocalDate today = LocalDate.now(clock);
+        LocalDate end = today.plusDays(AdminJobService.FUTURE_DAYS);
         log.info(
                 "Starting announcement sync from {} through {} at {}",
                 today.minusDays(lookbackDays),
-                today,
+                end,
                 Instant.now(clock));
-        syncService.synchronize(today.minusDays(lookbackDays), today);
+        syncService.synchronize(today.minusDays(lookbackDays), end);
         log.info("Completed announcement sync at {}", Instant.now(clock));
     }
 

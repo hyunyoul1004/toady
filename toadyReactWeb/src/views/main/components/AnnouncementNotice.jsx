@@ -87,7 +87,7 @@ export default function AnnouncementNotice({ mainDetail, part }) {
                 ))}
               </ol>
             ) : (
-              <p className="research-explanation">공개된 접수 일정이 없습니다. 모집공고 원문을 확인해 주세요.</p>
+              <p className="research-explanation">공개된 접수 일정이 없어요. 모집공고 원문을 확인해 주세요.</p>
             )}
           </section>
           <section aria-labelledby="announcement-facts-title">

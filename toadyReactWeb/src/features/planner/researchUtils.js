@@ -3,6 +3,7 @@
  * 쓰는 곳: ResearchPanel.jsx, MyPlanner.jsx(비교표), match/(PriceGapCard·FundPlanner·matchShared), announcement/api/announcementApi.js.
  */
 import { formatManwon as formatMoney } from '../../utils/money.util.js';
+import { mergedSidos, regionOf, strictSido } from '../explore/regionRules.js';
 /** API 공급금액은 만원 단위다. 주택형별 최고 금액을 최저 분양가로 표현하지 않는다. */
 export function parseManwon(value) {
   const text = String(value ?? '')
@@ -48,7 +49,7 @@ const normalizeAddress = value =>
     .normalize('NFKC')
     .replace(/\s+/g, ' ')
     .trim();
-// 시·도 이름 앞부분 → 짧은 이름. '경기도'·'경기'처럼 다르게 써도 같은 시·도로 본다.
+// 시·도 이름 앞부분 → 짧은 이름. '경기도'·'경기'처럼 다르게 써도 같은 시·도로 본다(서버 AddressLocator.PROVINCES와 같은 목록).
 const PROVINCES = [
   ['서울', '서울'],
   ['부산', '부산'],
@@ -69,15 +70,38 @@ const PROVINCES = [
   ['전라남', '전남'],
   ['전남', '전남'],
   ['경상북', '경북'],
-  ['경북', '경북'],
   ['경상남', '경남'],
+  ['경북', '경북'],
   ['경남', '경남'],
   ['제주', '제주'],
 ];
-/** 주소 첫 낱말의 시·도 짧은 이름('경기도' → '경기'). 모르면 undefined. */
+// '광주시'·'고성군'처럼 짧은 시·군·구 낱말. 정확한 시·도 이름(regionRules.strictSido)이 아니면 앞부분이 시·도 줄임말과 같아도 시·도로 보지 않는다.
+const DISTRICT_WORD = /^[가-힣]{2,3}[시군구]$/;
+/**
+ * 주소 첫 낱말의 시·도 후보(짧은 이름). 보통 하나이고, 모르면 빈 배열(서버 AddressLocator.provinces와 같은 규칙).
+ * - 정확한 시·도 이름·줄임말·예전 이름('경기도'·'경기'·'서울시')은 그 시·도.
+ * - '전남광주통합특별시'는 다음 낱말로 옛 시·도를 정하고('… 북구' → 광주), 못 정하면 통합 대상 시·도 모두.
+ * - '광주시 오포읍'(경기 광주시)처럼 시·군·구 낱말로 시작하면 시·도를 모르는 주소로 본다(광주광역시로 판정하지 않는다).
+ */
+export function addressProvinces(address) {
+  const text = normalizeAddress(address),
+    first = text.split(' ')[0];
+  const merged = mergedSidos(first);
+  if (merged.length) {
+    const found = regionOf(text);
+    const sido = found && merged.find(candidate => candidate.name === found.cityName);
+    return sido ? [sido.shortName] : merged.map(candidate => candidate.shortName);
+  }
+  const exact = strictSido(first);
+  if (exact) return [exact.shortName];
+  if (DISTRICT_WORD.test(first)) return [];
+  const prefix = PROVINCES.find(([head]) => first.startsWith(head));
+  return prefix ? [prefix[1]] : [];
+}
+/** 주소 첫 낱말의 시·도 짧은 이름('경기도' → '경기'). 하나로 정하지 못하면 undefined. */
 export function addressProvince(address) {
-  const first = normalizeAddress(address).split(' ')[0];
-  return PROVINCES.find(([prefix]) => first.startsWith(prefix))?.[1];
+  const found = addressProvinces(address);
+  return found.length === 1 ? found[0] : undefined;
 }
 /**
  * 주소에서 시·군·구 이름(최대 2개, 예: ['안산시','단원구'])을 뽑는다(서버 AddressLocator.municipality와 같은 규칙).
@@ -87,7 +111,7 @@ export function addressProvince(address) {
  */
 export function municipality(address) {
   const tokens = normalizeAddress(address).split(' ');
-  if (addressProvince(address)) tokens.shift();
+  if (addressProvinces(address).length) tokens.shift();
   return tokens
     .filter(
       (token, index) =>
@@ -100,7 +124,7 @@ export function municipality(address) {
 /** 괄호 속 지번 앞에 붙일 지역: 시·도 낱말 + 시·군·구 전부('경기도 수원시 영통구'). 일반구가 있는 시도 시·군·구 비교를 통과하게 한다. */
 export function regionPrefix(address) {
   const text = normalizeAddress(address);
-  return [...(addressProvince(text) ? [text.split(' ')[0]] : []), ...municipality(text)].join(' ');
+  return [...(addressProvinces(text).length ? [text.split(' ')[0]] : []), ...municipality(text)].join(' ');
 }
 /** 위치 찾기용 주소 후보(최대 3개): 괄호 속 지번, 시·도·시·군·구를 앞에 붙인 지번, 괄호를 뺀 주소 순. '일원·외 N필지' 같은 꼬리는 뗀다. */
 export function addressCandidates(address) {

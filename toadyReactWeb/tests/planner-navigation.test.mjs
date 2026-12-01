@@ -434,8 +434,8 @@ test('actual app prioritizes application details, restores detail tabs and retai
     );
     assert.equal(findButton('목록').getAttribute('aria-pressed'), 'false');
     await click('목록');
-    await waitFor(() => Boolean(findButton('목록 다음달')), 'list control and rendered content agree');
-    await click('목록 다음달');
+    await waitFor(() => Boolean(findButton('목록 다음 달')), 'list control and rendered content agree');
+    await click('목록 다음 달');
     await waitFor(
       () =>
         calls.some(
@@ -476,7 +476,7 @@ test('actual app prioritizes application details, restores detail tabs and retai
       'calendar link after shared URL selects real calendar'
     );
     assert.equal(findButton('목록').getAttribute('aria-pressed'), 'false');
-    await click('이번달');
+    await click('이번 달');
     await act(async () => {
       mobileViewport = true;
       for (const listener of [...mediaListeners]) listener({ matches: true });

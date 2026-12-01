@@ -84,7 +84,7 @@ export default function TodaySummary({ savedCount, filtered = false }) {
             {value(numbers.winners, weeklyReady)}
             <em>건</em>
           </strong>
-          <small>이번 주 청약 일정</small>
+          <small>당첨자 발표 · 경쟁률 보기</small>
         </Link>
         <Link className="today-tile is-zupzup" to="/match/zupzup">
           <span>무순위·줍줍</span>

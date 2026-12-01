@@ -157,7 +157,9 @@ class ApplicationFlowRegressionTest {
         announcement();
         String endpoint = "/api/v1/apt/announcements/FLOW/FLOW/comments";
         mvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content(body(Map.of("content", "무인증"))))
-                .andExpect(status().isForbidden());
+                // 로그인 없이 쓰면 401(AUTH_REQUIRED)이라 웹이 로그인을 안내한다.
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.resultCode").value("AUTH_REQUIRED"));
         String created = mvc.perform(post(endpoint)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

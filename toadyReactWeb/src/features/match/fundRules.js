@@ -23,7 +23,8 @@ export function acquisitionTax(price) {
  * 분양가 하나로 시점별 필요한 현금을 계산한다.
  * - 계약금: 당첨 직후 현금으로 낸다.
  * - 중도금: 집단대출이면 이때 낼 현금은 없고, 입주 때 대출을 갚는다고 본다.
- * - 입주: 잔금 + 중도금 대출 상환 − 주담대 + 취득세. 주담대가 더 크면 남는 대출(surplusLoan)로 따로 돌려준다.
+ * - 입주: 잔금 + 중도금 대출 상환 − 주담대 + 취득세. 주담대는 입주 때 실제로 갚거나 낼 돈(잔금 + 중도금 대출)까지만 쓴다.
+ *   고른 LTV 한도가 더 크면 mortgage를 그만큼으로 줄이고 mortgageCapped·requestedMortgage로 알린다(중도금 현금 + LTV 50~70%).
  * shortage는 입주까지 필요한 총액이 지금 현금보다 모자란 금액, depositShortage는 계약금만 따진 부족액이다.
  */
 export function fundPlan({ price, depositRate = 0.1, midRate = 0.6, midLoan = true, ltv = 0, cash = 0 }) {
@@ -31,12 +32,13 @@ export function fundPlan({ price, depositRate = 0.1, midRate = 0.6, midLoan = tr
   const deposit = Math.round(price * depositRate);
   const middle = Math.round(price * midRate);
   const balance = price - deposit - middle;
-  const mortgage = Math.round(price * (ltv / 100));
+  const requestedMortgage = Math.round(price * (ltv / 100));
   const tax = acquisitionTax(price);
   const middleCash = midLoan ? 0 : middle;
-  // 입주 때: 잔금 + (중도금 대출을 받았다면) 대출 상환 − 주택담보대출 + 취득세
-  const moveInRaw = balance + (midLoan ? middle : 0) - mortgage;
-  const moveInCash = Math.max(0, moveInRaw) + tax;
+  // 입주 때 낼 돈: 잔금 + (중도금 대출을 받았다면) 대출 상환. 주담대는 이 금액을 넘겨 받지 않는다.
+  const owed = balance + (midLoan ? middle : 0);
+  const mortgage = Math.min(requestedMortgage, owed);
+  const moveInCash = owed - mortgage + tax;
   const ownTotal = deposit + middleCash + moveInCash;
   return {
     price,
@@ -44,11 +46,12 @@ export function fundPlan({ price, depositRate = 0.1, midRate = 0.6, midLoan = tr
     middle,
     balance,
     mortgage,
+    requestedMortgage,
+    mortgageCapped: requestedMortgage > mortgage,
     tax,
     middleCash,
     moveInCash,
     ownTotal,
-    surplusLoan: Math.max(0, -moveInRaw),
     shortage: Math.max(0, ownTotal - Math.max(0, Number(cash) || 0)),
     depositShortage: Math.max(0, deposit - Math.max(0, Number(cash) || 0)),
   };

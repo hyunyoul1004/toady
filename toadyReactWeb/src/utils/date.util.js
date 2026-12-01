@@ -70,6 +70,8 @@ export function formatTimeAgo(value) {
   if (!value) return '';
   const d = dayjs(value);
   if (!d.isValid()) return String(value);
+  // 기기 시계가 서버보다 늦으면 방금 쓴 글이 미래 시각이 된다. '몇 초 후'로 보이지 않게 미래는 '방금 전'으로 둔다.
+  if (d.isAfter(dayjs())) return '방금 전';
   const diffHours = dayjs().diff(d, 'hour');
   if (diffHours < 24) {
     return d.fromNow();

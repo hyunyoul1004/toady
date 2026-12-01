@@ -48,14 +48,14 @@ export function ensureKakaoLoaded(target = window, timeoutMs = 8000) {
       if (!loading && typeof maps?.load === 'function') {
         loading = true;
         try {
-          maps.load(() => finish(maps.Map ? null : new Error('지도 SDK 초기화를 완료하지 못했습니다.')));
+          maps.load(() => finish(maps.Map ? null : new Error('지도 SDK 초기화를 완료하지 못했어요.')));
         } catch {
-          finish(new Error('지도 SDK 초기화에 실패했습니다.'));
+          finish(new Error('지도 SDK 초기화에 실패했어요.'));
         }
       }
     };
     timer = setTimeout(
-      () => finish(new Error('카카오 지도 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.')),
+      () => finish(new Error('카카오 지도 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.')),
       timeoutMs
     );
     interval = setInterval(check, 100);

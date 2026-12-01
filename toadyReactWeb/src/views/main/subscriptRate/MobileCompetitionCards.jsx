@@ -6,10 +6,16 @@
  */
 import React from 'react';
 import { validScore } from '@/features/announcement/export/exportData';
-import { formatCount, formatUnit, parseRate, specialApplicants } from './rateFormat';
+import { formatCount, formatUnit, parseRate, resultDisplayText, specialApplicants } from './rateFormat';
 import './competition.css';
 
 /** 공개 범위 안의 가점만 점수로 보여 주고, 0·빈 값은 미공개로 둔다. */
+/** 건수 표시. 값이 없으면 단위 없이 대시만 둔다('—건'으로 보이지 않게). */
+const countWithUnit = value => {
+  const text = formatCount(value);
+  return text === '—' ? text : `${text}건`;
+};
+
 export const scoreText = value => (validScore(value) ? `${Number(value)}점` : '미공개');
 
 /**
@@ -82,7 +88,7 @@ export function RateSummary({ summary }) {
  * 카드 안 당첨가점. PC 표처럼 펼친 상태로 보여 준다(접어 두면 휴대폰에서 가점이 없는 것처럼 보인다).
  * 공개된 점수가 하나도 없으면 한 줄 안내만 둔다.
  */
-function MobileScores({ scores }) {
+function MobileScores({ scores, emptyText }) {
   const published = scores.some(score => [score.lwetScore, score.topScore, score.avrgScore].some(validScore));
   return (
     <div className="competition-rank-group competition-scores">
@@ -105,7 +111,7 @@ function MobileScores({ scores }) {
           ))}
         </>
       ) : (
-        <p className="competition-scores-empty">당첨가점이 아직 공개되지 않았거나 제공 자료가 없습니다.</p>
+        <p className="competition-scores-empty">{emptyText}</p>
       )}
     </div>
   );
@@ -115,7 +121,7 @@ function MobileScores({ scores }) {
  * 작은 화면에서는 주택형·순위·지역과 수치를 같은 카드 안에서 읽는다.
  * groups는 SubscriptRate.jsx가 APT 경쟁률을 주택형별로 묶은 값이다(ranks: 순위 목록, itemsByRank: 순위별 행, scores: 가점).
  */
-export function MobileCompetitionCards({ groups }) {
+export function MobileCompetitionCards({ groups, emptyScore }) {
   return (
     <div className="competition-mobile-cards" aria-label="주택형별 경쟁률 카드">
       {groups.map((group, index) => (
@@ -124,9 +130,7 @@ export function MobileCompetitionCards({ groups }) {
             <h3>{formatUnit(group.houseTy, group.modelNo)}</h3>
             <span>공급 {formatCount(group.suplyHshldco)}세대</span>
           </header>
-          <p className="competition-card-result">
-            {group.resultText === '-' ? '공개된 접수 결과를 확인해 주세요.' : group.resultText}
-          </p>
+          <p className="competition-card-result">{resultDisplayText(group.resultText)}</p>
           {group.ranks.map(rank => (
             <div className="competition-rank-group" key={rank}>
               <h4>{rank}</h4>
@@ -138,7 +142,7 @@ export function MobileCompetitionCards({ groups }) {
               {group.itemsByRank[rank].map((row, i) => (
                 <div className="competition-card-row" key={i}>
                   <span>{row.resideSenm || row.resideSecd || '지역 미제공'}</span>
-                  <span>{formatCount(row.reqCnt)}건</span>
+                  <span>{countWithUnit(row.reqCnt)}</span>
                   <span>
                     <RateValue value={row.cmpetRate} reqCnt={row.reqCnt} compact />
                   </span>
@@ -146,7 +150,7 @@ export function MobileCompetitionCards({ groups }) {
               ))}
             </div>
           ))}
-          <MobileScores scores={group.scores} />
+          <MobileScores scores={group.scores} emptyText={emptyScore} />
         </section>
       ))}
     </div>
@@ -177,7 +181,7 @@ export function MobileRateRowCards({ table }) {
                 </p>
               )}
               <div className="competition-card-stat">
-                <span>접수 {formatCount(row.applications)}건</span>
+                <span>접수 {countWithUnit(row.applications)}</span>
                 <RateValue rate={row.rate} />
               </div>
               {extras.length > 0 && (
@@ -228,7 +232,7 @@ export function MobileSpecialSupplyCards({ items }) {
                   {label}
                   {allotted && <small> 배정 {formatCount(item[allotted])}</small>}
                 </dt>
-                <dd>{formatCount(value(item))}건</dd>
+                <dd>{countWithUnit(value(item))}</dd>
               </div>
             ))}
           </dl>

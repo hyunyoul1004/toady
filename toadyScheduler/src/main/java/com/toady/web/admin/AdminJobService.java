@@ -92,7 +92,7 @@ public class AdminJobService {
         return LocalDateTime.now(ZONE);
     }
     /** 청약홈이 공고를 모집공고일보다 먼저 등록해 두는 경우가 있어, 오늘 이후 이 일수까지의 모집공고일도 수집할 수 있게 한다. */
-    static final int FUTURE_DAYS = 7;
+    public static final int FUTURE_DAYS = 7;
 
     static LocalDate latestDate() {
         return today().plusDays(FUTURE_DAYS);

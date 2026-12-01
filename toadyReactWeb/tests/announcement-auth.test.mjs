@@ -149,7 +149,11 @@ test('calendar rejects incomplete data if a later page fails', async () => {
     if (++calls > 1) throw new Error('page unavailable');
     return response({ data: { content: [row(1)], totalPages: 2 } });
   });
-  await assert.rejects(h.api.getAnnouncements(), /page unavailable/);
+  // 네트워크 실패는 화면에 보일 한국어 문구로 바뀌고, 원래 오류는 cause에 남는다.
+  await assert.rejects(
+    h.api.getAnnouncements(),
+    error => /연결이 불안정/.test(error.message) && error.cause?.message === 'page unavailable' && error.status === 0
+  );
 });
 
 test('renewed JWT updates both storage and Zustand', async () => {
@@ -211,7 +215,10 @@ test('comments reject partial results when an older page fails', async () => {
     if (++calls > 1) throw new Error('comments unavailable');
     return response({ data: { content: [{ commentSeq: 10 }], totalPages: 2 } });
   });
-  await assert.rejects(h.api.getComments({ type: 'apt', houseManageNo: '1', pblancNo: '1' }), /comments unavailable/);
+  await assert.rejects(
+    h.api.getComments({ type: 'apt', houseManageNo: '1', pblancNo: '1' }),
+    error => error.cause?.message === 'comments unavailable'
+  );
 });
 
 test('APT detail uses API reception start and end fields', async () => {
@@ -305,8 +312,25 @@ test('verification errors keep the original failure without posting to a missing
     urls.push(url);
     return new Response(JSON.stringify({ resultMessage: 'temporary outage' }), { status: 503 });
   });
-  await assert.rejects(h.auth.verifyEmail({}), /temporary outage/);
+  // 서버의 영어 문구(5xx)는 화면에 그대로 보이지 않게 고정 한국어 문구로 바꾸고 상태는 그대로 넘긴다.
+  await assert.rejects(h.auth.verifyEmail({}), error => /연결이 불안정/.test(error.message) && error.status === 503);
   assert.deepEqual(urls, ['/webApi/certify/certify-check']);
+});
+
+test('server Korean messages are kept and English defaults become Korean', async () => {
+  const h = await harness(async () => new Response('', { status: 403, statusText: 'Forbidden' }));
+  await assert.rejects(
+    h.client.handleResponse(new Response(JSON.stringify({ message: '이미 신고했어요.' }), { status: 409 })),
+    /이미 신고했어요/
+  );
+  await assert.rejects(
+    h.client.handleResponse(new Response(JSON.stringify({ message: 'Access Denied' }), { status: 403 })),
+    /권한이 없어요/
+  );
+  await assert.rejects(
+    h.client.handleResponse(new Response('', { status: 500, statusText: 'Internal Server Error' })),
+    /연결이 불안정/
+  );
 });
 
 test('storage account changes synchronize UI, request headers and cached query data', async () => {
@@ -498,21 +522,21 @@ test('comment, score and special-supply paths are validated before any request i
   urls.length = 0;
   await assert.rejects(
     h.api.updateComment({ ...id, commentSeq: '1/../../admin', content: 'x' }),
-    /댓글 번호가 올바르지 않습니다/
+    /이야기 번호가 올바르지 않아요/
   );
-  await assert.rejects(h.api.deleteComment({ ...id, commentSeq: undefined }), /댓글 번호가 올바르지 않습니다/);
+  await assert.rejects(h.api.deleteComment({ ...id, commentSeq: undefined }), /이야기 번호가 올바르지 않아요/);
   await assert.rejects(
     h.api.deleteComment({ ...id, houseManageNo: '../x', commentSeq: 1 }),
-    /공고 주소가 올바르지 않습니다/
+    /공고 주소가 올바르지 않아요/
   );
   await assert.rejects(
     h.api.updateComment({ ...id, type: 'admin', commentSeq: 1, content: 'x' }),
-    /공고 주소가 올바르지 않습니다/
+    /공고 주소가 올바르지 않아요/
   );
-  await assert.rejects(h.api.getAptScores({ houseManageNo: '1?x=1', pblancNo: '1' }), /공고 주소가 올바르지 않습니다/);
+  await assert.rejects(h.api.getAptScores({ houseManageNo: '1?x=1', pblancNo: '1' }), /공고 주소가 올바르지 않아요/);
   await assert.rejects(
     h.api.getAptSpecialSupplyStatus({ houseManageNo: '1', pblancNo: 'a'.repeat(41) }),
-    /공고 주소가 올바르지 않습니다/
+    /공고 주소가 올바르지 않아요/
   );
   assert.deepEqual(urls, [], '형식이 틀리면 요청을 보내지 않는다');
 });

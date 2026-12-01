@@ -18,7 +18,7 @@
             <p class="side-group">서비스</p>
             <a th:classappend="${menu == 'announcements'} ? 'active'" th:attr="aria-current=${menu == 'announcements'} ? 'page' : null" th:href="@{/admin/announcements}"><span aria-hidden="true">▤</span>공고</a>
             <a th:classappend="${menu == 'members'} ? 'active'" th:attr="aria-current=${menu == 'members'} ? 'page' : null" th:href="@{/admin/members}"><span aria-hidden="true">◉</span>회원</a>
-            <a th:classappend="${menu == 'comments'} ? 'active'" th:attr="aria-current=${menu == 'comments'} ? 'page' : null" th:href="@{/admin/comments}"><span aria-hidden="true">✎</span>댓글</a>
+            <a th:classappend="${menu == 'comments'} ? 'active'" th:attr="aria-current=${menu == 'comments'} ? 'page' : null" th:href="@{/admin/comments}"><span aria-hidden="true">✎</span>이야기</a>
             <a th:classappend="${menu == 'reports'} ? 'active'" th:attr="aria-current=${menu == 'reports'} ? 'page' : null" th:href="@{/admin/reports}"><span aria-hidden="true">⚑</span>신고<span class="nav-count" th:if="${openReports != null and openReports > 0}" th:text="${openReports}">0</span></a>
             <a th:classappend="${menu == 'moderation'} ? 'active'" th:attr="aria-current=${menu == 'moderation'} ? 'page' : null" th:href="@{/admin/moderation}"><span aria-hidden="true">⊘</span>금칙어</a>
             <a th:classappend="${menu == 'insights'} ? 'active'" th:attr="aria-current=${menu == 'insights'} ? 'page' : null" th:href="@{/admin/insights}"><span aria-hidden="true">↗</span>유입·커뮤니티 지표</a>

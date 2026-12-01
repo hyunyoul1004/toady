@@ -331,6 +331,10 @@ class ContentOperationsTest {
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("보내지 못했습니다")));
         // 실패한 시도는 코드 기록이 롤백되어 4분을 기다리지 않고 바로 다시 보낼 수 있다.
         mvc.perform(post(path).header("X-Admin-Token", TOKEN)).andExpect(status().isOk());
+        // 4분 안에 다시 누르면 보내지 않았다는 이유를 409로 알려 준다(성공처럼 보이지 않게).
+        mvc.perform(post(path).header("X-Admin-Token", TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("4분")));
         org.mockito.Mockito.verify(mail, org.mockito.Mockito.times(3))
                 .sendSignupEmail(
                         org.mockito.ArgumentMatchers.anyString(),

@@ -25,7 +25,6 @@ import javax.crypto.spec.SecretKeySpec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -172,13 +171,9 @@ public class JwtProviderImpl implements JwtProvider {
             throw new JwtException("Credentials have changed");
         }
         // 로그아웃으로 버전이 올라갔으면 그 전에 발급한 토큰은 거부한다. 버전 값이 없는 예전 토큰은 0으로 본다.
-        // 컬럼이 없을 때만 비교를 건너뛰고, 일시적인 DB 오류면 통과시키지 않고 거부한다(401).
-        Long current;
-        try {
-            current = tokenVersions == null ? null : tokenVersions.current(account.getUserSeq());
-        } catch (DataAccessException failure) {
-            throw new JwtException("Token version unavailable", failure);
-        }
+        // 컬럼이 없을 때만 비교를 건너뛴다. 일시적인 DB 오류(DataAccessException)는 그대로 올려
+        // 필터가 503으로 답하게 한다. 401로 바꾸면 웹이 멀쩡한 로그인을 풀어 버린다.
+        Long current = tokenVersions == null ? null : tokenVersions.current(account.getUserSeq());
         if (current != null) {
             Number issued = claims.get(TOKEN_VERSION, Number.class);
             if ((issued == null ? 0L : issued.longValue()) != current) throw new JwtException("Signed out");

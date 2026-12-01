@@ -45,12 +45,22 @@ public class ApplyhomeSyncLock {
         }
     }
 
-    /** GET_LOCK 결과가 1이면 획득, 0이면 다른 연결이 쥐고 있다. */
+    /**
+     * GET_LOCK 결과가 1이면 획득, 0이면 다른 연결이 쥐고 있다.
+     * NULL은 잠금 처리 자체의 오류(메모리 부족·연결 종료 등)라 '다른 수집 진행 중'으로 숨기지 않고 실패로 던진다.
+     */
     private boolean acquire(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("SELECT GET_LOCK(?, 0)")) {
             statement.setString(1, LOCK_NAME);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() && resultSet.getInt(1) == 1;
+                if (!resultSet.next()) {
+                    throw new IllegalStateException("GET_LOCK returned no row for the Applyhome synchronization lock");
+                }
+                int result = resultSet.getInt(1);
+                if (resultSet.wasNull()) {
+                    throw new IllegalStateException("GET_LOCK returned NULL for the Applyhome synchronization lock");
+                }
+                return result == 1;
             }
         }
     }

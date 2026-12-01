@@ -68,7 +68,7 @@ public class ReminderUnsubscribe {
             return page(
                     HttpStatus.BAD_REQUEST,
                     "링크를 확인할 수 없어요",
-                    "메일의 링크가 잘렸거나 바뀐 것 같아요. 로그인한 뒤 나의 청약의 메뉴에서 이메일 알림을 끌 수 있어요.",
+                    "메일의 링크가 잘렸거나 바뀐 것 같아요. 로그인한 뒤 '나의 청약' 메뉴에서 이메일 알림을 끌 수 있어요.",
                     "");
         String form = "<form method='post' action='" + PublicHtml.esc(PATH) + "'><input type='hidden' name='u' value='"
                 + u + "'><input type='hidden' name='t' value='" + PublicHtml.esc(t) + "'>"
@@ -82,7 +82,7 @@ public class ReminderUnsubscribe {
     public ResponseEntity<String> unsubscribe(
             @RequestParam(required = false) Long u, @RequestParam(required = false) String t) {
         if (!valid(u, t))
-            return page(HttpStatus.BAD_REQUEST, "링크를 확인할 수 없어요", "로그인한 뒤 나의 청약의 메뉴에서 이메일 알림을 끌 수 있어요.", "");
+            return page(HttpStatus.BAD_REQUEST, "링크를 확인할 수 없어요", "로그인한 뒤 '나의 청약' 메뉴에서 이메일 알림을 끌 수 있어요.", "");
         planner.disableEmails(u);
         log.info("관심 일정 메일 수신 해제: userSeq={}", u);
         return page(HttpStatus.OK, "관심 일정 메일을 껐어요", "다시 받으려면 나의 청약의 각 관심 공고에서 이메일 알림을 켜 주세요.", "");

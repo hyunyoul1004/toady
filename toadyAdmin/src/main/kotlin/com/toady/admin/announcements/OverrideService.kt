@@ -2,8 +2,10 @@ package com.toady.admin.announcements
 
 import com.toady.admin.Kst
 import org.springframework.dao.DataAccessException
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.sql.Timestamp
 import java.time.LocalDateTime
 
@@ -67,6 +69,8 @@ class OverrideService(
     }
 
     /** 숨김 여부와 안내 문구를 저장한다. 둘 다 비면 행을 지워 원래대로 돌린다. 저장 전 값을 돌려준다. */
+    // @Transactional: 저장 전 값 읽기와 UPDATE·INSERT를 한 트랜잭션으로 묶는다(컨트롤러 같은 다른 빈에서 부를 때 적용).
+    @Transactional
     fun save(
         id: String,
         hidden: Boolean,
@@ -110,7 +114,7 @@ class OverrideService(
             return true to before
         }
         val now = Timestamp.valueOf(Kst.now())
-        val updated =
+        val update = {
             jdbc.update(
                 "UPDATE TB_ANNOUNCEMENT_OVERRIDE SET HIDDEN_YN=?, NOTICE=?, ADMIN_NAME=?, UPDATE_DT=? WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
                 if (hidden) "Y" else "N",
@@ -121,18 +125,25 @@ class OverrideService(
                 key.second,
                 key.third,
             )
+        }
         // 먼저 UPDATE하고, 바뀐 행이 없으면(처음 저장) INSERT한다. H2·MariaDB 모두에서 도는 단순한 upsert 방식이다.
-        if (updated == 0) {
-            jdbc.update(
-                "INSERT INTO TB_ANNOUNCEMENT_OVERRIDE (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, HIDDEN_YN, NOTICE, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?,?,?,?)",
-                key.first,
-                key.second,
-                key.third,
-                if (hidden) "Y" else "N",
-                text,
-                admin.take(100),
-                now,
-            )
+        if (update() == 0) {
+            try {
+                jdbc.update(
+                    "INSERT INTO TB_ANNOUNCEMENT_OVERRIDE (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, HIDDEN_YN, NOTICE, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?,?,?,?)",
+                    key.first,
+                    key.second,
+                    key.third,
+                    if (hidden) "Y" else "N",
+                    text,
+                    admin.take(100),
+                    now,
+                )
+            }
+            // 그 사이 다른 저장(위치 확인 포함)이 행을 먼저 만들었으면 INSERT가 키 중복으로 실패하므로 다시 UPDATE한다.
+            catch (raced: DuplicateKeyException) {
+                update()
+            }
         }
         return true to before
     }

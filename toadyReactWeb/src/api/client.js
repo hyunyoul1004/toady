@@ -30,6 +30,24 @@ export function getAuthHeaders() {
   };
 }
 
+/** 네트워크가 끊기거나 서버가 응답하지 못했을 때 화면에 보여 줄 문구. */
+export const CONNECTION_ERROR_MESSAGE = '연결이 불안정해요. 잠시 후 다시 시도해 주세요.';
+const HANGUL = /[가-힣]/;
+
+/**
+ * 실패 응답을 화면에 보여 줄 한국어 문구로 바꾼다. 서버가 보낸 한국어 안내(message·resultMessage)는 그대로 쓰고,
+ * 영어 기본 문구('Access Denied'·statusText 등)나 본문 없는 응답은 상태별 고정 문구로 바꾼다.
+ */
+export function errorText(status, data) {
+  const server = [data?.message, data?.resultMessage].find(text => typeof text === 'string' && HANGUL.test(text));
+  if (server) return server;
+  if (status === 401) return '로그인이 필요해요. 다시 로그인해 주세요.';
+  if (status === 403) return '이 작업을 할 수 있는 권한이 없어요.';
+  if (status === 404) return '찾는 정보가 없어요.';
+  if (status === 429) return '요청이 많아요. 잠시 후 다시 시도해 주세요.';
+  return CONNECTION_ERROR_MESSAGE;
+}
+
 /**
  * HTTP 응답을 검증하고 데이터를 반환합니다.
  * @param {Response} response Fetch Response 객체
@@ -62,8 +80,7 @@ export async function handleResponse(response, requestToken = null) {
       window.dispatchEvent(new Event('auth-logout'));
     }
 
-    const errorMessage =
-      (data && data.message) || (data && data.resultMessage) || response.statusText || `HTTP Error ${response.status}`;
+    const errorMessage = errorText(response.status, data);
 
     // 호출하는 쪽이 상태별로 다르게 다룰 수 있게 HTTP 상태를 함께 넘긴다(예: 404 원본 없음).
     const error = new Error(errorMessage);
@@ -90,7 +107,15 @@ const toUrl = endpoint => (endpoint.startsWith('http') ? endpoint : `${config.ap
 async function send(method, url, { auth = true, body } = {}) {
   const headers = auth ? getAuthHeaders() : { ...BASE_HEADERS };
   if (body === undefined) delete headers['Content-Type'];
-  const res = await fetch(url, body === undefined ? { method, headers } : { method, headers, body });
+  let res;
+  try {
+    res = await fetch(url, body === undefined ? { method, headers } : { method, headers, body });
+  } catch (cause) {
+    // 네트워크 끊김·CORS 실패는 브라우저마다 영어 문구('Failed to fetch' 등)라 고정 문구로 바꾼다. status 0은 응답 없음.
+    const error = new Error(CONNECTION_ERROR_MESSAGE, { cause });
+    error.status = 0;
+    throw error;
+  }
   return handleResponse(res, headers.Authorization?.slice(7));
 }
 

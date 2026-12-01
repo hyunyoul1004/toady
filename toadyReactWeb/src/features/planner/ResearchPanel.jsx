@@ -415,7 +415,7 @@ export function AnnouncementActions({ detail, alertRequest = 0 }) {
       )}
       {planner.error && (
         <Alert severity="error" sx={{ my: 1 }} action={<Button onClick={() => planner.refetch()}>재시도</Button>}>
-          저장한 공고를 확인하지 못했습니다.
+          저장한 공고를 확인하지 못했어요.
         </Alert>
       )}
     </>
@@ -690,7 +690,7 @@ export default function ResearchPanel({
               </ToggleButtonGroup>
             )}
             {tradesQueryable && area && (
-              <p className="research-explanation">전용 {area}㎡에서 ±5㎡ 이내 거래를 조회합니다.</p>
+              <p className="research-explanation">전용 {area}㎡에서 ±5㎡ 이내 거래를 조회해요.</p>
             )}
             {research.capabilities.isLoading ||
             research.location.isLoading ||

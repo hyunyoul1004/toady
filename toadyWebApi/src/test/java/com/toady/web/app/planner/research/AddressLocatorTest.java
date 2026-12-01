@@ -132,4 +132,16 @@ class AddressLocatorTest {
         assertNull(AddressLocator.province("파주시 동패동 1"));
         assertFalse(AddressLocator.sameRegion("부산광역시 중구 중앙대로 100", "서울 중구 중앙대로 100"));
     }
+    /** '광주시 …'(경기 광주시)는 광주광역시가 아니다. 시·도를 모르는 주소로 보고 시·군·구로만 비교한다. */
+    @Test
+    void gyeonggiGwangjuCityIsNotGwangjuMetropolitanCity() {
+        assertNull(AddressLocator.province("광주시 오포읍 신현리 100"));
+        assertEquals(List.of("광주시"), AddressLocator.municipality("광주시 오포읍 신현리 100"));
+        assertTrue(AddressLocator.sameRegion("광주시 오포읍 신현리 100", "경기 광주시 오포읍 신현리 100"));
+        assertFalse(AddressLocator.sameRegion("광주시 오포읍 신현리 100", "광주 북구 오포읍 100"));
+        assertEquals("경기", AddressLocator.province("경기도 광주시 오포읍 신현리 100"));
+        assertEquals("광주", AddressLocator.province("광주광역시 북구 운암동 100"));
+        assertEquals("서울", AddressLocator.province("서울시 강남구 역삼동 1"));
+        assertEquals("충북", AddressLocator.province("충청북도 청주시 1"));
+    }
 }

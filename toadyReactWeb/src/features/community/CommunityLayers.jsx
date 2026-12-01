@@ -28,6 +28,7 @@ import {
   reportValue,
   run,
 } from './communityApi';
+import { useBlockedSet } from './useCommunity';
 import './community.css';
 
 /** 모바일은 아래에서 올라오는 시트, 넓은 화면은 가운데 창. */
@@ -270,6 +271,8 @@ function ReportDialog({ value, onClose }) {
   const [result, setResult] = useState(null);
   const [blocked, setBlocked] = useState(false);
   const [blockError, setBlockError] = useState('');
+  // 이미 차단한 회원이면 신고 뒤 '차단하기'를 다시 권하지 않는다.
+  const blockedSet = useBlockedSet();
   // 신고 대상이 바뀌면 입력을 모두 비운다.
   useEffect(() => {
     setReason('');
@@ -380,7 +383,7 @@ function ReportDialog({ value, onClose }) {
         {done && (
           <>
             <Alert severity="success">{result.message}</Alert>
-            {target.author && !blocked && (
+            {target.author && !blocked && !blockedSet.has(Number(target.author)) && (
               <Box className="report-follow">
                 <Typography>이 회원의 글과 쪽지를 더 보고 싶지 않다면 차단할 수 있어요.</Typography>
                 <Button

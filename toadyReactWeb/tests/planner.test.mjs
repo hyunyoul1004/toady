@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isoDate, summaryOf, matchesArea, calendarText, researchLinks } from '../src/features/planner/plannerUtils.js';
+import { isoDate, summaryOf, matchesArea, calendarText } from '../src/features/planner/plannerUtils.js';
 
 test('calendar export uses valid all-day inclusive dates, stable IDs and safe escaped multiline text', () => {
   const summary = summaryOf({
@@ -43,13 +43,7 @@ test('living area aliases use terms rather than matching the entire municipality
   );
 });
 
-test('research links use fixed external origins and encode apartment/address text', () => {
-  const links = researchLinks({ houseNm: '단지 & #', hssplyAdres: '파주시 동패동' });
-  assert.ok(links.every(([, url]) => new URL(url).protocol === 'https:'));
-  assert.equal(
-    links.some(([, url]) => url.includes('search.naver.com')),
-    false
-  );
+test('summary start date falls back to the urban receipt field', () => {
   assert.equal(summaryOf({ subscriptSeq: 'urban/1/2', subscrptRceptBgnde: '2026-11-10' }).startDate, '2026-11-10');
 });
 

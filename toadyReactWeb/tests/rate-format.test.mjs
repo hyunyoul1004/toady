@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  emptyScoreText,
+  resultDisplayText,
   formatUnit,
   parseRate,
   formatRate,
@@ -506,4 +508,14 @@ test('public-rental summary sums per-kind allocations instead of the repeated un
   ]);
   assert.equal(bare.supplyTotal, 30);
   assert.equal(bare.appTotal, 15);
+});
+
+test('empty score and result text are shared by the PC table and mobile cards', () => {
+  const detail = { przwnerPresnatnDe: '2026-12-10' };
+  assert.equal(emptyScoreText(detail, '2026-12-01'), '당첨자 발표 뒤 공개돼요');
+  assert.equal(emptyScoreText(detail, '2026-12-10'), '가점 미공개(집계 전이거나 제공 자료 없음)');
+  assert.equal(emptyScoreText({}, '2026-12-01'), '가점 미공개(집계 전이거나 제공 자료 없음)');
+  assert.equal(resultDisplayText('-'), '접수 결과 집계 전');
+  assert.equal(resultDisplayText(''), '접수 결과 집계 전');
+  assert.equal(resultDisplayText('1순위 미달'), '1순위 미달');
 });

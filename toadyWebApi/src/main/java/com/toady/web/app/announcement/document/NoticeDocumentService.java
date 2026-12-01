@@ -65,13 +65,13 @@ public class NoticeDocumentService {
     /** 공고 유형별 청약홈 상세 페이지 주소. 번호가 숫자가 아니면 주소를 만들지 않는다. */
     static URI source(String type, String house, String notice) {
         if (!house.matches("[0-9]{1,40}") || !notice.matches("[0-9]{1,40}"))
-            throw new IllegalArgumentException("Invalid announcement ID");
+            throw new IllegalArgumentException("공고 번호를 확인해 주세요.");
         String page =
                 switch (type) {
                     case "apt" -> "selectAPTLttotPblancDetail.do";
                     case "remaining" -> "selectAPTRemndrLttotPblancDetailView.do";
                     case "urban", "public-rental", "optional" -> "selectPRMOLttotPblancDetailView.do";
-                    default -> throw new IllegalArgumentException("Unsupported announcement type");
+                    default -> throw new IllegalArgumentException("지원하지 않는 공고 유형입니다.");
                 };
         return URI.create(
                 "https://www.applyhome.co.kr/ai/aia/" + page + "?houseManageNo=" + house + "&pblancNo=" + notice);

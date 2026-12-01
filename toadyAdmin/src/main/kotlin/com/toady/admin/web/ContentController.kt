@@ -464,7 +464,7 @@ class ContentController(
     ): String {
         val count = comments.hideAllBy(seq, user.name)
         if (count > 0) audit.record(user.name, "COMMENT_HIDE_ALL", "MEMBER", seq, after = "${count}개 숨김", note = memo)
-        flash(redirect, count > 0, "이 회원의 이야기 ${count}개(답글 포함)를 숨겼습니다.", "숨길 이야기가 없습니다.")
+        flash(redirect, count > 0, "이 회원의 이야기와 그 아래 답글 ${count}개를 숨겼습니다.", "숨길 이야기가 없습니다.")
         return "redirect:/admin/members/$seq"
     }
 
@@ -507,7 +507,7 @@ class ContentController(
         redirect: RedirectAttributes,
     ): String {
         val path = url.trim().ifEmpty { "/" }
-        if (!path.matches(Regex("/[A-Za-z0-9/_?=&%.\\-]*"))) {
+        if (!path.matches(Regex("/(?![/\\\\])[A-Za-z0-9/_?=&%.\\-]*"))) {
             redirect.addFlashAttribute("error", "이동할 주소는 /로 시작하는 사이트 안 경로만 쓸 수 있습니다.")
             return "redirect:/admin/push"
         }

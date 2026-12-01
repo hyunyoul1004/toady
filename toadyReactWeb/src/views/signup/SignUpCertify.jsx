@@ -72,11 +72,11 @@ export const SignUpCertify = () => {
       const res = await authApi.verifyEmail({ userEmail, certifyCode, userPassword: password });
       setResultState({
         resultCode: res?.resultCode || 'SUCCESS',
-        resultMessage: res?.resultMessage || '이메일 인증이 완료되었습니다.',
+        resultMessage: res?.resultMessage || '이메일 인증을 마쳤어요.',
       });
       if (res?.resultCode === RETRYABLE) setPassword('');
     } catch (err) {
-      setResultState({ resultCode: 'FAIL', resultMessage: err.message || '인증 처리 중 오류가 발생했습니다.' });
+      setResultState({ resultCode: 'FAIL', resultMessage: err.message || '인증 처리 중 오류가 발생했어요.' });
     } finally {
       setIsChecking(false);
     }
@@ -91,7 +91,7 @@ export const SignUpCertify = () => {
       const result = await authApi.resendAccountVerification(resendEmail.trim());
       setResendNotice({ severity: result.resultCode === 'SUCCESS' ? 'success' : 'error', text: result.resultMessage });
     } catch (error) {
-      setResendNotice({ severity: 'error', text: error.message || '재발송에 실패했습니다. 다시 시도해 주세요.' });
+      setResendNotice({ severity: 'error', text: error.message || '재발송에 실패했어요. 다시 시도해 주세요.' });
     } finally {
       setIsSending(false);
     }

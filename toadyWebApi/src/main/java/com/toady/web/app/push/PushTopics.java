@@ -2,6 +2,7 @@ package com.toady.web.app.push;
 
 import com.toady.web.app.announcement.dto.AnnouncementListItem;
 import com.toady.web.app.planner.LivingAreas;
+import com.toady.web.app.planner.Regions;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,10 +18,10 @@ public final class PushTopics {
         /** 무순위·잔여세대·임의공급 공고 중 이 주제에 들어가는 공고인지. */
         public boolean includes(AnnouncementListItem item) {
             if (!capitalOnly) return true;
-            String region = item.regionName() == null ? "" : item.regionName().strip();
-            String address =
-                    item.hssplyAdres() == null ? "" : item.hssplyAdres().strip();
-            return CAPITAL.stream().anyMatch(prefix -> region.startsWith(prefix) || address.startsWith(prefix));
+            // 지역 판정은 Regions 하나로 한다. 주소가 시·군으로 시작해도('화성시 …') 공급지역명으로 시·도를 정한다.
+            return Regions.of(item.hssplyAdres(), item.regionName())
+                    .map(region -> CAPITAL.contains(region.sido().shortName()))
+                    .orElse(false);
         }
     }
 

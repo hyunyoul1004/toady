@@ -1,6 +1,8 @@
 import { useHistoryOverlay } from '@/hooks/useHistoryOverlay';
 import { useEffect, useId, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import apiClient from '@/api/client';
 import {
   Alert,
   Button,
@@ -132,14 +134,23 @@ export default function FavoriteCard({ item, planner, selected, onSelect, report
       setBusy(false);
     }
   }
-  const step = s.unavailable ? null : nextStep(stage, s, today, result);
+  // 오늘 신청 가능 여부는 이번 주 청약·오늘의 요약과 같은 weekly-summary(같은 캐시)에서 찾는다. 접수 중인 공고는 이번 주 목록에 들어 있다.
+  // 캐시가 다른 날짜로 계산됐으면(자정 직후) 쓰지 않는다.
+  const weekly = useQuery({
+    queryKey: ['weeklySummary'],
+    queryFn: () => apiClient.get('/api/v1/public/weekly-summary'),
+    staleTime: 600000,
+    retry: 1,
+  });
+  const apply = weekly.data?.today === today ? (weekly.data.current || []).find(row => row.id === item.id) : undefined;
+  const step = s.unavailable ? null : nextStep(stage, s, today, result, apply);
   const gapText = gapBadge(gap)?.text;
   const facts = [...(gapText ? [gapText] : []), ...resultFacts(result, myScore)];
   async function save() {
     setBusy(true);
     try {
       await planner.save({ ...item, note, checklist: checks, emailEnabled: email });
-      report('준비 노트를 저장했습니다.', false);
+      report('준비 노트를 저장했어요.', false);
     } catch (e) {
       report(e.message, true);
     } finally {
@@ -150,7 +161,7 @@ export default function FavoriteCard({ item, planner, selected, onSelect, report
     setBusy(true);
     try {
       await planner.remove(item.id);
-      report('관심 공고를 해제했습니다.', false);
+      report('관심 공고를 해제했어요.', false);
     } catch (e) {
       report(e.message, true);
       setBusy(false);
@@ -202,12 +213,12 @@ export default function FavoriteCard({ item, planner, selected, onSelect, report
         </div>
         <div>
           <span>당첨자 발표</span>
-          <strong>{s.winnerDate || '미제공'}</strong>
+          <strong>{s.winnerDate?.slice(5).replace('-', '.') || '미제공'}</strong>
         </div>
       </div>
       {s.unavailable && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          원본을 찾을 수 없습니다. 준비 노트는 유지됩니다.
+          원본을 찾을 수 없어요. 준비 노트는 그대로 남아 있어요.
         </Alert>
       )}
       {/* 진행 단계 버튼(관심 단계는 버튼 없음)과 다음 할 일 */}
@@ -346,7 +357,7 @@ export default function FavoriteCard({ item, planner, selected, onSelect, report
             />
           </div>
           <div className="planner-editor-footer">
-            <span role="status">{dirty ? '저장하지 않은 변경사항이 있어요.' : '저장된 준비 상태입니다.'}</span>
+            <span role="status">{dirty ? '저장하지 않은 변경사항이 있어요.' : '저장된 준비 상태예요.'}</span>
             <Button variant="contained" disableElevation disabled={busy || !dirty} onClick={save}>
               {busy ? '저장 중…' : '변경사항 저장'}
             </Button>
@@ -383,7 +394,7 @@ export default function FavoriteCard({ item, planner, selected, onSelect, report
         fullWidth
       >
         <DialogTitle>관심 공고를 해제할까요?</DialogTitle>
-        <DialogContent>이 공고의 체크리스트와 조사 메모도 함께 삭제됩니다.</DialogContent>
+        <DialogContent>이 공고의 체크리스트와 조사 메모도 함께 삭제돼요.</DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={() => setConfirm(false)}>
             취소

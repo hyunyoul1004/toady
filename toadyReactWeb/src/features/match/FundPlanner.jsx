@@ -168,6 +168,12 @@ export default function FundPlanner({ detail }) {
             {midLoan ? ` + 중도금 대출 상환 ${formatManwon(plan.middle)}` : ''}
             {plan.mortgage ? ` − 주담대 ${formatManwon(plan.mortgage)}` : ''} + 취득세 약 {formatManwon(plan.tax)}
           </em>
+          {plan.mortgageCapped && (
+            <em>
+              주담대 {ltv}% 한도({formatManwon(plan.requestedMortgage)})가 입주 때 낼 돈보다 커서{' '}
+              {formatManwon(plan.mortgage)}만 받는다고 계산했어요
+            </em>
+          )}
         </li>
       </ol>
       <div className={`match-fund-total${hasCash ? (plan.shortage > 0 ? ' is-short' : ' is-ok') : ''}`}>

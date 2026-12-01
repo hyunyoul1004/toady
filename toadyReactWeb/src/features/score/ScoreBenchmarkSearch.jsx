@@ -19,8 +19,9 @@ import ScoreRangeBar from './ScoreRangeBar';
 // 필터(지역·기간·정렬)는 localStorage에 둬서 다음 방문에도 이어진다. 검색어는 아래 sessionStorage(이 탭에서만).
 const FILTER_KEY = 'toady.score.filter';
 const DEFAULT_FILTER = { sido: '', district: '', area: '', years: 3, sort: 'recent' };
-// 빠른 선택용 생활권. 서버의 생활권 slug와 같아야 한다.
-const AREAS = [
+// 빠른 선택용 생활권. 목록은 /api/v1/living-areas(관리자가 바꾸는 DB 목록, 검색창 생활권 칩과 같은 캐시)를 쓰고,
+// 받기 전이나 실패했을 때만 서버 기본 목록(LivingAreas.BUILT_IN)과 같은 이 목록을 보여 준다.
+const FALLBACK_AREAS = [
   ['unjeong', '운정'],
   ['dongtan', '동탄'],
   ['dasan', '다산'],
@@ -58,6 +59,17 @@ export default function ScoreBenchmarkSearch({ total, onOpen }) {
   const [filter, setFilter] = useState(readFilter);
   // 저장된 검색어를 첫 렌더에 한 번만 읽는다. setter를 버리면 '처음 값'을 담아 두는 용도로 쓸 수 있다.
   const [initial] = useState(readSearch);
+  const livingAreas = useQuery({
+    queryKey: ['livingAreas'],
+    queryFn: () => apiClient.get('/api/v1/living-areas'),
+    staleTime: 3600000,
+  });
+  const areas = useMemo(() => {
+    const list = Array.isArray(livingAreas.data)
+      ? livingAreas.data.filter(area => area?.slug && area?.label).map(area => [area.slug, area.label])
+      : [];
+    return list.length ? list : FALLBACK_AREAS;
+  }, [livingAreas.data]);
   const [keyword, setKeyword] = useState(initial.keyword);
   const [shown, setShown] = useState(initial.shown);
   // keyword·shown이 바뀔 때마다 sessionStorage에 적어 둔다.
@@ -190,7 +202,7 @@ export default function ScoreBenchmarkSearch({ total, onOpen }) {
         <div className="score-filter-row is-chips">
           <span className="score-filter-label">생활권</span>
           <div className="score-area-chips" role="group" aria-label="생활권 빠른 선택">
-            {AREAS.map(([slug, label]) => (
+            {areas.map(([slug, label]) => (
               <button
                 type="button"
                 key={slug}

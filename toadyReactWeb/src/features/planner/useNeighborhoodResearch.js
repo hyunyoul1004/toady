@@ -22,7 +22,7 @@ export function useNeighborhoodResearch(detail, tab, area) {
     error:
       resolved.error ||
       (resolved.data && !precise
-        ? Error('공고의 정확한 법정동을 확인하지 못했습니다. 확인되지 않은 동네의 거래는 표시하지 않습니다.')
+        ? Error('공고의 정확한 법정동을 확인하지 못했어요. 확인되지 않은 동네의 거래는 표시하지 않아요.')
         : null),
   };
   // queryKey에 법정동 코드와 면적을 넣어 조건이 바뀌면 새로 받고, 같은 조건이면 5분 동안 캐시를 쓴다.

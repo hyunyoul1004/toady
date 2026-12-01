@@ -85,11 +85,11 @@ public class InternalAdminController {
                 || !MessageDigest.isEqual(token, header.trim().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** 푸시 요청 본문. url은 사이트 안 경로만 허용한다(@Pattern). */
+    /** 푸시 요청 본문. url은 사이트 안 경로만 허용한다(@Pattern, '//'·'/\'로 시작하는 다른 사이트 주소는 거부). */
     public record Broadcast(
             @NotBlank @Size(max = 40) String title,
             @NotBlank @Size(max = 120) String body,
-            @NotBlank @Size(max = 200) @Pattern(regexp = "/[A-Za-z0-9/_?=&%.\\-]*") String url,
+            @NotBlank @Size(max = 200) @Pattern(regexp = "/(?![/\\\\])[A-Za-z0-9/_?=&%.\\-]*") String url,
             Long testUserSeq) {}
 
     /** 푸시 발송. testUserSeq가 있으면 그 회원의 브라우저에만(시험 발송), 없으면 모든 구독에 보낸다. */
@@ -104,6 +104,10 @@ public class InternalAdminController {
         if (request.testUserSeq() == null) {
             Boolean allowed =
                     counter.tryIncrement("push-broadcast", LocalDate.now(ZoneId.of("Asia/Seoul")), DAILY_BROADCASTS);
+            // null은 횟수를 셀 수 없는 상태(DB 오류 등)다. 하루 한도를 확인하지 못하면 전체 발송을 막는다.
+            if (allowed == null)
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("message", "오늘 전체 발송 횟수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."));
             if (Boolean.FALSE.equals(allowed))
                 return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                         .body(Map.of("message", "전체 발송은 하루 " + DAILY_BROADCASTS + "번까지입니다."));
@@ -153,11 +157,11 @@ public class InternalAdminController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "회원을 찾을 수 없습니다."));
         if ("Y".equals(user.getEmailCertifyYn()))
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "이미 인증을 마친 회원입니다."));
-        ResponseEntity<?> response;
+        CertifyService.ResendResult result;
         try {
             // 회원이 직접 요청할 때(CertifyController)와 같은 MailGate를 거쳐 동시 발송 수를 제한한다. 하루 발송량은 EmailUtilImpl 안의 MailBudget이 센다
-            response =
-                    mailGate.run(() -> certify.resendAccountVerification(new CertifyDTO.UserInfo(user.getUserEmail())));
+            result = mailGate.run(
+                    () -> certify.resendAccountVerificationResult(new CertifyDTO.UserInfo(user.getUserEmail())));
         } catch (EmailDeliveryException | MailException failure) {
             // 회원 화면과 달리 관리자에게는 가입 여부를 숨길 필요가 없으므로 실패 이유를 그대로 알려 준다
             if (EmailDeliveryException.quotaReached(failure)) {
@@ -169,10 +173,21 @@ public class InternalAdminController {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("message", "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."));
         }
-        Object body = response.getBody();
-        String message =
-                body instanceof com.toady.web.core.response.ResData<?> data ? data.getResultMessage() : "요청을 보냈습니다.";
-        return ResponseEntity.ok(Map.of("message", message == null ? "요청을 보냈습니다." : message));
+        // 회원 화면과 달리 관리자에게는 보내지 않은 이유를 알려 준다(가입 여부를 숨길 필요가 없다).
+        return switch (result) {
+            case SENT -> ResponseEntity.ok(Map.of("message", "인증 메일을 다시 보냈습니다(링크 24시간 유효)."));
+            case TOO_SOON ->
+                ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "4분 안에 보낸 인증 메일이 있어 보내지 않았습니다. 잠시 후 다시 시도해 주세요."));
+            case CAPPED ->
+                ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "이 회원에게 오늘 보낼 수 있는 인증 메일 수를 다 써서 보내지 않았습니다."));
+            case LOCKED ->
+                ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "잠긴 계정이라 인증 메일을 보내지 않았습니다."));
+            case NOT_PENDING ->
+                ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "인증을 기다리는 계정이 아니라 인증 메일을 보내지 않았습니다."));
+        };
     }
 
     /** 회원 요청을 받은 운영자의 탈퇴 처리. */

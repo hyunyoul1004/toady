@@ -98,7 +98,7 @@ async function render(detail, tables, label, maxHeight) {
   await document.fonts?.ready;
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d');
-  if (!ctx) throw Error('이 브라우저에서 이미지 저장을 지원하지 않습니다.');
+  if (!ctx) throw Error('이 브라우저에서 이미지 저장을 지원하지 않아요.');
   ctx.font = `700 42px ${FONT}`;
   const title = lines(ctx, detail.houseNm || '청약 공고', TABLE_WIDTH);
   ctx.font = `500 23px ${FONT}`;
@@ -112,8 +112,8 @@ async function render(detail, tables, label, maxHeight) {
   if (height > maxHeight)
     throw Error(
       withTitles
-        ? '표가 많아 한 장에 담을 수 없습니다. 위 목록에서 표별로 저장해 주세요.'
-        : '표가 너무 길어 이미지를 만들 수 없습니다.'
+        ? '표가 많아 한 장에 담을 수 없어요. 위 목록에서 표별로 저장해 주세요.'
+        : '표가 너무 길어 이미지를 만들 수 없어요.'
     );
   canvas.width = WIDTH;
   canvas.height = height;
@@ -176,7 +176,7 @@ export function renderAllImage(detail, sections) {
 /** canvas를 PNG 파일로 내려받는다. 임시 링크를 눌러 저장하고, 잠시 뒤 임시 주소(blob URL)를 해제한다. */
 export async function downloadCanvas(canvas, filename) {
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw Error('이미지를 저장하지 못했습니다. 다시 시도해 주세요.');
+  if (!blob) throw Error('이미지를 저장하지 못했어요. 다시 시도해 주세요.');
   const url = URL.createObjectURL(blob),
     link = document.createElement('a');
   link.href = url;

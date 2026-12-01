@@ -102,6 +102,7 @@ test('referrer host is limited to an external domain and passes through TOADY pu
   assert.equal(externalReferrer('', '?src=www.toady.co.kr', 'www.toady.co.kr'), null, '자기 도메인은 출처가 아니다');
   assert.equal(externalReferrer('', '?src=kakao', 'www.toady.co.kr'), null, '도메인 모양이 아니면 버린다');
   assert.equal(externalReferrer('', '', 'www.toady.co.kr'), null);
+  assert.equal(externalReferrer('', '?src=push.digest', 'www.toady.co.kr'), null, '알림 꼬리표는 유입 도메인이 아니다');
   assert.equal(externalReferrer('http://localhost:3000/', '?src=www.google.com', 'localhost'), 'www.google.com');
   assert.equal(
     externalReferrer('http://localhost:3000/', '', 'www.toady.co.kr'),

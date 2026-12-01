@@ -182,7 +182,7 @@ public class CertifyService {
             certifyRepository.save(certifyParam);
 
             try {
-                emailUtilService.sendSignupEmail(param.getUserEmail(), "[Toady] 두껍아 회원가입 인증 요청", sendMessage);
+                emailUtilService.sendSignupEmail(param.getUserEmail(), "[TOADY] 회원가입 이메일 인증", sendMessage);
             } catch (Exception e) {
                 throw new EmailDeliveryException("회원가입 인증 이메일 발송에 실패했습니다.", e);
             }
@@ -199,29 +199,51 @@ public class CertifyService {
         }
     }
 
+    /** 가입 인증 메일 재발송 결과. 회원 화면에는 드러내지 않고(가입 여부 보호) 관리자 화면에서만 이유를 보여 준다. */
+    public enum ResendResult {
+        /** 새 인증 메일을 보냈다. */
+        SENT,
+        /** 계정이 없거나 이미 인증했거나 탈퇴했다. */
+        NOT_PENDING,
+        /** 계정이 잠겨 있다. */
+        LOCKED,
+        /** 마지막 메일을 보낸 지 4분이 지나지 않았다. */
+        TOO_SOON,
+        /** 오늘 보낼 수 있는 인증 메일 수를 다 썼다. */
+        CAPPED
+    }
+
     /** 미인증 계정에 새 가입 링크를 발송한다. 이전 링크 폐기와 발급은 함께 롤백된다. */
     // @Transactional: 계정 잠금·이전 코드 폐기·새 코드 저장을 하나로 묶는다. 메일 실패 예외가 나면 전부 되돌린다
     @Transactional
     public ResponseEntity<ResData> resendAccountVerification(CertifyDTO.UserInfo param) {
+        // 계정 유무·인증 여부·상태·간격·하루 상한과 상관없이 같은 응답을 돌려 이메일 존재 여부가 드러나지 않게 한다.
+        // 상한 안내는 공통 문구에 들어 있어 계정 유무가 드러나지 않는다.
+        resendAccountVerificationResult(param);
+        return resendAccepted();
+    }
+
+    /** 재발송을 실제로 처리하고 결과를 돌려준다. 관리자 재발송(InternalAdminController)이 이유를 보여 줄 때 쓴다. */
+    @Transactional
+    public ResendResult resendAccountVerificationResult(CertifyDTO.UserInfo param) {
         // ASCII가 아닌 주소는 DB 비교 규칙상 다른 계정(예: é → e)에 맞을 수 있어 계정을 찾지 않는다(가입 규칙과 같다).
-        if (!EmailRules.ascii(param.getUserEmail())) return resendAccepted();
+        if (!EmailRules.ascii(param.getUserEmail())) return ResendResult.NOT_PENDING;
         UserEntity user =
                 userRepository.findByEmailForUpdate(param.getUserEmail().toLowerCase(Locale.ROOT));
-        // 계정 유무·인증 여부·상태와 상관없이 같은 응답을 돌려 이메일 존재 여부가 드러나지 않게 한다.
-        if (user == null
-                || "Y".equals(user.getEmailCertifyYn())
-                || !"N".equals(user.getLockYn())
-                || !"N".equals(user.getWithdrawalYn())) return resendAccepted();
+        if (user == null || "Y".equals(user.getEmailCertifyYn()) || !"N".equals(user.getWithdrawalYn()))
+            return ResendResult.NOT_PENDING;
+        if (!"N".equals(user.getLockYn())) return ResendResult.LOCKED;
         var latest = certifyRepository.findTop1ByCertifyTypeAndCertifySendTypeAndCreateUserSeqOrderByCreateDtDesc(
                 "ACCOUNT", "EMAIL", user.getUserSeq());
-        if (latest != null && latest.getCreateDt().plusMinutes(4).isAfter(LocalDateTime.now())) return resendAccepted();
-        // 하루 상한도 같은 응답으로 돌린다(상한 안내는 공통 문구에 들어 있어 계정 유무가 드러나지 않는다). 계정 행을 잠근 뒤라 동시 요청도 한 줄로 센다.
-        if (accountMailCapped(user.getUserEmail())) return resendAccepted();
+        if (latest != null && latest.getCreateDt().plusMinutes(4).isAfter(LocalDateTime.now()))
+            return ResendResult.TOO_SOON;
+        // 계정 행을 잠근 뒤라 동시 요청도 한 줄로 센다.
+        if (accountMailCapped(user.getUserEmail())) return ResendResult.CAPPED;
         certifyRepository.invalidateAccountCodes(user.getUserSeq(), LocalDateTime.now());
         CertifyDTO.Save request =
                 new CertifyDTO.Save(user.getUserSeq(), user.getUserEmail(), user.getUserNicName(), "ACCOUNT", "EMAIL");
         saveCertify(request);
-        return resendAccepted();
+        return ResendResult.SENT;
     }
     /** 재발송 요청에 항상 돌려주는 같은 응답(가입 여부를 숨긴다). */
     public static ResponseEntity<ResData> resendAccepted() {
@@ -263,7 +285,7 @@ public class CertifyService {
                 return ResponseEntity.ok()
                         .body(ResData.of(
                                 ResultCode.PASSWORD_MISMATCH_ERROR.getCode(),
-                                "가입할 때 정한 비밀번호와 다릅니다. 기억나지 않으면 같은 이메일로 다시 가입하면 새 인증 메일을 보내 드립니다."));
+                                "가입할 때 정한 비밀번호와 달라요. 기억나지 않으면 같은 이메일로 다시 가입해 주세요. 새 인증 메일을 보내 드려요."));
             }
 
             if ("Y".equals(certifyEntity.getCertifyYn())) {
@@ -386,7 +408,7 @@ public class CertifyService {
 
             try {
                 // 요청에 적힌 문자열이 아니라 저장된 계정 주소로 보낸다(대소문자·유니코드 변형 주소로 다른 메일함에 코드가 가지 않게).
-                emailUtilService.sendEmail(userEntity.getUserEmail(), "[Toady] 두껍아 비밀번호 찾기 인증번호 요청", sendMessage);
+                emailUtilService.sendEmail(userEntity.getUserEmail(), "[TOADY] 비밀번호 재설정 인증번호", sendMessage);
             } catch (Exception exception) {
                 // 발송 실패 시 새 코드와 요청 시각을 롤백해 즉시 재요청할 수 있게 한다.
                 throw new EmailDeliveryException("비밀번호 재설정 이메일 발송에 실패했습니다.", exception);
@@ -487,6 +509,6 @@ public class CertifyService {
             throw new IllegalStateException("인증 처리에 실패했습니다.", e);
         }
 
-        return ResponseEntity.ok().body(ResData.of(ResultCode.SUCCESS.getCode(), "성공적으로 비밀번호가 변경 되었습니다."));
+        return ResponseEntity.ok().body(ResData.of(ResultCode.SUCCESS.getCode(), "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요."));
     }
 }

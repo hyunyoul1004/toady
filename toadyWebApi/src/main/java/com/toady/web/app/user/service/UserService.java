@@ -192,13 +192,17 @@ public class UserService {
                 } catch (DataIntegrityViolationException raced) {
                     throw new NicknameTakenException();
                 }
-                certifyService.reissueAccountVerification(existing);
+                // 4분 안에 보낸 인증 메일이 있으면 새로 보내지 않는다. 비밀번호는 위에서 이미 바꿨으므로 그 메일의 링크로 가입을 마칠 수 있다.
+                boolean sent = certifyService.reissueAccountVerification(existing);
+                // data.mailSent: 웹 가입 완료 화면이 '인증 메일을 보냈어요'와 '조금 전에 보낸 메일 확인'을 가른다.
                 return ResponseEntity.ok()
-                        .body(
-                                ResData.of(
-                                        ResultCode.SUCCESS.getCode(),
-                                        "[" + param.getUserEmail()
-                                                + "]로 인증 URL을 보냈습니다.<br/>메일의 링크를 열고 방금 정한 비밀번호를 입력하면 가입이 완료됩니다.<br/>인증 링크는 발급 후 24시간 동안 유효합니다."));
+                        .body(ResData.of(
+                                java.util.Map.of("mailSent", sent),
+                                ResultCode.SUCCESS.getCode(),
+                                sent
+                                        ? "[" + param.getUserEmail()
+                                                + "]로 인증 메일을 보냈어요.<br/>메일의 링크를 열고 방금 정한 비밀번호를 입력하면 가입이 끝나요.<br/>인증 링크는 발급 후 24시간 동안 쓸 수 있어요."
+                                        : "조금 전에 보낸 인증 메일의 링크를 열고 방금 정한 비밀번호로 로그인해 주세요."));
             }
 
             UserEntity nickOwner = userRepository.findByUserNicName(param.getUserNicName());
@@ -261,11 +265,10 @@ public class UserService {
         }
 
         return ResponseEntity.ok()
-                .body(
-                        ResData.of(
-                                ResultCode.SUCCESS.getCode(),
-                                "성공적으로 회원가입 되었습니다. <br/>[" + param.getUserEmail()
-                                        + "]로 인증 URL을 전송했습니다.<br/>메일의 링크를 열고 가입 비밀번호를 입력하면 인증이 완료되며, <br/>인증 링크는 발급 후 24시간 동안 유효합니다."));
+                .body(ResData.of(
+                        ResultCode.SUCCESS.getCode(),
+                        "가입 신청을 받았어요. <br/>[" + param.getUserEmail()
+                                + "]로 보낸 메일의 인증 링크를 열고 가입 비밀번호를 입력해 가입을 마쳐 주세요.<br/>인증 링크는 발급 후 24시간 동안 쓸 수 있어요."));
     }
 
     /** 이 기간이 지나도록 인증하지 않은 계정의 닉네임은 다른 사람이 쓸 수 있게 놓아준다. */

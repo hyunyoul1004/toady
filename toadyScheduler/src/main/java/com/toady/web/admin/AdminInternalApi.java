@@ -77,7 +77,7 @@ public class AdminInternalApi {
     public ResponseEntity<?> cancel(@PathVariable String id, HttpServletRequest request) {
         if (!authorized(request)) return denied();
         return repository.cancel(id)
-                ? ResponseEntity.ok(Map.of("message", "중지를 요청했습니다. 진행 중인 월의 수집이 끝나면 멈춥니다."))
+                ? ResponseEntity.ok(Map.of("message", "중지를 요청했습니다. 현재 구간(일정 맞춤 수집은 이번 실행)이 끝나면 멈춥니다."))
                 : ResponseEntity.badRequest().body(Map.of("message", "이미 종료되었거나 존재하지 않는 작업입니다."));
     }
 

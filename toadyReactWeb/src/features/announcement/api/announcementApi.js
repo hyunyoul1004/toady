@@ -129,14 +129,14 @@ const KEY_PART = /^[a-zA-Z0-9_-]{1,40}$/;
  */
 function announcementPath(type, houseManageNo, pblancNo) {
   if (!TYPE_PART.test(type || '') || !KEY_PART.test(houseManageNo || '') || !KEY_PART.test(pblancNo || ''))
-    throw new Error('공고 주소가 올바르지 않습니다.');
+    throw new Error('공고 주소가 올바르지 않아요.');
   // 형식 검사를 통과한 값만 쓰지만, 경로 조각은 항상 인코딩해 둔다(검사 규칙이 바뀌어도 경로가 깨지지 않게).
   return `/api/v1/${encodeURIComponent(type)}/announcements/${encodeURIComponent(houseManageNo)}/${encodeURIComponent(pblancNo)}`;
 }
 /** 댓글 하나의 API 경로. 댓글 번호는 양의 정수만 받는다(빈 값·'1/../x' 같은 값으로 다른 경로를 부르지 않게). */
 function commentPath(type, houseManageNo, pblancNo, commentSeq) {
   const seq = String(commentSeq ?? '');
-  if (!/^[1-9][0-9]{0,18}$/.test(seq)) throw new Error('댓글 번호가 올바르지 않습니다.');
+  if (!/^[1-9][0-9]{0,18}$/.test(seq)) throw new Error('이야기 번호가 올바르지 않아요.');
   return `${announcementPath(type, houseManageNo, pblancNo)}/comments/${encodeURIComponent(seq)}`;
 }
 /** parseSubscriptId의 마지막 확인: 형식이 틀리면 빈 값으로 돌려 상세를 열지 않는다. */
@@ -387,7 +387,7 @@ export const announcementApi = {
       while ((current?.totalPages || 1) > 1) {
         const beforeCommentSeq = current.content?.at(-1)?.commentSeq;
         if (!Number.isSafeInteger(beforeCommentSeq) || beforeCommentSeq <= 0 || beforeCommentSeq >= previousCursor) {
-          throw new Error('댓글 페이지 정보를 확인할 수 없습니다. 다시 조회해 주세요.');
+          throw new Error('이야기 페이지 정보를 확인할 수 없어요. 다시 조회해 주세요.');
         }
         previousCursor = beforeCommentSeq;
         const next = await apiClient.get(`${announcementPath(type, houseManageNo, pblancNo)}/comments`, {
@@ -445,7 +445,7 @@ export const announcementApi = {
     return {
       ...res,
       resultCode: res.resultCode || 'SUCCESS',
-      resultMessage: res.resultMessage || '댓글이 성공적으로 등록되었습니다.',
+      resultMessage: res.resultMessage || '이야기를 남겼어요.',
     };
   },
 
@@ -466,7 +466,7 @@ export const announcementApi = {
     return {
       ...res,
       resultCode: res.resultCode || 'SUCCESS',
-      resultMessage: res.resultMessage || '댓글이 수정되었습니다.',
+      resultMessage: res.resultMessage || '이야기를 고쳤어요.',
     };
   },
 
@@ -486,7 +486,7 @@ export const announcementApi = {
     return {
       ...res,
       resultCode: res?.resultCode || 'SUCCESS',
-      resultMessage: res?.resultMessage || '댓글이 삭제되었습니다.',
+      resultMessage: res?.resultMessage || '이야기를 삭제했어요.',
     };
   },
 

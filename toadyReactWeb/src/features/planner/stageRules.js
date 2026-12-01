@@ -54,8 +54,11 @@ export function resultFacts(result, myScore) {
 /**
  * 단계와 일정에 맞는 다음 할 일 한 줄. tone: info · urgent · done.
  * action: { label, href(외부) | to(앱 경로) | tab(공고 상세 탭) }
+ * apply: 그 공고의 오늘 신청 가능 여부({ applyToday, nextApplyDay }, 이번 주 청약 weekly-summary 항목). 관심 공고 요약에는
+ *   순위별 접수 마감일이 없어 신청일을 직접 계산할 수 없으므로, 이번 주 청약·오늘의 요약과 같은 서버 판정(ApplyDays)을 받아 쓴다.
+ *   applyToday가 false면 접수 기간 중이어도 '오늘 신청하세요'로 재촉하지 않고 다음 신청일을 알려 준다. 없으면 접수 기간으로만 본다.
  */
-export function nextStep(stage, summary = {}, today, result) {
+export function nextStep(stage, summary = {}, today, result, apply) {
   const start = daysUntil(summary.startDate, today),
     winner = daysUntil(summary.winnerDate, today);
   const contract = (summary.events || []).find(event => event.label === '계약 시작')?.date;
@@ -71,6 +74,12 @@ export function nextStep(stage, summary = {}, today, result) {
     // 신청처: LH청약플러스 접수 공고(receiptChannel 'LH')는 청약홈 대신 LH청약플러스로 안내한다.
     const place = receiptPlaceName(summary.receiptChannel),
       placeUrl = summary.receiptChannel === 'LH' ? LH_APPLY_URL : APPLYHOME_URL;
+    if (receipt.state === 'open' && apply?.applyToday === false)
+      return {
+        tone: 'info',
+        text: `접수 기간 중 · ${apply.nextApplyDay ? `다음 신청일 ${md(apply.nextApplyDay)}` : '오늘은 신청일이 아니에요'}`,
+        action: { label: place, href: placeUrl },
+      };
     if (receipt.state === 'open')
       return {
         tone: 'urgent',
@@ -113,7 +122,7 @@ export function nextStep(stage, summary = {}, today, result) {
       return {
         tone: 'urgent',
         text: `축하해요! 계약 ${left === 0 ? '오늘' : `D-${left}`} (${md(contract)}) · 계약금과 서류를 준비하세요`,
-        action: { label: '자금 계획', tab: 'detail' },
+        action: { label: '공고 보기', tab: 'detail' },
       };
     return {
       tone: 'done',

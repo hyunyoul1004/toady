@@ -55,6 +55,12 @@ class PushTopicsTest {
         assertTrue(capital.includes(item("서울", "서울특별시 강동구 1")));
         assertTrue(capital.includes(item(null, "경기도 화성시 1")));
         assertFalse(capital.includes(item("부산", "부산광역시 해운대구 1")));
+        // 주소가 시·도 없이 시·군으로 시작하면 공급지역명으로 시·도를 정한다.
+        assertTrue(capital.includes(item("경기", "화성시 봉담읍 1")));
+        assertFalse(capital.includes(item("충남", "천안시 서북구 1")));
+        // 공급지역명이 수도권이어도 주소의 시·도가 다르면 넣지 않는다.
+        assertFalse(capital.includes(item("경기", "충청남도 천안시 1")));
+        assertFalse(capital.includes(item(null, null)));
         assertTrue(PushTopics.bySlug("zupzup-all").orElseThrow().includes(item("부산", "부산광역시 1")));
     }
 

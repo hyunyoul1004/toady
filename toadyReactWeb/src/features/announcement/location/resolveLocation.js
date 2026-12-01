@@ -11,7 +11,13 @@
  * 그 밖에 지도 검색창의 '지도만 옮기기'(searchArea)와 자동완성(suggestAddresses)도 여기 있다.
  * 사용처: useAnnouncementLocation, components/kakao/Kakaomap.jsx
  */
-import { addressCandidates, addressProvince, municipality, regionPrefix } from '../../planner/researchUtils.js';
+import {
+  addressCandidates,
+  addressProvince,
+  addressProvinces,
+  municipality,
+  regionPrefix,
+} from '../../planner/researchUtils.js';
 import { districtSuccessors } from '../../explore/districts.js';
 
 // 비교 전에 글자 모양(전각·반각 등)과 공백을 하나로 맞춘다.
@@ -64,12 +70,14 @@ export function regionVariants(address) {
     }),
   ];
 }
+// 시·도는 후보가 겹치면 같다고 본다('전남광주통합특별시 북구' ↔ '광주 북구'). '광주시 …'(경기 광주시)처럼 시·도를 모르는 주소는 시·군·구로만 비교한다.
 function sameRegionAsWritten(address, found) {
-  const expected = province(address),
+  const expected = addressProvinces(address),
+    actual = addressProvinces(found),
     cities = municipality(address);
   return (
-    Boolean(expected || cities.length) &&
-    (!expected || expected === province(found)) &&
+    Boolean(expected.length || cities.length) &&
+    (!expected.length || expected.some(name => actual.includes(name))) &&
     cities.every(part => normalize(found).split(' ').includes(part))
   );
 }
@@ -109,7 +117,7 @@ function precise(row, address, candidate) {
 function request(service, method, query, ok, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(Error('위치 검색 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.')),
+      () => reject(Error('위치 검색 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.')),
       timeoutMs
     );
     // 결과 없음(ZERO_RESULT)만 '찾지 못함'으로 본다. 카카오 쪽 일시 오류(ERROR)를 빈 결과로 보면 정확한 주소도
@@ -117,7 +125,7 @@ function request(service, method, query, ok, timeoutMs) {
     service[method](query, (rows, status) => {
       clearTimeout(timer);
       if (status === 'ERROR')
-        reject(Error('지도 검색 서비스가 잠시 응답하지 않아 위치를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+        reject(Error('지도 검색 서비스가 잠시 응답하지 않아 위치를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       else resolve(status === ok ? rows : []);
     });
   });

@@ -4,6 +4,7 @@
  */
 import { receiptChannel } from '../announcement/receiptChannel.js';
 import { isAlwaysOpenEnd } from '../announcement/receiptState.js';
+import { detailSupplyScale } from '../announcement/supplyScale.js';
 /** 준비 체크리스트 항목. 체크 상태는 비트로 저장한다(1번 항목=1, 2번=2, 3번=4 …). 서버 checklist 값은 0~31. */
 export const CHECKS = [
   '모집공고 원문 확인',
@@ -84,6 +85,15 @@ export function daysUntil(date, today) {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 }
 
+/**
+ * 관심 공고 요약의 공급 세대 표시. 지금은 supplyScale 문구를 저장하고, 예전에 숫자만 저장한 요약('300')은 '300세대'로 보인다.
+ */
+export function plannerSupplyText(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d[\d,]*$/.test(text)) return text;
+  const number = Number(text.replace(/,/g, ''));
+  return number > 0 ? `${number.toLocaleString('ko-KR')}세대` : '';
+}
 /** 공고 상세 응답 → 관심 공고에 저장할 요약(단지명·주소·주요 일정). 공고 유형마다 필드 이름이 달라 후보를 차례로 본다. */
 export function summaryOf(detail = {}) {
   const fields = [
@@ -105,7 +115,8 @@ export function summaryOf(detail = {}) {
     houseNm: detail.houseNm || '공고',
     address: detail.hssplyAdres || detail.supplyLocation || '',
     housingType: detail.houseSecdNm || detail.housingDivision || '',
-    supply: detail.totSuplyHshldco || '',
+    // 공급 규모는 상세·이미지 저장과 같은 계산(supplyScale)으로: '이번 모집 105세대 (전체 300세대)' | '300세대'.
+    supply: (scale => (scale.value ? scale.text : ''))(detailSupplyScale(detail)),
     startDate: isoDate(detail.rceptBgnde || detail.subscrptRceptBgnde),
     endDate: isoDate(detail.rceptEndde || detail.subscrptRceptEndde),
     winnerDate: isoDate(detail.przwnerPresnatnDe),
@@ -223,14 +234,4 @@ export function downloadCalendar(summaries) {
   link.download = 'toady-calendar.ics';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-/** 외부 확인 링크(지도·실거래가). 지금은 테스트에서만 쓰인다. */
-export function researchLinks(detail) {
-  const name = detail.houseNm || '';
-  const address = detail.hssplyAdres || detail.supplyLocation || detail.address || '';
-  return [
-    ['네이버 지도', `https://map.naver.com/p/search/${encodeURIComponent(address || name)}`],
-    ['카카오맵', `https://map.kakao.com/link/search/${encodeURIComponent(address || name)}`],
-    ['국토교통부 실거래가', 'https://rt.molit.go.kr/'],
-  ];
 }

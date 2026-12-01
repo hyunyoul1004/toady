@@ -211,7 +211,7 @@ class AdminController(
         flash(
             redirect,
             ok,
-            if (hidden) "공고를 숨겼습니다. 1분 안에 목록·검색·사이트맵에서 빠집니다." else "공고 안내를 저장했습니다. 1분 안에 서비스에 반영됩니다.",
+            if (hidden) "공고를 숨겼습니다. 1분 안에 목록·검색·캘린더·사이트맵·RSS·알림에서 빠집니다." else "공고 안내를 저장했습니다. 1분 안에 서비스에 반영됩니다.",
             "저장하지 못했습니다. database.sql 26번 적용과 관리자 계정 권한을 확인하세요.",
         )
         return "redirect:/admin/announcements/$id"
@@ -348,7 +348,7 @@ class AdminController(
     ): String {
         val changed = members.setLocked(seq, locked, user.name)
         if (changed) audit.record(user.name, if (locked) "MEMBER_LOCK" else "MEMBER_UNLOCK", "MEMBER", seq)
-        flash(redirect, changed, if (locked) "회원을 잠갔습니다. 다음 로그인부터 막힙니다." else "회원 잠금을 풀었습니다.", "이미 같은 상태이거나 탈퇴한 회원입니다.")
+        flash(redirect, changed, if (locked) "회원을 잠갔습니다. 바로 로그인 상태가 풀리고 다시 로그인할 수 없습니다." else "회원 잠금을 풀었습니다.", "이미 같은 상태이거나 탈퇴한 회원입니다.")
         return "redirect:" + safeNext(next, "/admin/members")
     }
 
@@ -388,8 +388,8 @@ class AdminController(
         flash(
             redirect,
             changed > 0,
-            if (changed > 1) "댓글과 답글 ${changed - 1}개를 숨겼습니다." else "댓글을 숨겼습니다.",
-            "이미 숨긴 댓글입니다.",
+            if (changed > 1) "이야기와 답글 ${changed - 1}개를 숨겼습니다." else "이야기를 숨겼습니다.",
+            "이미 숨긴 이야기입니다.",
         )
         return "redirect:" + safeNext(next, "/admin/comments")
     }
@@ -404,22 +404,22 @@ class AdminController(
     ): String {
         when (comments.restore(seq, user.name)) {
             CommentService.RestoreResult.RESTORED -> {
-                redirect.addFlashAttribute("notice", "댓글을 되살렸습니다.")
+                redirect.addFlashAttribute("notice", "이야기를 되살렸습니다.")
                 audit.record(user.name, "COMMENT_RESTORE", "COMMENT", seq)
             }
 
             CommentService.RestoreResult.PARENT_HIDDEN -> {
-                redirect.addFlashAttribute("error", "원댓글이 숨겨져 있어 답글만 되살릴 수 없습니다. 원댓글부터 되살리세요.")
+                redirect.addFlashAttribute("error", "원글이 숨겨져 있어 답글만 되살릴 수 없습니다. 원글부터 되살리세요.")
             }
 
             CommentService.RestoreResult.NOT_FOUND -> {
-                redirect.addFlashAttribute("error", "되살릴 댓글이 없습니다.")
+                redirect.addFlashAttribute("error", "되살릴 이야기가 없습니다.")
             }
 
             CommentService.RestoreResult.NOT_ADMIN_HIDDEN -> {
                 redirect.addFlashAttribute(
                     "error",
-                    "작성자가 직접 지운 댓글이거나 숨김 기록이 없어 되살릴 수 없습니다(database.sql 21번 적용 전 숨긴 댓글 포함).",
+                    "작성자가 직접 지운 이야기이거나 숨김 기록이 없어 되살릴 수 없습니다(database.sql 21번 적용 전 숨긴 이야기 포함).",
                 )
             }
         }
@@ -649,7 +649,19 @@ class AdminController(
         model: Model,
         user: Principal,
     ): String {
-        model.addAttribute("report", operations.report())
+        // 수집 멈춤은 자동 일정이 켜진 종류만 본다. 스케줄러에 연결하지 못하면 자동 실행 이력으로 대신 판단한다.
+        val enabledKinds =
+            try {
+                scheduler
+                    .state()
+                    .schedules
+                    .filter { it.enabled }
+                    .map { it.kind }
+                    .toSet()
+            } catch (unavailable: SchedulerClient.SchedulerException) {
+                null
+            }
+        model.addAttribute("report", operations.report(enabledKinds))
         return page(model, user, "operations", "admin/operations")
     }
 
@@ -690,7 +702,7 @@ class AdminController(
         "수집을 시작했습니다. 작업 ID: $id"
     }
 
-    /** 수집 중지 요청(스케줄러가 진행 중인 월 구간을 마친 뒤 멈춘다). */
+    /** 수집 중지 요청(스케줄러가 현재 구간, 일정 맞춤 수집은 이번 실행을 마친 뒤 멈춘다). */
     @PostMapping("/admin/jobs/{id}/cancel")
     fun cancel(
         @PathVariable id: String,
@@ -698,7 +710,7 @@ class AdminController(
         redirect: RedirectAttributes,
     ) = schedulerAction(redirect) { scheduler.cancel(id).also { audit.record(user.name, "JOB_CANCEL", "JOB", id) } }
 
-    /** 같은 종류·기간으로 새 작업을 만든다. */
+    /** 같은 종류로 남은 기간·실패한 구간만 다시 수집하는 새 작업을 만든다. */
     @PostMapping("/admin/jobs/{id}/retry")
     fun retry(
         @PathVariable id: String,
@@ -707,7 +719,7 @@ class AdminController(
     ) = schedulerAction(redirect) {
         val next = scheduler.retry(id, user.name)
         audit.record(user.name, "JOB_RETRY", "JOB", next, before = id)
-        "같은 기간으로 새 작업을 시작했습니다. 작업 ID: $next"
+        "남은 기간·실패한 구간으로 새 작업을 시작했습니다. 작업 ID: $next"
     }
 
     // 자동 일정 저장. cron은 '|'로 여러 개를 이을 수 있고, 형식·간격 검사는 스케줄러가 한다.

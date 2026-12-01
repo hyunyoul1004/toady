@@ -329,7 +329,9 @@ function ThreadView({ threadSeq, onBack }) {
           </Button>
         )}
         {!data.otherReplied && messages.length > 0 && messages.every(message => message.mine) && (
-          <p className="dm-system">상대가 답하면 이어서 보낼 수 있어요. 답이 오면 알림과 메뉴 숫자로 알려 드려요.</p>
+          <p className="dm-system">
+            상대가 답하면 이어서 보낼 수 있어요. 답이 오면 메뉴 숫자로 알려 드려요(알림을 켜 두면 알림으로도 받아요).
+          </p>
         )}
         {messages.map(message => {
           const day = new Date(message.sentAt).toLocaleDateString('ko-KR', {
@@ -415,12 +417,14 @@ function ComposeView({ toUserSeq, contextId, onBack }) {
     staleTime: 0,
   });
   const data = card.data?.resultCode === 'SUCCESS' ? card.data.data : null;
-  // 이미 대화가 있으면 그 대화로. 캐시에 남은 예전 값(나가기 전 등)으로 잘못 가지 않게 새로 받아 온 값만 본다.
-  const threadSeq = card.isFetching ? null : data?.dm?.threadSeq;
+  // 이미 대화가 있으면 그 대화로. 캐시에 남은 예전 값(나가기 전 등)으로 잘못 가지 않게 이 화면에서 새로 받아 온 값만 본다.
+  // isFetching이 아니라 isFetchedAfterMount로 가린다: 창으로 돌아올 때 다시 받는 동안 작성 중인 입력칸이 사라지지 않게.
+  const fresh = card.isFetchedAfterMount;
+  const threadSeq = fresh ? data?.dm?.threadSeq : null;
   useEffect(() => {
     if (threadSeq) navigate(`/messages?thread=${threadSeq}`, { replace: true });
   }, [threadSeq]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (card.isLoading || card.isFetching || threadSeq)
+  if (card.isLoading || !fresh || threadSeq)
     return (
       <Box className="dm-page">
         <Skeleton height={56} />
@@ -501,7 +505,7 @@ function ThreadList() {
       <header className="account-hero dm-hero">
         <span className="account-eyebrow">MESSAGES</span>
         <h1>쪽지함</h1>
-        <p>이야기에서 만난 회원과 1:1로 이야기해요. 이야기에서 닉네임을 누르면 쪽지를 보낼 수 있어요.</p>
+        <p>이야기에서 만난 회원과 1:1로 대화해요. 이야기에서 닉네임을 누르면 쪽지를 보낼 수 있어요.</p>
         <Button size="small" startIcon={<SettingsOutlined />} component={Link} to="/account#account-messages">
           받는 범위·차단 관리
         </Button>

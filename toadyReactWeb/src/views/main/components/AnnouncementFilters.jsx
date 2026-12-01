@@ -46,8 +46,8 @@ const OPTION_CHIPS = {
   global_announcement: ['과거/전체', '#f3e8ff', '#7e22ce', '#d8b4fe'],
   apartment: ['단지명', '#fef3c7', '#d97706', '#fde68a'],
   living_area: ['생활권', '#ecfdf5', '#047857', '#a7f3d0'],
-  city: ['시/도', '#eff6ff', '#2563eb', '#bfdbfe'],
-  district: ['구/군', '#f8fafc', '#64748b', '#e2e8f0'],
+  city: ['시·도', '#eff6ff', '#2563eb', '#bfdbfe'],
+  district: ['시·군·구', '#f8fafc', '#64748b', '#e2e8f0'],
 };
 
 /**
@@ -223,7 +223,7 @@ export default function AnnouncementFilters({
                   const ym = targetDate.substring(0, 7);
                   setSnackbar({
                     open: true,
-                    message: `'${houseNm}' 공고가 있는 ${ym} 캘린더로 이동했습니다.`,
+                    message: `'${houseNm}' 공고가 있는 ${ym} 캘린더로 이동했어요.`,
                     severity: 'info',
                   });
                 }
@@ -356,7 +356,7 @@ export default function AnnouncementFilters({
               <TextField
                 {...params}
                 size="small"
-                placeholder="서울·강남·과천·아파트명 검색..."
+                placeholder="지역·생활권(예: 운정)·단지명 검색"
                 InputProps={{
                   ...params.InputProps,
                   startAdornment: (

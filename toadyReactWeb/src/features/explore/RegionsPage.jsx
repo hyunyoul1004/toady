@@ -161,7 +161,7 @@ export default function RegionsPage() {
                     <PlaceOutlined />
                     {area.label}
                   </span>
-                  <span className="explore-area-desc">{area.description.split(' · ')[0]}</span>
+                  <span className="explore-area-desc">{(area.description || '').split(' · ')[0]}</span>
                   <span className="explore-area-counts">
                     <b className={area.open ? 'is-on' : ''}>접수 중 {area.open}</b>
                     <b>예정 {area.upcoming}</b>

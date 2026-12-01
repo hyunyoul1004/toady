@@ -89,7 +89,7 @@ function Steps({ install }) {
           <span className="push-step-no">3</span>
           <div>
             <strong>홈 화면의 TOADY 아이콘으로 열어요</strong>
-            <small>홈 화면에서 열면 알림도 받을 수 있어요(더보기 › 알림 설정).</small>
+            <small>홈 화면에서 열면 알림도 받을 수 있어요(하단 ‘더보기’ › 알림 설정).</small>
           </div>
         </li>
       ) : (
@@ -104,7 +104,7 @@ function Steps({ install }) {
               </span>
               를 눌러요
             </strong>
-            <small>나의 청약 › 더보기 › 알림 설정에서 켤 수 있어요.</small>
+            <small>하단 ‘더보기’ › 알림 설정에서도 켤 수 있어요.</small>
           </div>
         </li>
       )}

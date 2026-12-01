@@ -9,7 +9,7 @@ import {
   siteCandidate,
   sameRegion,
 } from '../src/features/announcement/location/resolveLocation.js';
-import { addressCandidates } from '../src/features/planner/researchUtils.js';
+import { addressCandidates, addressProvince, addressProvinces } from '../src/features/planner/researchUtils.js';
 function maps(addressRows = [], placeRows = []) {
   const calls = [];
   return {
@@ -353,4 +353,24 @@ test('행정구역 개편 전 주소는 카카오가 돌려주는 지금 이름�
     houseNm: 'e편한세상 동인천 베이프런트 오피스텔',
   });
   assert.equal(result.status, 'ADDRESS');
+});
+
+test('경기 광주시로 시작하는 주소는 광주광역시로 보지 않고, 통합특별시는 서버 AddressLocator와 같게 판정한다', () => {
+  assert.equal(addressProvince('광주시 오포읍 신현리 100'), undefined);
+  assert.deepEqual(municipality('광주시 오포읍 신현리 100'), ['광주시']);
+  assert.equal(sameRegion('광주시 오포읍 신현리 100', '경기 광주시 오포읍 신현리 100'), true);
+  assert.equal(sameRegion('광주시 오포읍 신현리 100', '광주 북구 오포읍 100'), false);
+  assert.equal(addressProvince('경기도 광주시 오포읍 신현리 100'), '경기');
+  assert.equal(addressProvince('광주광역시 북구 운암동 100'), '광주');
+  assert.equal(addressProvince('서울시 강남구 역삼동 1'), '서울');
+  assert.equal(addressProvince('충청북도 청주시 1'), '충북');
+  assert.equal(addressProvince('전남광주통합특별시 북구 운암동 100'), '광주');
+  assert.equal(addressProvince('전남광주통합특별시 목포시 옥암동 100'), '전남');
+  assert.deepEqual(addressProvinces('전남광주통합특별시 어느지구 A1블록'), ['전남', '광주']);
+  assert.equal(addressProvince('전남광주통합특별시 어느지구 A1블록'), undefined);
+  assert.deepEqual(municipality('전남광주통합특별시 북구 운암동 100'), ['북구']);
+  assert.equal(sameRegion('전남광주통합특별시 북구 운암동 100', '광주 북구 운암동 100'), true);
+  assert.equal(sameRegion('광주광역시 북구 운암동 100', '전남광주통합특별시 북구 운암동 100'), true);
+  assert.equal(sameRegion('전남광주통합특별시 북구 운암동 100', '전남 목포시 옥암동 100'), false);
+  assert.equal(sameRegion('전남광주통합특별시 북구 운암동 100', '대구 북구 운암동 100'), false);
 });

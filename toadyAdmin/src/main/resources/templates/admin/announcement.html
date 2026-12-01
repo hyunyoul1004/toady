@@ -14,7 +14,7 @@
     <section class="kpis">
         <div class="kpi primary"><span>상세 열람 · 30일</span><strong th:text="${d.viewers30 != null ? d.viewers30 + '명' : '—'}">0</strong><small th:text="${d.views30 != null ? d.views30 + '회 열람' : ''}"></small></div>
         <div class="kpi"><span>관심 저장 · 회원</span><strong th:text="${d.favorites != null ? d.favorites : '—'}">0</strong><small>비회원 기기 저장은 제외</small></div>
-        <div class="kpi"><span>댓글</span><strong th:text="${comments.total}">0</strong><small th:text="${state == 'all' ? '숨긴 댓글 포함' : '보이는 댓글'}"></small></div>
+        <div class="kpi"><span>이야기</span><strong th:text="${comments.total}">0</strong><small th:text="${state == 'all' ? '숨긴 이야기 포함' : '보이는 이야기'}"></small></div>
         <div class="kpi"><span>경쟁률 예상 투표</span><strong th:text="${d.polls != null ? d.pollTotal + '표' : '—'}">0</strong><small th:text="${a.type == 'apt' ? '' : 'APT 공고만'}"></small></div>
     </section>
     <div class="grid-2">
@@ -74,16 +74,16 @@
             <tr th:each="u : ${d.units}"><td class="cell-title"><strong th:text="${u.label}"></strong></td><td data-label="전용면적" th:if="${d.hasUnitArea}" th:text="${u.area != null ? u.area + '㎡' : '—'}"></td><td data-label="공급 세대" th:text="${u.households != null ? u.households + '세대' : '—'}"></td><td data-label="최고 공급금액" th:text="${u.amountLabel}"></td></tr>
         </tbody></table></div>
     </section>
-    <section class="panel spaced"><div class="panel-head"><h2 th:text="${'댓글 ' + comments.total + '개'}">댓글</h2>
+    <section class="panel spaced"><div class="panel-head"><h2 th:text="${'이야기 ' + comments.total + '개'}">이야기</h2>
             <div class="tabs"><a th:href="@{${here}(state='all')}" th:classappend="${state == 'all'} ? 'active'">전체</a><a th:href="@{${here}(state='visible')}" th:classappend="${state == 'visible'} ? 'active'">보이는 것</a><a th:href="@{${here}(state='hidden')}" th:classappend="${state == 'hidden'} ? 'active'">숨긴 것</a></div></div>
-        <p class="muted" th:if="${#lists.isEmpty(comments.items)}">댓글이 없습니다.</p>
+        <p class="muted" th:if="${#lists.isEmpty(comments.items)}">이야기가 없습니다.</p>
         <ul class="comment-list" th:unless="${#lists.isEmpty(comments.items)}">
             <li th:each="c : ${comments.items}" th:classappend="${c.deleted} ? 'is-hidden'">
                 <div class="comment-meta"><a th:href="@{/admin/members/{seq}(seq=${c.authorSeq})}"><strong th:text="${c.author != null ? c.author : '(알 수 없음)'}"></strong></a><span th:if="${c.parentSeq != null}" class="badge">답글</span><span th:if="${official.containsKey(c.seq)}" class="badge official" th:text="${official.get(c.seq) ? '운영팀 · 고정' : '운영팀'}">운영팀</span><span th:if="${c.deleted}" class="badge FAILED" th:text="${c.hiddenLabel}">숨김</span>
                     <small th:text="${(c.createdAt != null ? #temporals.format(c.createdAt, 'yyyy.MM.dd HH:mm') : '') + ' · #' + c.seq}"></small></div>
                 <p class="comment-body" th:text="${c.content}"></p>
                 <div class="comment-actions">
-                    <form th:unless="${c.deleted}" th:action="@{/admin/comments/{seq}/hide(seq=${c.seq})}" method="post" class="confirm" data-confirm="이 댓글을 숨길까요? 원댓글이면 답글도 함께 숨겨집니다."><input type="hidden" name="next" th:value="${here + '?state=' + state}"><button class="danger" type="submit">숨기기</button></form>
+                    <form th:unless="${c.deleted}" th:action="@{/admin/comments/{seq}/hide(seq=${c.seq})}" method="post" class="confirm" data-confirm="이 이야기를 숨길까요? 원글이면 답글도 함께 숨겨집니다."><input type="hidden" name="next" th:value="${here + '?state=' + state}"><button class="danger" type="submit">숨기기</button></form>
                     <form th:if="${official.containsKey(c.seq) and c.parentSeq == null and !c.deleted}" th:action="@{/admin/comments/{seq}/pin(seq=${c.seq})}" method="post"><input type="hidden" name="pinned" th:value="${!official.get(c.seq)}"><input type="hidden" name="next" th:value="${here}"><button class="secondary" type="submit" th:text="${official.get(c.seq) ? '고정 풀기' : '맨 위에 고정'}"></button></form>
                     <form th:if="${c.deleted and c.adminHidden}" th:action="@{/admin/comments/{seq}/restore(seq=${c.seq})}" method="post"><input type="hidden" name="next" th:value="${here + '?state=' + state}"><button class="secondary" type="submit">되살리기</button></form></div>
             </li>

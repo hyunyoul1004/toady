@@ -47,7 +47,8 @@ public class Sanctions {
         LocalDateTime now = LocalDateTime.now(KST);
         try {
             List<Timestamp> ends = jdbc.query(
-                    "SELECT END_DT FROM TB_USER_SANCTION WHERE USER_SEQ=? AND KIND='STORY_BAN' AND CANCELED_DT IS NULL AND (END_DT IS NULL OR END_DT>?) ORDER BY SANCTION_SEQ DESC LIMIT 1",
+                    "SELECT END_DT FROM TB_USER_SANCTION WHERE USER_SEQ=? AND KIND='STORY_BAN' AND CANCELED_DT IS NULL AND (END_DT IS NULL OR END_DT>?)"
+                            + " ORDER BY CASE WHEN END_DT IS NULL THEN 0 ELSE 1 END, END_DT DESC LIMIT 1",
                     (r, i) -> r.getTimestamp(1),
                     userSeq,
                     Timestamp.valueOf(now));

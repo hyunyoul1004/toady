@@ -588,6 +588,15 @@ class AdminSiteTest {
             Kst.now().minusDays(3),
             Kst.now(),
         )
+        // 최근 수동 실행이 성공해도 자동 실행이 사흘째 성공하지 못했으면 여전히 확인 필요로 본다.
+        jdbc.update(
+            "INSERT INTO TB_SCHEDULER_ADMIN_JOB (JOB_ID,JOB_KIND,JOB_SOURCE,START_DATE,END_DATE,STATUS,TOTAL_CHUNKS,REQUESTED_BY,MESSAGE,CREATED_AT,FINISHED_AT,HEARTBEAT_AT) VALUES ('j5','COMPETITION','MANUAL',?,?,'SUCCEEDED',1,'admin','ok',?,?,?)",
+            today,
+            today,
+            Kst.now().minusHours(1),
+            Kst.now().minusHours(1),
+            Kst.now(),
+        )
         // 직전 성공이 있어도 마지막 실행이 실패면 사유와 함께 실패로 보여 준다.
         jdbc.update(
             "INSERT INTO TB_SCHEDULER_ADMIN_JOB (JOB_ID,JOB_KIND,JOB_SOURCE,START_DATE,END_DATE,STATUS,TOTAL_CHUNKS,REQUESTED_BY,MESSAGE,CREATED_AT,FINISHED_AT,HEARTBEAT_AT) VALUES ('j3','SCORES','SCHEDULE',?,?,'SUCCEEDED',1,'scheduler','ok',?,?,?),('j4','SCORES','SCHEDULE',?,?,'FAILED',1,'scheduler','일부 공고만 실패했습니다 TEST-REASON',?,?,?)",

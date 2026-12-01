@@ -124,27 +124,15 @@ class InsightService(
             } catch (missing: DataAccessException) {
                 null
             }
-        val stories = stories(since, excludeTest)
-        val totals =
-            if (stories.isEmpty()) null
-            else
-                Story(
-                    "",
-                    null,
-                    stories.sumOf { it.roots },
-                    stories.sumOf { it.replies },
-                    stories.sumOf { it.writers },
-                    stories
-                        .mapNotNull { it.firstReplyMinutes }
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { it.sorted()[it.size / 2] },
-                    stories.sumOf { it.reports },
-                )
+        val (stories, totals) = stories(since, excludeTest)
         return Report(days, terms, empty, shares, shareTotal, inflow, stories.take(20), totals, excludeTest)
     }
 
-    /** 단지별 이야기: 원글·답글 수, 글쓴이 수, 원글에 첫 답글이 달리기까지 걸린 시간(중앙값, 분), 신고 수. */
-    private fun stories(since: java.time.LocalDate, excludeTest: Boolean): List<Story> {
+    /**
+     * 단지별 이야기: 원글·답글 수, 글쓴이 수, 원글에 첫 답글이 달리기까지 걸린 시간(중앙값, 분), 신고 수.
+     * 합계는 단지별 값을 다시 모으지 않고 전체 글에서 따로 센다(여러 단지에 쓴 사람은 한 번, 첫 답글 중앙값은 모든 원글 기준).
+     */
+    private fun stories(since: java.time.LocalDate, excludeTest: Boolean): Pair<List<Story>, Story?> {
         // 테스트 계정(이메일이 .test로 끝남)이 쓴 글을 뺀다. 중앙값은 정렬한 목록의 가운데 값으로 구한다.
         val testFilter =
             if (excludeTest)
@@ -175,7 +163,7 @@ class InsightService(
                     Timestamp.valueOf(since.atStartOfDay()),
                 )
             } catch (missing: DataAccessException) {
-                return emptyList()
+                return emptyList<Story>() to null
             }
         val reports =
             try {
@@ -191,30 +179,47 @@ class InsightService(
             }
         val byId = rows.groupBy { it.id }
         val names = announcements.names(byId.keys.toList())
-        return byId
-            .map { (id, list) ->
-                val roots = list.filter { it.parent == null }
-                val bySeq = list.associateBy { it.seq }
-                val firstReply =
-                    list
-                        .filter { it.parent != null }
-                        .groupBy { it.parent }
-                        .mapNotNull { (parent, replies) ->
-                            val root = bySeq[parent] ?: return@mapNotNull null
-                            val first = replies.mapNotNull { it.at }.minOrNull() ?: return@mapNotNull null
-                            root.at?.let { java.time.Duration.between(it, first).toMinutes().coerceAtLeast(0) }
-                        }
+        val allFirstReplies = ArrayList<Long>()
+        val median = { values: List<Long> -> values.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] } }
+        val stories =
+            byId
+                .map { (id, list) ->
+                    val roots = list.filter { it.parent == null }
+                    val bySeq = list.associateBy { it.seq }
+                    val firstReply =
+                        list
+                            .filter { it.parent != null }
+                            .groupBy { it.parent }
+                            .mapNotNull { (parent, replies) ->
+                                val root = bySeq[parent] ?: return@mapNotNull null
+                                val first = replies.mapNotNull { it.at }.minOrNull() ?: return@mapNotNull null
+                                root.at?.let { java.time.Duration.between(it, first).toMinutes().coerceAtLeast(0) }
+                            }
+                    allFirstReplies += firstReply
+                    Story(
+                        id,
+                        names[id],
+                        roots.size.toLong(),
+                        (list.size - roots.size).toLong(),
+                        list.map { it.user }.distinct().size.toLong(),
+                        median(firstReply),
+                        list.sumOf { reports[it.seq] ?: 0L },
+                    )
+                }
+                .sortedByDescending { it.roots + it.replies }
+        val totals =
+            if (stories.isEmpty()) null
+            else
                 Story(
-                    id,
-                    names[id],
-                    roots.size.toLong(),
-                    (list.size - roots.size).toLong(),
-                    list.map { it.user }.distinct().size.toLong(),
-                    firstReply.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] },
-                    list.sumOf { reports[it.seq] ?: 0L },
+                    "",
+                    null,
+                    stories.sumOf { it.roots },
+                    stories.sumOf { it.replies },
+                    rows.map { it.user }.distinct().size.toLong(),
+                    median(allFirstReplies),
+                    stories.sumOf { it.reports },
                 )
-            }
-            .sortedByDescending { it.roots + it.replies }
+        return stories to totals
     }
 
     // MESSENGERS: 공유 유입으로 볼 사이트. TOOLS: 공고가 아닌 공유 대상(도구 화면)의 표시 이름.

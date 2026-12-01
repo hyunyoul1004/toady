@@ -25,7 +25,8 @@ class ApplyhomeSyncSchedulerTest {
         scheduler.synchronizeDaily();
         scheduler.synchronizeCompetition();
         LocalDate end = LocalDate.of(2026, 11, 12);
-        verify(sync).synchronize(end.minusDays(90), end);
+        // 공고 수집은 미리 올라온 공고도 받도록 오늘 이후 7일까지, 경쟁률·가점은 오늘까지.
+        verify(sync).synchronize(end.minusDays(90), end.plusDays(7));
         verify(competition).synchronize(end.minusDays(90), end);
         assertThrows(IllegalArgumentException.class, () -> new ApplyhomeSyncScheduler(sync, competition, 0, clock));
     }

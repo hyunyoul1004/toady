@@ -86,11 +86,12 @@ export default function EligibilityCard({ detail }) {
             <TrackList tracks={tracks.filter(t => t.status === 'no')} />
           </details>
         ))}
-      {/* '조건 수정' 링크는 state.overlayLayers에 수정 팝업을 미리 넣어, 맞춤 청약 화면에 가자마자 수정 양식이 열리게 한다. */}
+      {/* '조건 수정' 링크는 state.overlayLayers에 수정 팝업을 미리 넣어, 맞춤 청약 화면에 가자마자 수정 양식이 열리게 한다.
+          editFromLink: 저장하면 뒤로가기로 이 상세에 돌아오므로, 맞춤 청약 화면이 저장 뒤 맨 위로 올리지 않게 알린다. */}
       <p className="match-detail-foot">
         공통 요건을 단순화한 결과예요. 세부 자격은 모집공고 원문에서 확인하세요.{' '}
         <Link to="/faq#basics">자격 기준 자주 묻는 질문</Link> ·{' '}
-        <Link to="/match" state={{ overlayLayers: [{ id: 'match-edit', value: true }] }}>
+        <Link to="/match" state={{ overlayLayers: [{ id: 'match-edit', value: true }], editFromLink: true }}>
           조건 수정
         </Link>
       </p>

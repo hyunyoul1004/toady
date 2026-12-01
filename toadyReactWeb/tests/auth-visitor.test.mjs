@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { passwordProblem } from '../src/features/auth/passwordRule.js';
 import { ensureVisitorId, createPageViewTracker } from '../src/features/analytics/pageViews.js';
 
-test('password rule matches the server pattern (letters plus a digit or symbol, 6 or more)', () => {
+test('password rule matches the server pattern (letters plus a digit or symbol, 6 to 20)', () => {
   assert.equal(passwordProblem('abc123'), '');
   assert.equal(passwordProblem('abcde!'), '');
   assert.equal(passwordProblem('비밀번호abc'), '', '서버 \\W처럼 한글도 특수문자로 본다');
@@ -11,6 +11,8 @@ test('password rule matches the server pattern (letters plus a digit or symbol, 
   assert.notEqual(passwordProblem('abcde_'), '', '밑줄은 특수문자가 아니다');
   assert.notEqual(passwordProblem('123456'), '', '숫자만');
   assert.notEqual(passwordProblem('ab1'), '', '6자 미만');
+  assert.equal(passwordProblem('abcdefghij123456789!'), '', '20자는 된다');
+  assert.notEqual(passwordProblem('abcdefghij1234567890!'), '', '21자는 서버가 거절한다');
   assert.notEqual(passwordProblem(''), '');
 });
 

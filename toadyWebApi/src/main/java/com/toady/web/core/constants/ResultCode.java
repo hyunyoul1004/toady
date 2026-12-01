@@ -27,7 +27,7 @@ public enum ResultCode {
     CERTIFY_SUCCESS("SUCCESS", "성공적으로 인증되었습니다."),
 
     VALID_ERROR("ERR-401", "파라미터로 넘어온 값이 유효하지 않습니다."),
-    SYSTEM_ERROR("ERR-999", "시스템오류 -> 관리자문의처리"),
+    SYSTEM_ERROR("ERR-999", "일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요."),
 
     ACCOUNT_EXPIRED_ERROR("ERR-101", "탈퇴한 회원입니다."),
     LOCKED_ERROR("ERR-102", "계정이 잠겨 있습니다."),

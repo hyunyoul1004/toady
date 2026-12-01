@@ -171,6 +171,13 @@ test('자금 계획: 10/60/30, 중도금 대출, 잔금 대출, 취득세', () =
   assert.equal(noLoan.middleCash, 30000);
   assert.equal(noLoan.ownTotal, 50000 + 550);
   assert.equal(fundPlan({ price: 0 }), null);
+  // 중도금 현금 + LTV 70%: 주담대(3.5억)가 잔금(1.5억)보다 크면 잔금까지만 쓰고 한도를 줄였다고 알린다.
+  const capped = fundPlan({ price: 50000, midLoan: false, ltv: 70, cash: 0 });
+  assert.equal(capped.requestedMortgage, 35000);
+  assert.equal(capped.mortgage, 15000);
+  assert.equal(capped.mortgageCapped, true);
+  assert.equal(capped.moveInCash, 550);
+  assert.equal(plan.mortgageCapped, false);
 });
 
 test('분양가 vs 주변 시세: 신축 우선 기준, 범위, 신뢰도, 대표 면적', async () => {
@@ -497,7 +504,18 @@ test('지역별 청약: 캘린더에서 열 달과 시·도가 아닌 첫 낱말
       '2026-11-13'
     ).cities[0].month,
     '2026-10',
-    '지난달에 시작한 접수 중 공고는 시작 달로 연다(캘린더는 접수 시작일로 조회하므로 이번 달로 열면 보이지 않는다)'
+    '지난달에 시작한 접수 중 공고는 시작일 줄이 보이게 그 달로 연다(서버 PublicAreaPage.Groups.month와 같은 규칙)'
+  );
+  assert.equal(
+    groupByRegion(
+      [
+        { address: '경기도 파주시 1', status: 'OPEN', start: '2024-03-01', end: '2027-12-31' },
+        { address: '경기도 파주시 2', status: 'UPCOMING', start: '2027-01-05' },
+      ],
+      '2026-11-13'
+    ).cities[0].month,
+    '2026-11',
+    '오래전에 시작한 상시 접수 공고 때문에 먼 과거 달이 열리지 않는다'
   );
 });
 

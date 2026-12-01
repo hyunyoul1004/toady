@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Skeleton } from '@mui/material';
 import apiClient from '@/api/client';
 import { updatePageSeo, resetDefaultSeo } from '@/utils/seo.util';
+import { CONTACT_EMAIL } from '@/features/legal/legalContent';
 import { answerParts } from './faqText';
 import './faq.css';
 
@@ -191,7 +192,7 @@ export default function FaqPage() {
             </section>
           ))}
           <p className="faq-note">
-            이 페이지는 이해를 돕기 위한 안내이며 법령·공고 해석의 기준이 아니에요. 문의: dukkeoba@gmail.com
+            이 페이지는 이해를 돕기 위한 안내이며 법령·공고 해석의 기준이 아니에요. 문의: {CONTACT_EMAIL}
           </p>
         </>
       )}

@@ -36,7 +36,7 @@ public record PushMessage(String title, String body, String url, String tag, Lis
         if (announcementId == null)
             return new PushMessage(
                     "TOADY 알림이 켜졌어요",
-                    "관심 공고의 전날 일정과 구독한 생활권의 새 공고를 하루 한 번 모아서 알려 드릴게요.",
+                    "관심 공고의 전날 일정과 구독한 생활권의 새 공고는 하루 한 번 모아서, 관심 공고의 경쟁률·당첨가점은 공개되면 바로(밤에는 아침 8시 이후) 알려 드릴게요.",
                     "/my",
                     "toady-test",
                     List.of());

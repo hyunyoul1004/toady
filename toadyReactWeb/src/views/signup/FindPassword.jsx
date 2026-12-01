@@ -102,17 +102,17 @@ export const FindPassword = props => {
           severity: 'success',
           text:
             res?.resultMessage ||
-            '가입된 이메일이면 인증코드를 보냈습니다. 메일이 오지 않으면 스팸함을 확인하고 4분 뒤 다시 요청해 주세요.',
+            '가입된 이메일이면 인증코드를 보냈어요. 메일이 오지 않으면 스팸함을 확인하고 4분 뒤 다시 요청해 주세요.',
         });
         const at = Date.now();
         setSent({ email: normalizeEmail(userEmail), at });
         setNow(at);
         setStep('02');
       } else {
-        setStatusMessage({ severity: 'error', text: res?.resultMessage || '인증코드 발송에 실패했습니다.' });
+        setStatusMessage({ severity: 'error', text: res?.resultMessage || '인증코드 발송에 실패했어요.' });
       }
     } catch (err) {
-      setStatusMessage({ severity: 'error', text: err.message || '요청 중 오류가 발생했습니다.' });
+      setStatusMessage({ severity: 'error', text: err.message || '요청 중 오류가 발생했어요.' });
     } finally {
       setIsLoading(false);
     }
@@ -129,7 +129,7 @@ export const FindPassword = props => {
       codeRef.current?.focus();
       return;
     }
-    // 서버와 같은 규칙(영문 + 숫자 또는 특수문자, 6자 이상)으로 미리 확인한다.
+    // 서버와 같은 규칙(영문 + 숫자 또는 특수문자, 6~20자)으로 미리 확인한다.
     const passwordMsg = userPassword ? passwordProblem(userPassword) : '변경할 비밀번호를 입력해 주세요.';
     if (passwordMsg) {
       setValidationInfo({ userPasswordMsg: passwordMsg });
@@ -142,7 +142,7 @@ export const FindPassword = props => {
       return;
     }
     if (userPassword !== userPasswordConfirm) {
-      setValidationInfo({ userPasswordConfirmMsg: '비밀번호가 일치하지 않습니다.' });
+      setValidationInfo({ userPasswordConfirmMsg: '비밀번호가 일치하지 않아요.' });
       pwConfirmRef.current?.focus();
       return;
     }
@@ -163,7 +163,7 @@ export const FindPassword = props => {
       if (res?.resultCode === 'SUCCESS') {
         setStatusMessage({
           severity: 'success',
-          text: '비밀번호가 성공적으로 변경되었습니다. 변경된 비밀번호로 로그인해 주세요.',
+          text: '비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.',
         });
         setChanged(true);
         // 안내를 잠시 보여준 뒤 같은 'layout' 레이어를 로그인으로 교체한다(닫기 후 열기는 비동기 이동이 겹쳐 로그인 창이 사라짐).
@@ -173,10 +173,10 @@ export const FindPassword = props => {
           props.handleOpenLogin?.();
         }, 1500);
       } else {
-        setStatusMessage({ severity: 'error', text: res?.resultMessage || '비밀번호 변경에 실패했습니다.' });
+        setStatusMessage({ severity: 'error', text: res?.resultMessage || '비밀번호 변경에 실패했어요.' });
       }
     } catch (err) {
-      setStatusMessage({ severity: 'error', text: err.message || '요청 중 오류가 발생했습니다.' });
+      setStatusMessage({ severity: 'error', text: err.message || '요청 중 오류가 발생했어요.' });
     } finally {
       setIsLoading(false);
     }

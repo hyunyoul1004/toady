@@ -17,7 +17,7 @@ const headOf = text =>
     .trim()
     .split(/\s+/)[0] || '';
 /** 정확한 시·도 이름·줄임말·예전 이름일 때만 그 시·도(서버 Regions.strict). */
-function strictSido(token) {
+export function strictSido(token) {
   const text = String(token || '').trim();
   if (!text) return null;
   return SIDOS.find(sido => sido.name === text) || SIDO_BY_SHORT.get(SIDO_ALIASES[text] || text) || null;
@@ -106,12 +106,19 @@ export function regionOf(address, region) {
 }
 
 /**
- * 캘린더에서 열 달: 가장 이른 접수 시작 달(서버 생활권 링크 PublicAreaPage.Groups.month와 같은 규칙).
- * 접수 중 공고가 시작일 줄(진한 줄)로 보이는 달을 연다. 이번 달에는 연한 '접수 중' 줄로 이어서 보인다.
+ * 캘린더에서 열 달: 가장 이른 접수 시작 달. 지난달에 시작한 접수 중 공고는 시작일 줄(진한 줄)이 보이게 그 달로 열고,
+ * 그보다 오래전에 시작한 공고(상시 접수 등)는 이번 달로 연다(몇 달·몇 년 전 달이 열리지 않게).
+ * 서버 생활권 링크(PublicAreaPage.Groups.month)와 같은 규칙이다.
  */
-function firstMonth(entry, item) {
-  const month = String(item.start || '').slice(0, 7);
+function firstMonth(entry, item, today) {
+  let month = String(item.start || '').slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month)) return;
+  const current = String(today || '').slice(0, 7);
+  if (/^\d{4}-\d{2}$/.test(current)) {
+    const [year, mon] = current.split('-').map(Number);
+    const previous = mon === 1 ? `${year - 1}-12` : `${year}-${String(mon - 1).padStart(2, '0')}`;
+    if (month < previous) month = current;
+  }
   if (!entry.month || month < entry.month) entry.month = month;
 }
 /**
@@ -130,7 +137,7 @@ export function groupByRegion(items = [], today = '') {
     const city = cities.get(found.cityName) || { cityName: found.cityName, total: 0, open: 0, districts: new Map() };
     city.total += 1;
     if (item.status === 'OPEN') city.open += 1;
-    firstMonth(city, item);
+    firstMonth(city, item, today);
     if (found.districtName) {
       const district = city.districts.get(found.districtName) || {
         districtName: found.districtName,
@@ -139,7 +146,7 @@ export function groupByRegion(items = [], today = '') {
       };
       district.total += 1;
       if (item.status === 'OPEN') district.open += 1;
-      firstMonth(district, item);
+      firstMonth(district, item, today);
       city.districts.set(found.districtName, district);
     }
     cities.set(found.cityName, city);

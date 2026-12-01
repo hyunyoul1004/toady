@@ -898,6 +898,7 @@ class MetricsService(
                 "/my" to "나의 청약",
                 "/faq" to "자주 묻는 질문",
                 "/this-week" to "이번 주 청약",
+                "/messages" to "쪽지함",
                 "/regions" to "지역별 청약",
                 "/login" to "로그인",
                 "/certify" to "이메일 인증",

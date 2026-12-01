@@ -61,6 +61,9 @@ import { PromptViewMark } from '@/features/account/SignupPrompts';
 import { trackPromptClick } from '@/features/account/signupPrompt';
 import { trackAction } from '@/features/analytics/trackAction';
 
+/** 이야기·답글·수정 입력의 최대 글자 수(서버 AnnouncementComment(Update)Request의 @Size(max = 4000)과 같다). */
+const STORY_MAX_LENGTH = 4000;
+
 /**
  * 닉네임 문자열에 따라 일관된 파스텔톤 배경색과 텍스트색을 반환
  * 프로필 캐릭터가 없는 회원의 글자 아바타에 쓴다. 같은 닉네임은 항상 같은 색이 나오도록 간단한 문자열 해시를 쓴다.
@@ -269,9 +272,9 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         content: rootContent.trim(),
       });
       setRootContent('');
-      showNotice('success', '댓글이 성공적으로 등록되었습니다.');
+      showNotice('success', '이야기를 남겼어요.');
     } catch (err) {
-      showError(err.message || '댓글 등록에 실패했습니다.');
+      showError(err.message || '이야기를 남기지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -297,9 +300,9 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         content: replyState.content.trim(),
       });
       setReplyState({ parentCommentSeq: null, content: '', show: false });
-      showNotice('success', '답글이 성공적으로 등록되었습니다.');
+      showNotice('success', '답글을 남겼어요.');
     } catch (err) {
-      showError(err.message || '답글 등록에 실패했습니다.');
+      showError(err.message || '답글을 남기지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -321,9 +324,9 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         content: modifyState.content.trim(),
       });
       setModifyState({ commentSeq: null, content: '', show: false });
-      showNotice('success', '댓글이 수정되었습니다.');
+      showNotice('success', '이야기를 고쳤어요.');
     } catch (err) {
-      showError(err.message || '댓글 수정에 실패했습니다.');
+      showError(err.message || '이야기를 고치지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -340,9 +343,9 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         pblancNo: subscriptDetail?.pblancNo,
         commentSeq,
       });
-      showNotice('info', '댓글이 삭제되었습니다.');
+      showNotice('info', '이야기를 삭제했어요.');
     } catch (err) {
-      showError(err.message || '댓글 삭제에 실패했습니다.');
+      showError(err.message || '이야기를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -373,7 +376,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           gap: 0.5,
         }}
       >
-        <EditRoundedIcon sx={{ fontSize: '0.95rem', color: '#2563eb' }} /> 댓글 수정하기
+        <EditRoundedIcon sx={{ fontSize: '0.95rem', color: '#2563eb' }} /> 이야기 수정하기
       </Typography>
       <InputBase
         multiline
@@ -381,6 +384,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         maxRows={6}
         fullWidth
         value={modifyState.content}
+        inputProps={{ maxLength: STORY_MAX_LENGTH }}
         onChange={e => setModifyState(prev => ({ ...prev, content: e.target.value }))}
         sx={{
           p: 1.5,
@@ -534,7 +538,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                 {isAuthor && (
                   <Chip
                     component="span"
-                    label="내 댓글"
+                    label="내 글"
                     size="small"
                     sx={{
                       height: 18,
@@ -586,7 +590,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   '&:hover': { color: '#2563eb', bgcolor: '#eff6ff' },
                 }}
                 title="수정"
-                aria-label="댓글 수정"
+                aria-label="이야기 수정"
               >
                 <EditRoundedIcon sx={{ fontSize: '1rem' }} />
               </IconButton>
@@ -601,7 +605,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' },
                 }}
                 title="삭제"
-                aria-label="댓글 삭제"
+                aria-label="이야기 삭제"
               >
                 <DeleteOutlineRoundedIcon sx={{ fontSize: '1.05rem' }} />
               </IconButton>
@@ -714,9 +718,10 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               minRows={2}
               maxRows={5}
               fullWidth
-              placeholder={isAuthenticated ? '따뜻한 답글을 남겨주세요.' : '답글은 로그인 후 작성 가능합니다.'}
+              placeholder={isAuthenticated ? '따뜻한 답글을 남겨 주세요.' : '로그인하면 답글을 남길 수 있어요.'}
               disabled={!isAuthenticated}
               value={replyState.content}
+              inputProps={{ maxLength: STORY_MAX_LENGTH }}
               onChange={e => setReplyState(prev => ({ ...prev, content: e.target.value }))}
               sx={{
                 p: 1.5,
@@ -887,9 +892,8 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             inputRef={inputRef}
             placeholder="위에서 주제를 고르거나, 이 단지에 대한 경험·질문을 자유롭게 남겨 주세요."
             value={rootContent}
-            onChange={e => {
-              if (e.target.value.length <= 3000) setRootContent(e.target.value);
-            }}
+            inputProps={{ maxLength: STORY_MAX_LENGTH }}
+            onChange={e => setRootContent(e.target.value)}
             sx={{
               fontSize: '0.9rem',
               color: '#0f172a',
@@ -911,9 +915,13 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           >
             <Typography
               variant="caption"
-              sx={{ color: rootContent.length > 2500 ? '#ef4444' : '#94a3b8', fontSize: '0.75rem', fontWeight: 600 }}
+              sx={{
+                color: rootContent.length > STORY_MAX_LENGTH - 500 ? '#ef4444' : '#94a3b8',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
             >
-              {rootContent.length.toLocaleString()} / 3,000자
+              {rootContent.length.toLocaleString()} / {STORY_MAX_LENGTH.toLocaleString()}자
             </Typography>
 
             <Button
@@ -1007,7 +1015,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         >
           <CircularProgress size={32} />
           <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
-            이야기를 불러오는 중입니다...
+            이야기를 불러오는 중이에요…
           </Typography>
         </Box>
       ) : isError ? (
@@ -1019,7 +1027,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             </Button>
           }
         >
-          이야기를 불러오지 못했습니다. {error?.message}
+          이야기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
         </Alert>
       ) : treeCommentList.length > 0 ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

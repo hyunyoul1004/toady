@@ -66,6 +66,7 @@ export const SignUp = props => {
   const [errorMessage, setErrorMessage] = useState(null);
   // true가 되면 아래에서 입력 폼 대신 가입 완료(메일 확인) 화면을 돌려준다.
   const [isSuccess, setIsSuccess] = useState(false);
+  const [mailResent, setMailResent] = useState(true);
 
   const handleChange = e => {
     const { name, value } = e.target;
@@ -109,7 +110,7 @@ export const SignUp = props => {
       userEmailFocus.current?.focus();
       return;
     }
-    // 서버와 같은 규칙(영문 + 숫자 또는 특수문자, 6자 이상)으로 미리 확인해, 보내 본 뒤에야 거절되지 않게 한다.
+    // 서버와 같은 규칙(영문 + 숫자 또는 특수문자, 6~20자)으로 미리 확인해, 보내 본 뒤에야 거절되지 않게 한다.
     const passwordMsg = passwordProblem(userPassword);
     if (passwordMsg) {
       setValidationInfo(prev => ({ ...prev, userPasswordCheck: false, userPasswordMsg: passwordMsg }));
@@ -129,7 +130,7 @@ export const SignUp = props => {
       setValidationInfo(prev => ({
         ...prev,
         userPasswordConfirmCheck: false,
-        userPasswordConfirmMsg: '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
+        userPasswordConfirmMsg: '비밀번호와 비밀번호 확인이 일치하지 않아요.',
       }));
       userPasswordConfirmFocus.current?.focus();
       return;
@@ -149,12 +150,14 @@ export const SignUp = props => {
       if (res?.resultCode === 'SUCCESS') {
         // 인증을 마치면 가입하던 화면(예: 이야기를 쓰려던 공고)으로 돌아가게 지금 주소를 적어 둔다.
         rememberSignupReturn(location.pathname + location.search);
+        // 미인증 계정으로 4분 안에 다시 가입하면 서버가 새 메일을 보내지 않는다(data.mailSent === false).
+        setMailResent(res?.data?.mailSent !== false);
         setIsSuccess(true);
       } else {
-        setErrorMessage(res?.resultMessage || '회원가입에 실패했습니다.');
+        setErrorMessage(res?.resultMessage || '회원가입에 실패했어요.');
       }
     } catch (err) {
-      setErrorMessage(err.message || '회원가입 요청 중 오류가 발생했습니다.');
+      setErrorMessage(err.message || '회원가입 요청 중 오류가 발생했어요.');
     } finally {
       setIsLoading(false);
     }
@@ -182,14 +185,21 @@ export const SignUp = props => {
           <CheckCircleOutlineIcon sx={{ fontSize: 44 }} />
         </Box>
         <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
-          인증 메일을 보냈어요
+          {mailResent ? '인증 메일을 보냈어요' : '조금 전에 보낸 인증 메일을 확인해 주세요'}
         </Typography>
         {/* 인증 전에는 로그인이 거절되므로, 바로 로그인하라고 안내하지 않고 다음에 할 일(메일 인증)을 먼저 알린다. */}
         <Typography
           variant="body2"
           sx={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, mb: 3, wordBreak: 'keep-all' }}
         >
-          <b>{formData.userEmail}</b>으로 보낸 메일의 인증 버튼을 누르면 가입이 끝나요.
+          <b>{formData.userEmail}</b>으로 {mailResent ? '보낸' : '조금 전에 보낸'} 메일의 인증 버튼을 누르면 가입이
+          끝나요.
+          {!mailResent && (
+            <>
+              <br />
+              방금 정한 비밀번호로 로그인하면 돼요. 새 메일은 4분 뒤에 다시 받을 수 있어요.
+            </>
+          )}
           <br />
           인증을 마친 뒤 로그인할 수 있어요. 메일이 안 보이면 스팸함도 확인해 주세요.
         </Typography>
@@ -545,7 +555,7 @@ export const SignUp = props => {
           <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 700 }}>
             개인정보처리방침
           </a>
-          에 동의하게 됩니다.
+          에 동의하게 돼요.
         </Typography>
 
         {/* 4. 하단 로그인 전환 안내 */}

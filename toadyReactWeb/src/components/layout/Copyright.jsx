@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import './footer.css';
+import { CONTACT_EMAIL } from '@/features/legal/legalContent';
 
 /**
  * 사이트 푸터: 서비스 소개, 데이터 출처, 정책 문서, 문의. 처음 온 사용자가 운영 주체와 정보 출처를 확인할 수 있게 한다.
@@ -33,12 +34,12 @@ function Copyright() {
           <b>개인정보처리방침</b>
         </RouterLink>
         <RouterLink to="/terms">이용약관</RouterLink>
-        <a href="mailto:dukkeoba@gmail.com">문의 dukkeoba@gmail.com</a>
+        <a href={`mailto:${CONTACT_EMAIL}`}>문의 {CONTACT_EMAIL}</a>
       </nav>
       <div className="site-footer-bottom">
         <p className="site-footer-note">
-          청약홈·국토교통부 공개 데이터를 바탕으로 한 참고 정보입니다. 청약 신청과 자격 확인은 청약홈과 공식
-          모집공고에서 해 주세요.
+          청약홈·국토교통부 공개 데이터를 바탕으로 한 참고 정보예요. 청약 신청과 자격 확인은 청약홈과 공식 모집공고에서
+          해 주세요.
         </p>
         <p className="site-footer-copy">© {new Date().getFullYear()} TOADY</p>
       </div>

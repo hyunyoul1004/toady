@@ -23,6 +23,7 @@ public interface AnnouncementCommentRepository extends JpaRepository<Announcemen
      * 삭제되지 않은 공고 댓글을 등록 번호 내림차순으로 조회하며 작성자 닉네임을 함께 반환합니다.
      * - select new …(…): 엔티티 대신 DTO 생성자로 바로 담는 DTO 프로젝션. 필요한 값만 읽는다.
      * - left join UserEntity: 연관관계 없이 번호로 조인한다. 회원 행이 없어도 댓글은 나오고 닉네임만 null이 된다.
+     * - 탈퇴한 회원은 저장된 닉네임(탈퇴회원_번호) 대신 '탈퇴한 회원'으로 보여 준다(회원 번호가 드러나지 않게).
      * - beforeCommentSeq: 커서 방식 더보기. null이면 조건이 빠지고, 값이 있으면 그 번호보다 오래된 댓글만 본다.
      * - Page 반환: Spring Data가 같은 조건의 count 쿼리를 따로 만들어 전체 개수도 채운다.
      */
@@ -31,7 +32,9 @@ public interface AnnouncementCommentRepository extends JpaRepository<Announcemen
             select new com.toady.web.app.announcement.dto.AnnouncementCommentResponse(
                 c.commentSeq, c.announcementType, c.houseManageNo, c.pblancNo,
                 c.parentCommentSeq, c.content, c.recommend, c.oppose, c.deleteYn,
-                c.createUserSeq, u.userNicName, c.regDt, c.updateUserSeq, c.updateDt
+                c.createUserSeq,
+                case when u.withdrawalYn = 'Y' then '탈퇴한 회원' else u.userNicName end,
+                c.regDt, c.updateUserSeq, c.updateDt
             )
             from AnnouncementCommentEntity c
             left join UserEntity u on u.userSeq = c.createUserSeq

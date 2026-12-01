@@ -129,7 +129,7 @@ export const useAuthStore = create((set, get) => ({
     }
 
     if (!userProfile?.sub || userProfile.userSeq == null)
-      throw new Error('유효하지 않은 로그인 응답입니다. 다시 로그인해 주세요.');
+      throw new Error('유효하지 않은 로그인 응답이에요. 다시 로그인해 주세요.');
     writeStoredToken(accessToken);
     set({
       accessToken,

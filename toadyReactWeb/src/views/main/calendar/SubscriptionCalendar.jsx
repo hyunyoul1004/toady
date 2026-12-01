@@ -170,7 +170,7 @@ export function SubscriptionCalendar(props) {
   };
 
   const handleToday = () => {
-    // '이번달'은 기기 시간대가 아니라 한국 날짜 기준이다(해외 기기에서 지난달로 가지 않게).
+    // '이번 달'은 기기 시간대가 아니라 한국 날짜 기준이다(해외 기기에서 지난달로 가지 않게).
     changeMonth(new Date(`${koreaToday()}T12:00:00`));
   };
 
@@ -260,14 +260,14 @@ export function SubscriptionCalendar(props) {
                 },
               }}
             >
-              이번달
+              이번 달
             </Button>
           </Box>
         </Box>
 
         {/* 중앙: 이전/다음 직관적 원형 화살표 버튼 + 달력 날짜 선택기 */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-          <Tooltip title="이전달">
+          <Tooltip title="이전 달">
             <IconButton
               onClick={handlePrev}
               size="medium"
@@ -292,7 +292,7 @@ export function SubscriptionCalendar(props) {
 
           <MonthDatePicker selected={currentTitle || currentDate} moveDate={moveDate} />
 
-          <Tooltip title="다음달">
+          <Tooltip title="다음 달">
             <IconButton
               onClick={handleNext}
               size="medium"
@@ -338,7 +338,7 @@ export function SubscriptionCalendar(props) {
               },
             }}
           >
-            이번달
+            이번 달
           </Button>
         </Box>
       </Box>

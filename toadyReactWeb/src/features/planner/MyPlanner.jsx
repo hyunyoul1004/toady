@@ -31,7 +31,7 @@ import apiClient from '@/api/client';
 import { useMyScore } from '@/features/score/myScore';
 import { gapBadge } from '@/features/match/priceGapRules';
 import { usePlanner } from './usePlanner';
-import { CHECKS, koreaToday, upcomingGroups } from './plannerUtils';
+import { CHECKS, koreaToday, plannerSupplyText, upcomingGroups } from './plannerUtils';
 import CalendarConnect from './CalendarConnect';
 import PushPrompt from '@/features/push/PushPrompt';
 import PushSettingsDialog from '@/features/push/PushSettingsDialog';
@@ -199,7 +199,7 @@ export default function MyPlanner() {
       const result = await planner.importGuest();
       const missed = result.failed + result.skipped;
       if (!missed && !result.imported) report('가져올 새 공고가 없어요. 기기의 관심 공고가 이미 계정에 있어요.', false);
-      else if (!missed) report(`기기 공고 ${result.imported}개를 가져왔습니다. 계정의 기존 메모는 유지합니다.`, false);
+      else if (!missed) report(`기기 공고 ${result.imported}개를 가져왔어요. 계정의 기존 메모는 그대로 둬요.`, false);
       else
         report(
           `${result.imported}개를 가져왔고 ${missed}개는 가져오지 못했어요.${result.skipped ? ' 원본이 사라진 공고는 제외했어요.' : ''}${result.lastError ? ` (${result.lastError})` : ''}`,
@@ -253,7 +253,7 @@ export default function MyPlanner() {
       {!planner.loggedIn && <ResultSoonNotice items={planner.items} />}
       {planner.guestRefreshError && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          최신 일정을 확인하지 못해 저장 당시 정보를 표시합니다. 원문에서 일정을 확인해 주세요.
+          최신 일정을 확인하지 못해 저장 당시 정보를 보여 드려요. 원문에서 일정을 확인해 주세요.
         </Alert>
       )}
       {planner.error && (
@@ -292,7 +292,7 @@ export default function MyPlanner() {
                     <CompareArrowsRounded />
                     공고 비교
                   </h2>
-                  <p>공개된 공고 정보 기준입니다. 상세 조건은 원문을 확인하세요.</p>
+                  <p>공개된 공고 정보 기준이에요. 상세 조건은 원문을 확인하세요.</p>
                 </div>
                 <Button size="small" onClick={() => setSelected([])} endIcon={<CloseRounded />}>
                   비교 닫기
@@ -327,7 +327,7 @@ export default function MyPlanner() {
                               ? formatSupplySummary(x.summary[key])
                               : key === 'endDate' && isAlwaysOpenEnd(x.summary.endDate)
                                 ? '상시 접수'
-                                : x.summary[key] || '미제공'}
+                                : (key === 'supply' ? plannerSupplyText(x.summary.supply) : x.summary[key]) || '미제공'}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -424,7 +424,7 @@ export default function MyPlanner() {
           </MenuItem>
         )}
         {planner.loggedIn && (
-          <MenuItem disabled={busy} onClick={() => action(planner.disableEmails, '모든 이메일 알림을 해제했습니다.')}>
+          <MenuItem disabled={busy} onClick={() => action(planner.disableEmails, '모든 이메일 알림을 해제했어요.')}>
             이메일 알림 전체 해제
           </MenuItem>
         )}

@@ -62,11 +62,14 @@ public class PublicAreaPage {
         /**
          * 앱에서 처음 보여줄 달: 접수 중·예정 공고 중 가장 이른 접수 시작월, 없으면 이번 달.
          * 접수 중 공고가 시작일 줄(진한 줄)로 보이는 달을 열려고 지난달에 시작한 공고도 시작월로 연다(이번 달에는 연한 '접수 중' 줄로 보인다).
+         * 그보다 오래전에 시작한 공고(상시 접수 등)는 이번 달로 연다. 몇 달·몇 년 전 달이 열리지 않게(웹 regionRules.firstMonth와 같은 규칙).
          */
         String month(LocalDate today) {
+            LocalDate earliest = today.withDayOfMonth(1).minusMonths(1);
             return Stream.concat(open.stream(), upcoming.stream())
                     .map(Item::start)
                     .filter(Objects::nonNull)
+                    .map(start -> start.isBefore(earliest) ? today : start)
                     .min(Comparator.naturalOrder())
                     .orElse(today)
                     .toString()

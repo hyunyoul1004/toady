@@ -4,7 +4,7 @@
 <body><div class="layout">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content" id="main" th:with="base=${'/admin/announcements?q=' + #uris.escapeQueryParam(q) + '&type=' + type + '&status=' + status}">
-    <section class="page-heading"><div><p class="eyebrow">ANNOUNCEMENTS</p><h1>공고</h1><p class="muted">수집한 5개 유형의 공고를 한 목록에서 찾습니다. 공고를 누르면 조회수·관심·댓글·시세 비교를 함께 봅니다.</p></div><span class="timezone" th:text="${#numbers.formatInteger(result.total,1,'COMMA') + '건'}"></span></section>
+    <section class="page-heading"><div><p class="eyebrow">ANNOUNCEMENTS</p><h1>공고</h1><p class="muted">수집한 5개 유형의 공고를 한 목록에서 찾습니다. 공고를 누르면 조회수·관심·이야기·시세 비교를 함께 봅니다.</p></div><span class="timezone" th:text="${#numbers.formatInteger(result.total,1,'COMMA') + '건'}"></span></section>
     <form class="filters three" th:action="@{/admin/announcements}" method="get">
         <label>검색<input name="q" th:value="${q}" maxlength="100" placeholder="단지명 또는 주소"></label>
         <label>유형<select name="type"><option value="all" th:selected="${type == 'all'}">전체</option><option th:each="t : ${types}" th:value="${t.key}" th:text="${t.label}" th:selected="${type == t.key}"></option></select></label>

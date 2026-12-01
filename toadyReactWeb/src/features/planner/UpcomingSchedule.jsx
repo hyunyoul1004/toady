@@ -102,7 +102,7 @@ export default function UpcomingSchedule({ groups, today }) {
           <EventAvailableOutlined />
           <div>
             <strong>다가오는 일정이 없어요</strong>
-            <p>관심 공고를 저장하면 다음 일정을 모아 보여드려요.</p>
+            <p>저장한 공고에 남은 일정이 없어요. 새 공고를 저장하면 일정을 모아 드려요.</p>
           </div>
         </div>
       )}

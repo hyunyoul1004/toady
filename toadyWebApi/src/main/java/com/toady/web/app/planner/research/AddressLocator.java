@@ -128,6 +128,7 @@ public class AddressLocator {
      * 주소 첫 단어의 시·도 후보(짧은 이름). 보통은 하나이고, 모르면 빈 집합.
      * '전남광주통합특별시'처럼 통합특별시 표기는 Regions(지역 판정 기준)와 같게 다음 낱말로 옛 시·도를 정하고('… 북구' → 광주, '… 목포시' → 전남),
      * 정하지 못하면 통합 대상 시·도 모두(전남, 광주)를 후보로 둔다. 다른 시·도로 확정하지 않는다.
+     * 정확한 시·도 이름·줄임말·예전 이름은 Regions.strict로 정하고, 화면 researchUtils.addressProvinces와 같은 규칙이다.
      */
     public static Set<String> provinces(String address) {
         String text = normalize(address), first = text.split(" ")[0];
@@ -139,9 +140,15 @@ public class AddressLocator {
             merged.forEach(sido -> group.add(sido.shortName()));
             return Collections.unmodifiableSet(group);
         }
+        Optional<Regions.Sido> exact = Regions.strict(first);
+        if (exact.isPresent()) return Set.of(exact.get().shortName());
+        // '광주시 오포읍'(경기 광주시)처럼 짧은 시·군·구 낱말로 시작하면 앞부분이 시·도 줄임말과 같아도 시·도로 보지 않는다(광주광역시로 판정하지 않음).
+        if (DISTRICT_WORD.matcher(first).matches()) return Set.of();
         for (String[] pair : PROVINCES) if (first.startsWith(pair[0])) return Set.of(pair[1]);
         return Set.of();
     }
+
+    private static final Pattern DISTRICT_WORD = Pattern.compile("^[가-힣]{2,3}[시군구]$");
     /** 두 주소의 시·도 후보가 겹치는지(통합특별시를 옛 시·도로 풀어 비교한다). 어느 한쪽이라도 모르면 false. */
     public static boolean sameProvince(String address, String other) {
         Set<String> left = provinces(address), right = provinces(other);

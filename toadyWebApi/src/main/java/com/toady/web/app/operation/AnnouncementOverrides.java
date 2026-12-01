@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
 public class AnnouncementOverrides {
     private static final Logger log = LoggerFactory.getLogger(AnnouncementOverrides.class);
     private static final long REFRESH_MS = 60_000;
+    /** 읽기에 실패하면 1분을 기다리지 않고 이만큼 뒤에 다시 읽는다. 시작 직후 실패로 숨긴 공고가 1분 동안 보이지 않게 한다. */
+    private static final long RETRY_MS = 5_000;
     /** locationAddress: 운영자가 확인한 지번·도로명 주소(27번). 앱이 지도 검색으로 다시 검증한 뒤에만 쓴다. */
     public record Override(boolean hidden, String notice, String locationAddress) {
         public Override(boolean hidden, String notice) {
@@ -93,13 +95,15 @@ public class AnnouncementOverrides {
                                     address == null || address.isBlank() ? null : address.strip()));
                 });
                 overrides = Map.copyOf(next);
+                loadedAt = now;
             } catch (DataAccessException missing) {
                 if (!overrides.isEmpty())
                     log.warn(
                             "공고 숨김·안내를 다시 읽지 못해 이전 값을 씁니다: {}",
                             missing.getMostSpecificCause().getMessage());
+                // 성공한 것처럼 1분을 미루지 않는다. 짧게 쉬었다가(RETRY_MS) 다음 호출에서 다시 읽는다.
+                loadedAt = now - REFRESH_MS + RETRY_MS;
             }
-            loadedAt = now;
             return overrides;
         }
     }

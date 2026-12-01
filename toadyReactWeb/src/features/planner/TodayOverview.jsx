@@ -180,7 +180,7 @@ export default function TodayOverview({
         {/* 목록 보기일 때만 달 이동과 공고 목록을 보여 준다. */}
         {viewMode === 'list' && (
           <Stack direction="row" alignItems="center" justifyContent="center" gap={1} sx={{ mt: 2, mb: 2 }}>
-            <IconButton aria-label="목록 이전달" onClick={() => onMonthChange(shiftMonth(month, -1))}>
+            <IconButton aria-label="목록 이전 달" onClick={() => onMonthChange(shiftMonth(month, -1))}>
               <ChevronLeftRounded />
             </IconButton>
             <TextField
@@ -192,7 +192,7 @@ export default function TodayOverview({
                 if (/^\d{4}-\d{2}$/.test(e.target.value)) onMonthChange(e.target.value);
               }}
             />
-            <IconButton aria-label="목록 다음달" onClick={() => onMonthChange(shiftMonth(month, 1))}>
+            <IconButton aria-label="목록 다음 달" onClick={() => onMonthChange(shiftMonth(month, 1))}>
               <ChevronRightRounded />
             </IconButton>
           </Stack>
@@ -267,7 +267,7 @@ export default function TodayOverview({
                   </Button>
                 }
               >
-                선택한 조건의 공고가 없습니다. 날짜를 바꾸거나 필터를 초기화해 보세요.
+                고른 조건의 공고가 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.
               </Alert>
             )}
           </Stack>

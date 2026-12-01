@@ -1,18 +1,19 @@
 /**
  * 가입·비밀번호 재설정의 비밀번호 규칙. 서버(toadyWebApi UserService·CertifyService)와 같은 정규식을 쓴다:
- * 영문 1자 이상 + (숫자 또는 특수문자 1자 이상), 전체 6자 이상.
+ * 영문 1자 이상 + (숫자 또는 특수문자 1자 이상), 전체 6~20자(서버 UserDTO·CertifyDTO·AccountService의 길이 제한과 같다).
  * 특수문자는 Java 정규식 \W와 같이 영문·숫자·밑줄(_)이 아닌 문자다. 화면 안내 문구도 이 규칙에 맞춘다.
  */
-const PASSWORD = /^(?=.*[A-Za-z])((?=.*\d)|(?=.*\W)).{6,}$/;
+const PASSWORD = /^(?=.*[A-Za-z])((?=.*\d)|(?=.*\W)).{6,20}$/;
 
 /** 화면에 보여 주는 규칙 안내(입력칸 아래·자리표시). */
-export const PASSWORD_RULE_TEXT = '영문과 숫자 또는 특수문자를 함께 써서 6자 이상';
+export const PASSWORD_RULE_TEXT = '영문과 숫자 또는 특수문자를 함께 써서 6~20자';
 
 /** 규칙에 맞으면 빈 문자열, 아니면 고칠 점을 알려 주는 문구. */
 export function passwordProblem(value) {
   const text = String(value ?? '');
   if (!text) return '비밀번호를 입력해 주세요.';
   if (text.length < 6) return '비밀번호는 6자 이상이어야 해요.';
+  if (text.length > 20) return '비밀번호는 20자 이하로 입력해 주세요.';
   if (!/[A-Za-z]/.test(text)) return '비밀번호에 영문을 1자 이상 넣어 주세요.';
   if (!PASSWORD.test(text)) return '비밀번호에 숫자나 특수문자를 1자 이상 넣어 주세요.';
   return '';

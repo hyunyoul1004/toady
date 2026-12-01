@@ -9,6 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 // @RequiredArgsConstructor: final 필드 jwtProvider를 받는 생성자를 만든다
 @RequiredArgsConstructor
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtProvider jwtProvider;
 
@@ -50,6 +53,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             } catch (JwtException | IllegalArgumentException exception) {
                 SecurityContextHolder.clearContext();
                 ApiSecurityError.unauthorized(response);
+                return;
+            } catch (DataAccessException exception) {
+                // 토큰은 맞는데 DB 확인이 잠깐 실패한 경우. 로그아웃(401)이 아니라 503으로 답하고 원인은 로그에만 남긴다.
+                SecurityContextHolder.clearContext();
+                log.warn("로그인 확인 중 DB 오류: {}", exception.getClass().getSimpleName());
+                ApiSecurityError.unavailable(response);
                 return;
             }
         }

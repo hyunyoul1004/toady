@@ -79,7 +79,7 @@ public class AnnouncementSearchService {
         validateSearch(search);
         // 아주 큰 페이지 번호로 무거운 OFFSET 조회를 반복하지 못하게 탐색 범위를 제한한다.
         if (((long) search.page() + 1) * search.size() > 10_000) {
-            throw new IllegalArgumentException("공고 목록은 (page + 1) × size가 10000 이하인 범위에서 조회할 수 있습니다.");
+            throw new IllegalArgumentException("더 불러올 수 없는 범위예요.");
         }
         Pageable pageable = PageRequest.of(search.page(), search.size());
         return switch (type) {
@@ -261,7 +261,7 @@ public class AnnouncementSearchService {
         // 유형별 선행 조회가 무제한으로 커지지 않도록 통합 탐색 범위를 제한한다.
         // 유형마다 이 개수만큼 읽어 합치므로 실제 조회량은 유형 수(5)배가 된다. 한 달 캘린더(수백 건)에 충분한 1000으로 둔다.
         if (requiredCount > 1_000) {
-            throw new IllegalArgumentException("통합 검색은 (page + 1) × size가 1000 이하인 범위에서 조회할 수 있습니다.");
+            throw new IllegalArgumentException("더 불러올 수 없는 범위예요.");
         }
 
         List<AnnouncementListItem> candidates = new ArrayList<>();

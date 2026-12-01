@@ -43,6 +43,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 // @Service: 서비스 빈
 @Service
 public class DmService {
+    /** 정지 끝 시각 표기. 이야기 쓰기 정지(Sanctions)와 같은 모양이다. */
+    private static final java.time.format.DateTimeFormatter UNTIL =
+            java.time.format.DateTimeFormatter.ofPattern("M월 d일 HH:mm");
+
     static final int PAGE = 30;
     static final int THREAD_PAGE = 20;
     static final String CLOSED = "새 쪽지를 받지 않는 회원이에요.";
@@ -243,7 +247,7 @@ public class DmService {
         if (target == null || !target.active()) return Gate.no("UNAVAILABLE", "탈퇴했거나 이용이 제한된 회원이라 쪽지를 보낼 수 없어요.");
         SafetyService.Setting mine = safety.setting(me);
         if (mine.suspended(now)) {
-            return Gate.no("SUSPENDED", "운영 정책 위반으로 " + mine.suspendedUntil().toLocalDate() + "까지 쪽지를 보낼 수 없어요.");
+            return Gate.no("SUSPENDED", "운영 정책 위반으로 " + mine.suspendedUntil().format(UNTIL) + "까지 쪽지를 보낼 수 없어요.");
         }
         if (community.blocked(me, other)) return Gate.no("BLOCKED", "차단한 회원이에요. 차단을 풀면 쪽지를 보낼 수 있어요.");
         // 상대가 나를 차단한 사실은 알리지 않는다: '새 쪽지를 받지 않는 회원'과 같은 이유·문구로 보인다.

@@ -55,7 +55,7 @@ export function resultSoon(items, today) {
 export function resultSoonText(found) {
   if (!found) return '';
   const when = found.days === 0 ? '오늘' : '내일';
-  return `${found.item.summary?.houseNm || '관심 공고'} 당첨자 발표가 ${when}예요. 가입하면 발표·계약 일정이 휴대폰 캘린더에 자동으로 들어가고, 결과 기록은 기기를 바꿔도 남아요.`;
+  return `${found.item.summary?.houseNm || '관심 공고'} 당첨자 발표가 ${when}예요. 가입하면 캘린더 연결로 발표·계약 일정을 휴대폰 캘린더에서 받고, 결과 기록은 기기를 바꿔도 남아요.`;
 }
 
 /** 관심 공고 3개째 저장 권유 문구(정보 안내형). */

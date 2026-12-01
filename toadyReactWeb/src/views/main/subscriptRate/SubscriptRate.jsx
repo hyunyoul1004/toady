@@ -24,7 +24,9 @@ import {
   formatCount,
   formatUnit,
   normalizeRateRows,
+  emptyScoreText,
   rankLabel,
+  resultDisplayText,
   resultLabel,
   secondRankPending,
   secondRankPossible,
@@ -292,7 +294,7 @@ export function SubscriptRate({ subscriptDetail }) {
             </Button>
           }
         >
-          경쟁률·당첨가점 정보를 불러오지 못했습니다.
+          경쟁률·당첨가점 정보를 불러오지 못했어요.
         </Alert>
       );
     }
@@ -300,12 +302,13 @@ export function SubscriptRate({ subscriptDetail }) {
     if (!groupedAptData || groupedAptData.length === 0) {
       return (
         <Alert severity="info" sx={{ borderRadius: 1.5, fontSize: '0.82rem' }}>
-          아직 등록되거나 발표된 청약 경쟁률 정보가 없습니다.
+          아직 공개된 경쟁률이 없어요. 접수가 끝나면 청약홈 발표에 맞춰 반영돼요.
         </Alert>
       );
     }
 
-    if (isSmallScreen) return <MobileCompetitionCards groups={groupedAptData} />;
+    if (isSmallScreen)
+      return <MobileCompetitionCards groups={groupedAptData} emptyScore={emptyScoreText(subscriptDetail, today)} />;
 
     return (
       <ScrollTable label="주택형별 경쟁률·당첨가점 표">
@@ -436,14 +439,14 @@ export function SubscriptRate({ subscriptDetail }) {
                           bgcolor: '#ffffff',
                         }}
                       >
-                        {resultText}
+                        {resultDisplayText(resultText)}
                       </TableCell>
                     )}
 
                     {/* 8~11. 당첨가점 (지역, 최저, 최고, 평균)
                         가점 행이 경쟁률 행보다 적으면 남은 칸은 가점이 끝나는 행(rIdx === scores.length)에서 한 번에 병합한다 */}
                     {!hasScores ? (
-                      // 가점이 아직 등록되지 않은 경우 (당첨자발표일 이후 공개)
+                      // 가점이 아직 없는 경우. 문구는 모바일 카드와 같은 emptyScoreText를 쓴다.
                       rIdx === 0 && (
                         <TableCell
                           rowSpan={totalRows}
@@ -458,7 +461,7 @@ export function SubscriptRate({ subscriptDetail }) {
                             bgcolor: '#ffffff',
                           }}
                         >
-                          당첨자발표일 이후 공개
+                          {emptyScoreText(subscriptDetail, today)}
                         </TableCell>
                       )
                     ) : scoreItem ? (
@@ -523,7 +526,7 @@ export function SubscriptRate({ subscriptDetail }) {
             </Button>
           }
         >
-          경쟁률 정보를 불러오지 못했습니다.
+          경쟁률 정보를 불러오지 못했어요.
         </Alert>
       );
     }
@@ -531,7 +534,7 @@ export function SubscriptRate({ subscriptDetail }) {
     if (!competitionList || competitionList.length === 0) {
       return (
         <Alert severity="info" sx={{ borderRadius: 1.5, fontSize: '0.82rem' }}>
-          등록된 경쟁률 데이터가 없습니다.
+          등록된 경쟁률 데이터가 없어요.
         </Alert>
       );
     }
@@ -683,7 +686,7 @@ export function SubscriptRate({ subscriptDetail }) {
         {isApt ? renderAptIntegratedTable() : renderNonAptTable()}
         {showSecondRankDelay && !isCompLoading && !isCompError && (
           <Typography component="p" role="note" sx={{ mt: 0.8, fontSize: '0.75rem', color: '#64748b' }}>
-            2순위 결과는 청약홈 공개 후 다음 날쯤 반영됩니다.
+            2순위 결과는 청약홈 공개 후 다음 날쯤 반영돼요.
           </Typography>
         )}
       </Box>
@@ -725,11 +728,11 @@ export function SubscriptRate({ subscriptDetail }) {
                   </Button>
                 }
               >
-                특별공급 신청현황을 불러오지 못했습니다.
+                특별공급 신청현황을 불러오지 못했어요.
               </Alert>
             ) : specialList.length === 0 ? (
               <Alert severity="info" sx={{ borderRadius: 1.5, fontSize: '0.82rem' }}>
-                특별공급 신청현황 데이터가 등록되지 않았습니다.
+                특별공급 신청현황 데이터가 등록되지 않았어요.
               </Alert>
             ) : isSmallScreen ? (
               <MobileSpecialSupplyCards items={specialList} />

@@ -398,7 +398,7 @@ export function secondRankWindow(detail, today, { dayBefore = true } = {}) {
 }
 
 /**
- * '2순위 결과는 청약홈 공개 후 다음 날쯤 반영됩니다' 안내를 보일지 정한다(APT 경쟁률 표 아래).
+ * '2순위 결과는 청약홈 공개 후 다음 날쯤 반영돼요' 안내를 보일지 정한다(APT 경쟁률 표 아래).
  * 청약홈 공공데이터는 2순위 결과를 하루쯤 늦게 주므로, 2순위 접수 기간 창(secondRankWindow) 안인데 2순위 행이 하나도 없으면 아직 안 온 것일 수 있다.
  * 1순위에서 넉넉히 마감돼 2순위가 없는 공고와 구분하려고, 1순위 행 중 미달 표기가 하나라도 있거나
  * 1순위 합계가 공급 세대수에 못 미치는 주택형이 있을 때만 보인다(해당지역 미달을 기타지역 접수로 겨우 채운 경우도 2순위가 열릴 수 있다).
@@ -431,3 +431,18 @@ export function specialApplicants(row, base) {
   if (parts.every(value => value == null || value === '')) return null;
   return parts.reduce((sum, value) => sum + (Number(String(value ?? 0).replace(/,/g, '')) || 0), 0);
 }
+
+/**
+ * 당첨가점이 없을 때의 문구. PC 표·모바일 카드가 함께 쓴다.
+ * 당첨자 발표일(przwnerPresnatnDe) 전이면 발표 뒤 공개, 발표일이 지났거나 모르면 집계 전·자료 없음을 함께 적는다.
+ * @param detail 공고 상세 / today 한국 날짜 'YYYY-MM-DD'
+ */
+export function emptyScoreText(detail, today) {
+  const announce = dayKey(detail?.przwnerPresnatnDe),
+    now = dayKey(today);
+  if (announce && now && daysBetween(now, announce) > 0) return '당첨자 발표 뒤 공개돼요';
+  return '가점 미공개(집계 전이거나 제공 자료 없음)';
+}
+
+/** 주택형 청약 결과 문구. 접수 결과가 아직 없으면('-'·빈 값) PC 표·모바일 카드 모두 같은 안내를 쓴다. */
+export const resultDisplayText = text => (!text || text === '-' ? '접수 결과 집계 전' : text);

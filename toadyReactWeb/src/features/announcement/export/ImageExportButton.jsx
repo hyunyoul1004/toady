@@ -64,7 +64,7 @@ export default function ImageExportButton({
     }
     if (!all && !pages[page]) {
       if (pages.length) setPage(firstChoice);
-      else setError('저장할 공개 자료가 없습니다.');
+      else setError('저장할 공개 자료가 없어요.');
       return;
     }
     (all ? renderAllImage(detail, sections) : renderTableImage(detail, pages[page], page + 1, pages.length))

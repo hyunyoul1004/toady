@@ -10,7 +10,7 @@
         <div class="kpi primary"><span>오늘 방문자</span><strong th:text="${t.visitors != null ? #numbers.formatInteger(t.visitors,1,'COMMA') : '—'}">0</strong><small th:text="${'페이지뷰 ' + (t.pageViews != null ? #numbers.formatInteger(t.pageViews,1,'COMMA') : '—')}"></small></div>
         <div class="kpi"><span>이번 주 방문자</span><strong th:text="${now != null ? #numbers.formatInteger(now.visitors,1,'COMMA') : '—'}">0</strong><small th:text="${before != null ? '지난주 ' + #numbers.formatInteger(before.visitors,1,'COMMA') + ' · 재방문 ' + now.returningRate + '%' : ''}"></small></div>
         <div class="kpi"><span>인증 회원</span><strong th:text="${t.members != null ? #numbers.formatInteger(t.members,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 가입 ' + (t.newMembers != null ? t.newMembers : '—') + ' · 관심 저장 ' + (t.favorites != null ? t.favorites : '—')}"></small></div>
-        <div class="kpi"><span>알림 구독</span><strong th:text="${t.pushSubscriptions != null ? #numbers.formatInteger(t.pushSubscriptions,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 댓글 ' + (t.comments != null ? t.comments : '—') + '개'}"></small></div>
+        <div class="kpi"><span>알림 구독</span><strong th:text="${t.pushSubscriptions != null ? #numbers.formatInteger(t.pushSubscriptions,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 이야기 ' + (t.comments != null ? t.comments : '—') + '개'}"></small></div>
     </section>
 
     <section class="panel"><div class="panel-head"><h2>최근 14일 방문자</h2><span class="panel-note">막대·숫자 = 방문자<span class="wide-only"> · 날짜 아래 = 페이지뷰</span></span></div>
@@ -51,10 +51,10 @@
                 <small th:text="${(m.certified ? '' : '미인증 · ') + (m.createdAt != null ? #temporals.format(m.createdAt, 'MM.dd HH:mm') : '')}"></small></li></ul>
             <p class="muted" th:if="${#lists.isEmpty(signups)}">가입 회원이 없습니다.</p>
         </section>
-        <section class="panel"><div class="panel-head"><h2>최근 댓글</h2><a th:href="@{/admin/comments}">댓글 전체 →</a></div>
+        <section class="panel"><div class="panel-head"><h2>최근 이야기</h2><a th:href="@{/admin/comments}">이야기 전체 →</a></div>
             <ul class="mini"><li th:each="c : ${recentComments}"><a th:href="@{${c.adminPath}}" th:text="${(c.houseNm != null ? c.houseNm + ' · ' : '') + c.content}"></a>
                 <small th:text="${(c.author != null ? c.author : '') + ' · ' + (c.createdAt != null ? #temporals.format(c.createdAt, 'MM.dd HH:mm') : '')}"></small></li></ul>
-            <p class="muted" th:if="${#lists.isEmpty(recentComments)}">댓글이 없습니다.</p>
+            <p class="muted" th:if="${#lists.isEmpty(recentComments)}">이야기가 없습니다.</p>
         </section>
     </div>
 

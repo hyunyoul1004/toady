@@ -51,7 +51,7 @@ public class AnnouncementCommentService {
     public Page<AnnouncementCommentResponse> list(
             AnnouncementType type, String houseManageNo, String pblancNo, int page, int size, Long beforeCommentSeq) {
         if (beforeCommentSeq != null && (beforeCommentSeq <= 0 || page != 0)) {
-            throw new IllegalArgumentException("댓글 커서 조회는 양수 댓글 번호와 page=0을 사용하세요.");
+            throw new IllegalArgumentException("이야기를 더 불러오지 못했어요. 새로고침해 주세요.");
         }
         requireAnnouncement(type, houseManageNo, pblancNo);
         Page<AnnouncementCommentResponse> comments = commentRepository.findVisibleComments(
@@ -214,7 +214,7 @@ public class AnnouncementCommentService {
                 comment.getOppose(),
                 comment.getDeleteYn(),
                 comment.getCreateUserSeq(),
-                user.getUserNicName(),
+                "Y".equals(user.getWithdrawalYn()) ? "탈퇴한 회원" : user.getUserNicName(),
                 comment.getRegDt(),
                 comment.getUpdateUserSeq(),
                 comment.getUpdateDt(),

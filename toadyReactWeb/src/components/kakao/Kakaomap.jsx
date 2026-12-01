@@ -428,7 +428,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
           setMapReady(value => value + 1);
         })
         .catch(() => {
-          if (active) setMapError('지도를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+          if (active) setMapError('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
         });
     // 다시 만들 때(가격 표시 여부·위치가 바뀔 때) 이전 지도의 이벤트와 화면을 지운다. 남겨 두면 같은 칸에 지도가 겹치고
     // 이전 지도의 확대·축소 단추가 지금 지도와 다른 축소 단계를 기록한다.
@@ -1045,7 +1045,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
       ) {
         setManualResult(null);
         setText('');
-        setSearchInfo(`검색한 주소는 공고 위치와 같습니다 · ${found.address}`);
+        setSearchInfo(`검색한 주소는 공고 위치와 같아요 · ${found.address}`);
         if (showPrices) priceMap.setFilters({ query: '' });
       } else {
         setManualResult(found);
@@ -1422,7 +1422,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
         {location.data?.status === 'UNRESOLVED' && (
           <Typography className="loc-status is-approx" variant="caption" component="p">
             {hasAddress
-              ? '지구·블록 단위 주소라 정확한 부지는 확인되지 않았어요.'
+              ? '공급 주소로 정확한 부지를 확인하지 못했어요(지구·블록 주소 등).'
               : '청약홈 자료에 공급 위치(주소)가 없어 지도에 표시할 수 없어요. 모집공고 원문에서 확인해 주세요.'}
             {location.data.area
               ? ` 지도는 ${location.data.area.name} 일대를 추정으로 보여 주고, 공고 위치 핀은 놓지 않아요.`
@@ -1451,7 +1451,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
       )}
       {location.error && (
         <Alert severity="warning" action={<Button onClick={() => location.refetch()}>다시 확인</Button>}>
-          위치 정보를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.
+          위치 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.
         </Alert>
       )}
       {result?.status === 'CANDIDATE' && (
@@ -1464,11 +1464,11 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
             </Button>
           }
         >
-          단지명과 일치하는 검색 후보가 있으나 실제 부지는 확인되지 않았습니다. 견본주택·사업지 여부를 확인해 주세요.
+          단지명과 일치하는 검색 후보가 있지만 실제 부지는 확인되지 않았어요. 견본주택·사업지 여부를 확인해 주세요.
         </Alert>
       )}
       {location.data && location.data.status !== 'ADDRESS' && !approxArea && hasAddress && (
-        <PriceMapUnavailable reason="주변 실거래가는 공급 주소(지번)가 확인된 공고에서만 보여 드려요. 확인되지 않은 위치 주변의 가격은 표시하지 않습니다." />
+        <PriceMapUnavailable reason="주변 실거래가는 공급 주소(지번)가 확인된 공고에서만 보여 드려요. 확인되지 않은 위치 주변의 가격은 표시하지 않아요." />
       )}
       {showPrices && (
         <Typography component="h3" sx={{ m: 0, mt: 2, fontSize: 16, fontWeight: 800 }}>
@@ -1545,7 +1545,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
           <Typography variant="caption" color="text.secondary">
             {approx
               ? '점선 원은 주소의 법정동 일대를 대략 보여 줄 뿐 부지 위치가 아니에요.'
-              : '표시 지점은 부지 경계·출입구를 뜻하지 않습니다.'}
+              : '표시 지점은 부지 경계·출입구를 뜻하지 않아요.'}
           </Typography>
           {(location.data || manualResult) && !fullscreen && searchBar}
           {searchHint && !fullscreen && (

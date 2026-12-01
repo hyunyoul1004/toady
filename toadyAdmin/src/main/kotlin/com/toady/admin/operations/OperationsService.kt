@@ -31,6 +31,8 @@ class OperationsService(
     /**
      * 수집 작업 종류별 마지막 실행 결과. 수집이 멈췄는지는 이 이력으로 판단한다.
      * 마지막 실행이 실패·중단이면 이후 성공 여부와 관계없이 확인이 필요하고, 자동 실행 작업이 30시간 넘게 성공하지 못했으면 멈춘 것으로 본다.
+     * 멈춤 판단은 자동 실행(JOB_SOURCE='SCHEDULE') 이력만 본다. 최근에 수동으로 돌려 성공했어도 자동 일정이 죽어 있으면 드러나야 하기 때문이다.
+     * autoScheduled는 자동 일정이 켜져 있는지(스케줄러에 연결하지 못하면 자동 실행 이력이 있는지)다.
      */
     data class LastRun(
         val kind: String,
@@ -40,6 +42,8 @@ class OperationsService(
         val jobId: String? = null,
         val source: String? = null,
         val message: String? = null,
+        val lastAutoSuccess: LocalDateTime? = null,
+        val autoScheduled: Boolean = false,
     ) {
         val kindLabel
             get() = JobKind.label(kind)
@@ -67,7 +71,7 @@ class OperationsService(
                         "RUNNING"
                     }
 
-                    source == "SCHEDULE" && (lastSuccess == null || lastSuccess.isBefore(Kst.now().minusHours(30))) -> {
+                    autoScheduled && (lastAutoSuccess == null || lastAutoSuccess.isBefore(Kst.now().minusHours(30))) -> {
                         "STALE"
                     }
 
@@ -82,7 +86,7 @@ class OperationsService(
                     "FAILED" -> "실패 · 확인 필요"
                     "INTERRUPTED" -> "중단됨"
                     "RUNNING" -> "실행 중"
-                    "STALE" -> "30시간 넘게 성공 없음"
+                    "STALE" -> "자동 수집 30시간 넘게 성공 없음"
                     else -> "정상"
                 }
 
@@ -137,13 +141,14 @@ class OperationsService(
         val push: Push?,
     )
 
-    fun report(): Report = Report(runs(), collections(), gaps(), recentGaps(), push())
+    /** enabledKinds: 자동 일정이 켜진 작업 종류. 스케줄러에 연결하지 못해 모르면 null. */
+    fun report(enabledKinds: Set<String>? = null): Report = Report(runs(enabledKinds), collections(), gaps(), recentGaps(), push())
 
     /**
-     * 작업 종류마다 가장 최근 실행 1건과 마지막 성공 시각을 붙인다.
+     * 작업 종류마다 가장 최근 실행 1건과 마지막 성공 시각(수동 포함)·마지막 자동 성공 시각을 붙인다.
      * 첫 쿼리는 '같은 종류 안에서 CREATED_AT이 가장 큰 행'만 고르는 상관 하위 쿼리다.
      */
-    private fun runs(): List<LastRun>? =
+    private fun runs(enabledKinds: Set<String>?): List<LastRun>? =
         try {
             val latest =
                 jdbc
@@ -165,13 +170,32 @@ class OperationsService(
                         )
                     }.associateBy { it.kind }
             val successes = HashMap<String, LocalDateTime>()
+            val autoSuccesses = HashMap<String, LocalDateTime>()
+            val autoKinds = HashSet<String>()
             jdbc.query(
-                "SELECT JOB_KIND, MAX(FINISHED_AT) FROM TB_SCHEDULER_ADMIN_JOB WHERE STATUS='SUCCEEDED' GROUP BY JOB_KIND",
-                RowCallbackHandler { r -> r.getTimestamp(2)?.let { successes[r.getString(1)] = it.toLocalDateTime() } },
+                """
+                SELECT JOB_KIND, MAX(CASE WHEN STATUS='SUCCEEDED' THEN FINISHED_AT END),
+                       MAX(CASE WHEN STATUS='SUCCEEDED' AND JOB_SOURCE='SCHEDULE' THEN FINISHED_AT END),
+                       SUM(CASE WHEN JOB_SOURCE='SCHEDULE' THEN 1 ELSE 0 END)
+                FROM TB_SCHEDULER_ADMIN_JOB GROUP BY JOB_KIND
+                """.trimIndent(),
+                RowCallbackHandler { r ->
+                    val kind = r.getString(1)
+                    r.getTimestamp(2)?.let { successes[kind] = it.toLocalDateTime() }
+                    r.getTimestamp(3)?.let { autoSuccesses[kind] = it.toLocalDateTime() }
+                    if (r.getLong(4) > 0) autoKinds.add(kind)
+                },
             )
+            val withSuccess = { r: LastRun ->
+                r.copy(
+                    lastSuccess = successes[r.kind],
+                    lastAutoSuccess = autoSuccesses[r.kind],
+                    autoScheduled = enabledKinds?.contains(r.kind) ?: (r.kind in autoKinds),
+                )
+            }
             // 작업 종류 순서(전체 → 공고 → 경쟁률 → 가점)대로 보여 준다.
-            JobKind.entries.mapNotNull { k -> latest[k.name]?.copy(lastSuccess = successes[k.name]) } +
-                latest.values.filter { r -> JobKind.entries.none { it.name == r.kind } }
+            JobKind.entries.mapNotNull { k -> latest[k.name]?.let(withSuccess) } +
+                latest.values.filter { r -> JobKind.entries.none { it.name == r.kind } }.map(withSuccess)
         } catch (missing: DataAccessException) {
             null
         }

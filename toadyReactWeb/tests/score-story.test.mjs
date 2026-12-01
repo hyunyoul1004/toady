@@ -12,7 +12,7 @@ import {
   selectionToParams,
 } from '../src/features/score/scoreRules.js';
 import { storyStage, splitTag, withTag, STAGE_PROMPTS } from '../src/features/story/storyRules.js';
-import { pollView, formatRate } from '../src/features/story/pollRules.js';
+import { pollPercents, pollView, formatRate } from '../src/features/story/pollRules.js';
 import { tradeComparison } from '../src/features/planner/researchUtils.js';
 
 test('가점표는 주택공급 규칙의 항목별 만점과 구간을 따른다', () => {
@@ -101,6 +101,12 @@ test('경쟁률 투표 결과는 비율·내 선택·실제 구간을 함께 보
   );
   assert.equal(view.options[1].mine && view.options[1].actual, true);
   assert.equal(view.hitPercent, 75);
+  // 반올림하면 34+34+33=101이 되는 경우도 합을 100으로 맞춘다(최대 나머지).
+  assert.deepEqual(pollPercents([67, 67, 66], 200), [34, 33, 33]);
+  assert.equal(
+    pollPercents([1, 1, 1], 3).reduce((a, b) => a + b, 0),
+    100
+  );
   assert.equal(view.voted, true);
   assert.equal(pollView(null), null);
   assert.equal(

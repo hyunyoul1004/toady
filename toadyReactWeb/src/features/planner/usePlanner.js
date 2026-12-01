@@ -35,7 +35,7 @@ const guest = create(set => ({
     try {
       localStorage.setItem(KEY, JSON.stringify(items));
     } catch {
-      throw Error('기기 저장 공간을 사용할 수 없습니다. 로그인 후 저장해 주세요.');
+      throw Error('기기 저장 공간을 사용할 수 없어요. 로그인 후 저장해 주세요.');
     }
     set({ items });
   },
@@ -103,7 +103,7 @@ export function usePlanner() {
   // options.quiet: 가입 권유 신호를 보내지 않는다(관심 해제 되돌리기처럼 새로 고른 저장이 아닐 때).
   async function save(item, options = {}) {
     if ((useAuthStore.getState().isAuthenticated ? useAuthStore.getState().user?.userSeq : null) !== userSeq)
-      throw Error('계정이 변경되었습니다. 다시 시도해 주세요.');
+      throw Error('계정이 바뀌었어요. 다시 시도해 주세요.');
     if (!ID_PATTERN.test(item.id)) throw Error('공고 식별자를 확인해 주세요.');
     const existing = items.find(x => x.id === item.id);
     if (userSeq) {
@@ -118,7 +118,7 @@ export function usePlanner() {
     } else {
       const current = guest.getState().items;
       if (!current.some(x => x.id === item.id) && current.length >= 50)
-        throw Error('관심 공고는 50개까지 저장할 수 있습니다.');
+        throw Error('관심 공고는 50개까지 저장할 수 있어요.');
       // 이미 저장한 공고는 제자리에서 바꾸고(단계·메모를 바꿀 때 카드가 맨 위로 튀지 않게), 새 공고만 맨 앞에 둔다.
       // 원본을 찾을 수 없게 된 공고는 처음 저장한 단지명·일정을 지키도록 기존 요약을 그대로 둔다.
       const saved = current.find(x => x.id === item.id);
@@ -152,7 +152,7 @@ export function usePlanner() {
   /** 관심 공고 해제. 메모·체크리스트·단계도 함께 지워진다. */
   async function remove(id) {
     if ((useAuthStore.getState().isAuthenticated ? useAuthStore.getState().user?.userSeq : null) !== userSeq)
-      throw Error('계정이 변경되었습니다. 다시 시도해 주세요.');
+      throw Error('계정이 바뀌었어요. 다시 시도해 주세요.');
     if (userSeq) {
       await apiClient.delete(`/api/v1/me/favorites/${id}`);
       await client.invalidateQueries({ queryKey: key });
@@ -165,7 +165,7 @@ export function usePlanner() {
   async function importGuest() {
     const result = { imported: 0, failed: 0, skipped: 0, lastError: null };
     for (const item of local) {
-      if (useAuthStore.getState().user?.userSeq !== userSeq) throw Error('계정이 변경되었습니다. 다시 시도해 주세요.');
+      if (useAuthStore.getState().user?.userSeq !== userSeq) throw Error('계정이 바뀌었어요. 다시 시도해 주세요.');
       if (items.some(x => x.id === item.id)) continue;
       if (item.summary?.unavailable) {
         result.skipped += 1;
@@ -187,7 +187,7 @@ export function usePlanner() {
   }
   /** 이 회원의 모든 관심 공고 메일 알림을 끈다. */
   async function disableEmails() {
-    if (useAuthStore.getState().user?.userSeq !== userSeq) throw Error('계정이 변경되었습니다. 다시 시도해 주세요.');
+    if (useAuthStore.getState().user?.userSeq !== userSeq) throw Error('계정이 바뀌었어요. 다시 시도해 주세요.');
     await apiClient.post('/api/v1/me/favorites/disable-emails', {});
     await client.invalidateQueries({ queryKey: key });
   }

@@ -313,7 +313,7 @@ public class AccountService {
                             "SELECT COUNT(*)" + from + " AND c.REG_DT>=?", Long.class, with(base, weekAgo));
             unread = counted == null ? 0 : counted;
             jdbc.query(
-                    "SELECT c.COMMENT_SEQ, c.PARENT_COMMENT_SEQ, c.ANNOUNCEMENT_TYPE, c.HOUSE_MANAGE_NO, c.PBLANC_NO, c.CONTENT, c.REG_DT, c.CREATE_USER_SEQ, u.USER_NIC_NAME, p.CONTENT AS PARENT_CONTENT"
+                    "SELECT c.COMMENT_SEQ, c.PARENT_COMMENT_SEQ, c.ANNOUNCEMENT_TYPE, c.HOUSE_MANAGE_NO, c.PBLANC_NO, c.CONTENT, c.REG_DT, c.CREATE_USER_SEQ, u.USER_NIC_NAME, u.WITHDRAWAL_YN, p.CONTENT AS PARENT_CONTENT"
                             + from.replaceFirst(" WHERE", " LEFT JOIN TB_USER u ON u.USER_SEQ=c.CREATE_USER_SEQ WHERE")
                             + " ORDER BY c.COMMENT_SEQ DESC LIMIT ?",
                     rs -> {
@@ -329,7 +329,10 @@ public class AccountService {
                         item.put(
                                 "announcementId",
                                 type[0] + "/" + rs.getString("HOUSE_MANAGE_NO") + "/" + rs.getString("PBLANC_NO"));
-                        item.put("nickname", rs.getString("USER_NIC_NAME"));
+                        // 탈퇴한 회원은 저장된 닉네임(탈퇴회원_번호) 대신 '탈퇴한 회원'으로 보여 준다(회원 번호가 드러나지 않게).
+                        item.put(
+                                "nickname",
+                                "Y".equals(rs.getString("WITHDRAWAL_YN")) ? "탈퇴한 회원" : rs.getString("USER_NIC_NAME"));
                         item.put("content", clip(rs.getString("CONTENT"), 120));
                         item.put("parentContent", clip(rs.getString("PARENT_CONTENT"), 60));
                         item.put("regDt", regDt);

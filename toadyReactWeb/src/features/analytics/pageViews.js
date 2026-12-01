@@ -17,6 +17,8 @@ const PATHS = new Set([
   '/login',
   '/certify',
   '/showSubscriptDetail',
+  // 쪽지함: 이야기(커뮤니티) 재방문을 보려고 센다. 서버 PageViewController의 허용 경로와 같아야 한다.
+  '/messages',
 ]);
 const VISITOR_KEY = 'toady.analytics.visitor';
 const SESSION_KEY = 'toady.analytics.session';
@@ -38,6 +40,8 @@ export function externalReferrer(referrer, search, ownHost) {
     const fromSelf = host && (host === ownHost || OWN.test(host));
     if (host && !fromSelf) return HOST.test(host) && host.length <= 100 ? host : null;
     const source = (new URLSearchParams(search).get('src') || '').toLowerCase();
+    // 알림 클릭 꼬리표(push.digest 등)는 도메인이 아니라 알림 종류다. 유입 도메인으로 세지 않는다(pushOpenSubject가 따로 센다).
+    if (source.startsWith('push.')) return null;
     return HOST.test(source) && source.length <= 100 && !OWN.test(source) && source !== ownHost ? source : null;
   } catch {
     return null;
