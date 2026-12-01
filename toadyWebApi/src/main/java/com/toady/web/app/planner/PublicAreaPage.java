@@ -311,10 +311,13 @@ public class PublicAreaPage {
     private ResponseEntity<String> renderPage(String slug) {
         var found = LivingAreas.bySlug(slug);
         if (found.isEmpty())
-            return ResponseEntity.status(404)
-                    .header("Content-Type", "text/html;charset=UTF-8")
-                    .body(
-                            "<!doctype html><html lang='ko'><meta charset='UTF-8'><title>생활권을 찾을 수 없음 · TOADY</title><h1>생활권을 찾을 수 없습니다.</h1><a href='/areas'>생활권 목록</a></html>");
+            return PublicHtml.errorPage(
+                    404,
+                    "생활권을 찾을 수 없음 · TOADY",
+                    "찾을 수 없는 생활권이에요",
+                    "주소가 바뀌었거나 없는 생활권이에요. 지역별 청약에서 생활권을 다시 골라 보세요.",
+                    "/regions",
+                    "지역별 청약 보기");
         var area = found.get();
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         Groups groups = groups(area, today);

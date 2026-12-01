@@ -1,0 +1,27 @@
+<!doctype html>
+<!--
+  관리자 사이트의 오류 화면. Spring 기본 'Whitelabel Error Page' 대신 이 화면을 쓴다(BasicErrorController가 templates/error.html을 찾는다).
+  status는 Spring이 넣어 주는 HTTP 상태 코드다. 예외 메시지·경로는 보여 주지 않는다.
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('오류')}"></head>
+<body class="login-page"><main class="login-card">
+    <a class="brand" th:href="@{/admin/}"><span class="brand-mark">T</span> TOADY <span class="muted">/ 관리자</span></a>
+    <p class="eyebrow" th:text="${status} ?: '오류'">404</p>
+    <th:block th:switch="${status}">
+        <th:block th:case="404">
+            <h1>찾을 수 없는 화면입니다</h1>
+            <p class="muted">주소가 바뀌었거나 없는 화면입니다. 메뉴에서 다시 찾아 주세요.</p>
+        </th:block>
+        <th:block th:case="403">
+            <h1>접근할 수 없는 화면입니다</h1>
+            <p class="muted">권한이 없거나 보안 확인(CSRF)이 만료되었습니다. 화면을 새로고침한 뒤 다시 시도하세요.</p>
+        </th:block>
+        <th:block th:case="*">
+            <h1>요청을 처리하지 못했습니다</h1>
+            <p class="muted">잠시 후 다시 시도하세요. 계속되면 관리자 앱 로그(docker logs)를 확인하세요.</p>
+        </th:block>
+    </th:block>
+    <a class="primary" th:href="@{/admin/}" style="display:inline-block;margin-top:12px;text-decoration:none">대시보드로 가기 <span aria-hidden="true">→</span></a>
+    <p class="login-foot">TOADY · 관리자</p>
+</main></body></html>

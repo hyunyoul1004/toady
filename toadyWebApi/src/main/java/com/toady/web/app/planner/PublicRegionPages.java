@@ -342,9 +342,12 @@ public class PublicRegionPages {
     }
 
     private static ResponseEntity<String> notFound() {
-        return ResponseEntity.status(404)
-                .header("Content-Type", "text/html;charset=UTF-8")
-                .body(
-                        "<!doctype html><html lang='ko'><meta charset='UTF-8'><meta name='robots' content='noindex'><title>지역을 찾을 수 없음 · TOADY</title><h1>지역을 찾을 수 없습니다.</h1><a href='/regions'>지역별 청약</a></html>");
+        return PublicHtml.errorPage(
+                404,
+                "지역을 찾을 수 없음 · TOADY",
+                "찾을 수 없는 지역이에요",
+                "시·도나 시·군·구 이름이 바뀌었거나 없는 지역이에요. 지역별 청약에서 다시 골라 보세요.",
+                "/regions",
+                "지역별 청약 보기");
     }
 }

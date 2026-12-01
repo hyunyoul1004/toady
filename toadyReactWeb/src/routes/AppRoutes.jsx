@@ -29,6 +29,7 @@ const RegionsPage = lazy(() => import('@/features/explore/RegionsPage'));
 const LegalPage = lazy(() => import('@/features/legal/LegalPage'));
 // 운영자용 방문자 ID 확인 화면. 메뉴에 없고 주소로만 들어온다(색인·조회 기록 제외).
 const MyVisitorIdPage = lazy(() => import('@/features/analytics/MyVisitorIdPage'));
+const NotFoundPage = lazy(() => import('@/components/error/NotFoundPage'));
 const SignUpCertify = lazy(() =>
   import('@/views/signup/SignUpCertify').then(module => ({ default: module.SignUpCertify }))
 );
@@ -171,13 +172,12 @@ export const AppRoutes = () => {
         <Route path="terms" element={page(<LegalPage kind="terms" />)} />
         <Route path="certify" element={page(<SignUpCertify />)} />
         <Route path="my-visitor-id" element={page(<MyVisitorIdPage />)} />
+        {/* 정의되지 않은 경로: 메뉴는 그대로 두고 '찾을 수 없는 페이지' 안내와 갈 곳을 보여 준다(첫 화면으로 말없이 옮기지 않는다). */}
+        <Route path="*" element={page(<NotFoundPage />)} />
       </Route>
 
       {/* 로그인은 메인 위 팝업으로 연다(회원가입·비밀번호 찾기·로그인 후 처리가 팝업에 연결되어 있음) */}
       <Route path="/login" element={<LoginRedirect />} />
-
-      {/* 정의되지 않은 경로는 메인으로 리다이렉트 */}
-      <Route path="*" element={<PublicPathRedirect to="/" />} />
     </Routes>
   );
 };

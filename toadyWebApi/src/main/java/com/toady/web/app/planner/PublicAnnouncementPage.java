@@ -158,22 +158,35 @@ public class PublicAnnouncementPage {
             @PathVariable String house,
             @PathVariable String notice,
             @RequestParam(defaultValue = "detail") String tabType) {
-        if (!valid(type, house, notice)) return ResponseEntity.notFound().build();
+        if (!valid(type, house, notice))
+            return PublicHtml.errorPage(
+                    404,
+                    "공고를 찾을 수 없음 · TOADY",
+                    "찾을 수 없는 공고예요",
+                    "공고 주소가 올바르지 않아요. 청약 일정에서 공고를 다시 찾아보세요.",
+                    "/this-week",
+                    "이번 주 청약 보기");
         // 운영자가 숨긴 공고(잘못 수집·취소)는 검색엔진에 알리지 않는다. 사람은 앱에서 안내와 함께 볼 수 있다.
         if (overrides != null && overrides.hidden(type.toUpperCase(Locale.ROOT).replace('-', '_'), house, notice)) {
-            return ResponseEntity.status(410)
-                    .contentType(MediaType.TEXT_HTML)
-                    .body(
-                            "<!doctype html><html lang='ko'><meta charset='UTF-8'><meta name='robots' content='noindex'><title>공고 안내 · TOADY</title><h1>운영 안내로 숨긴 공고입니다.</h1></html>");
+            return PublicHtml.errorPage(
+                    410,
+                    "공고 안내 · TOADY",
+                    "운영 안내로 내린 공고예요",
+                    "잘못 수집됐거나 취소된 공고라 더 이상 보여 드리지 않아요. 다른 청약 공고를 찾아보세요.",
+                    "/this-week",
+                    "이번 주 청약 보기");
         }
         PlannerSummary.Summary s;
         try {
             s = summaries.get(type, house, notice);
         } catch (EntityNotFoundException missing) {
-            return ResponseEntity.status(404)
-                    .contentType(MediaType.TEXT_HTML)
-                    .body(
-                            "<!doctype html><html lang='ko'><meta charset='UTF-8'><title>공고 없음 · TOADY</title><h1>공고를 찾을 수 없습니다.</h1></html>");
+            return PublicHtml.errorPage(
+                    404,
+                    "공고를 찾을 수 없음 · TOADY",
+                    "찾을 수 없는 공고예요",
+                    "공고가 정정·취소됐거나 주소가 바뀌었을 수 있어요. 청약 일정에서 다른 공고를 찾아보세요.",
+                    "/this-week",
+                    "이번 주 청약 보기");
         }
         String tab = section(tabType), base = domain + "/announcements/" + s.id();
         String url = base + (tab.equals("detail") ? "" : "?tabType=" + tab);

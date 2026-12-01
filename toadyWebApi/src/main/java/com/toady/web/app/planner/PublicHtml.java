@@ -234,6 +234,41 @@ final class PublicHtml {
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)))
                 .body(html);
     }
+    /**
+     * 찾을 수 없는 공고·지역·생활권처럼 오류 상태로 끝나는 공개 페이지. 일반 공개 페이지와 같은 로고·메뉴·하단을 쓰고,
+     * 다음에 갈 곳(back)과 주요 화면 링크를 함께 준다. 검색에 남지 않게 noindex, 짧게 캐시한다.
+     * 링크는 같은 사이트 안 상대 주소라 도메인 없이 만든다(봇·사람 모두 같은 주소로 들어온다).
+     */
+    static ResponseEntity<String> errorPage(
+            int status, String title, String heading, String message, String backHref, String backLabel) {
+        String body = "<section class='card error-card'><p class='error-code'>"
+                + status
+                + "</p><h1>"
+                + esc(heading)
+                + "</h1><p class='muted'>"
+                + esc(message)
+                + "</p><div class='row'><a class='cta' href='"
+                + esc(backHref)
+                + "'>"
+                + esc(backLabel)
+                + "</a><a class='cta secondary' href='/'>청약 캘린더로 가기</a></div></section>"
+                + explore("", backHref);
+        String html =
+                """
+            <!doctype html><html lang='ko'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+            <meta name='robots' content='noindex'><title>%s</title><meta name='theme-color' content='#ffffff'>%s</head><body>%s<main>%s</main>%s</body></html>
+            """
+                        .formatted(esc(title), STYLE + ERROR_STYLE, header("", ""), body, footer(""));
+        return ResponseEntity.status(status)
+                .header("Content-Type", "text/html;charset=UTF-8")
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)))
+                .body(html);
+    }
+
+    static final String ERROR_STYLE =
+            "<style>.error-card{text-align:center;padding:36px 22px}.error-code{font-size:44px;font-weight:900;color:#cbd5e1;letter-spacing:.04em;margin:0 0 4px;line-height:1}"
+                    + ".error-card .muted{font-size:14px;margin:0 auto 18px;max-width:420px}.error-card .row{max-width:460px;margin:0 auto}</style>";
+
     /** 앱과 같은 로고·메뉴를 위에 두어 검색으로 들어온 사람도 같은 서비스임을 알아보게 한다. 앱 화면(/, /score)으로 가는 링크만 유입처를 넘긴다. */
     static String header(String domain, String current) {
         String[][] links = {
