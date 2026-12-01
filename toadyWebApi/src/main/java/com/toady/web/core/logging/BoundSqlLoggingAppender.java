@@ -2,14 +2,13 @@ package com.toady.web.core.logging;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Hibernate SQL과 바인딩 값을 스레드별로 모아 파라미터가 반영된 쿼리를 별도 로그로 출력합니다.
@@ -42,8 +41,11 @@ public class BoundSqlLoggingAppender extends AppenderBase<ILoggingEvent> {
     private void onSql(String threadName, String sql) {
         PendingSql previous = pendingByThread.remove(threadName);
         if (previous != null) {
-            SQL_LOG.warn("SQL did not receive all bind values ({}/{}):\n{}",
-                    previous.values.size(), previous.parameterCount, previous.sql);
+            SQL_LOG.warn(
+                    "SQL did not receive all bind values ({}/{}):\n{}",
+                    previous.values.size(),
+                    previous.parameterCount,
+                    previous.sql);
         }
 
         int parameterCount = countParameters(sql);
@@ -186,9 +188,14 @@ public class BoundSqlLoggingAppender extends AppenderBase<ILoggingEvent> {
             if ("NULL".equalsIgnoreCase(value) || "null".equalsIgnoreCase(value)) {
                 return "NULL";
             }
-            if (type.contains("CHAR") || type.contains("STRING") || type.contains("DATE")
-                    || type.contains("TIME") || type.contains("CLOB") || type.contains("UUID")
-                    || type.contains("JSON") || type.contains("ENUM")) {
+            if (type.contains("CHAR")
+                    || type.contains("STRING")
+                    || type.contains("DATE")
+                    || type.contains("TIME")
+                    || type.contains("CLOB")
+                    || type.contains("UUID")
+                    || type.contains("JSON")
+                    || type.contains("ENUM")) {
                 return "'" + value.replace("'", "''") + "'";
             }
             return value;

@@ -1,7 +1,6 @@
 package com.toady.web.app.announcement;
 
 import com.toady.web.app.announcement.dto.AnnouncementListItem;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +25,7 @@ public final class ApplyDays {
      */
     public static final int MAX_PERIOD_DAYS = 400;
 
-    private ApplyDays() {
-    }
+    private ApplyDays() {}
 
     /** 신청 가능한 날짜(오름차순, 중복 없음). 날짜를 하나도 알 수 없으면 빈 목록. */
     public static List<LocalDate> of(AnnouncementListItem item) {
@@ -81,7 +79,10 @@ public final class ApplyDays {
         String digits = value.replaceAll("\\D", "");
         if (digits.length() < 8) return null;
         try {
-            return LocalDate.of(Integer.parseInt(digits.substring(0, 4)), Integer.parseInt(digits.substring(4, 6)), Integer.parseInt(digits.substring(6, 8)));
+            return LocalDate.of(
+                    Integer.parseInt(digits.substring(0, 4)),
+                    Integer.parseInt(digits.substring(4, 6)),
+                    Integer.parseInt(digits.substring(6, 8)));
         } catch (RuntimeException invalid) {
             return null;
         }

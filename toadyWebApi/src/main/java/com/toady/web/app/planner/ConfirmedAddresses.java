@@ -2,11 +2,10 @@ package com.toady.web.app.planner;
 
 import com.toady.web.app.operation.AnnouncementOverrides;
 import com.toady.web.app.planner.research.AddressLocator;
+import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
-import java.util.Optional;
 
 /**
  * 운영자가 관리자 '위치 확인'으로 넣은 공고 주소(AnnouncementOverrides.locationAddress, database.sql 27번)를 공개 id로 찾아 준다.
@@ -19,12 +18,18 @@ import java.util.Optional;
 public class ConfirmedAddresses {
     /** 확인 주소를 쓰지 않는 기본값(단위 테스트·옛 생성자용). */
     static final ConfirmedAddresses NONE = new ConfirmedAddresses((AnnouncementOverrides) null);
+
     private final AnnouncementOverrides overrides;
 
     // @Autowired: 스프링이 쓸 생성자. ObjectProvider로 없을 수도 있는 빈을 선택적으로 받는다. 아래 생성자는 테스트용.
     @Autowired
-    public ConfirmedAddresses(ObjectProvider<AnnouncementOverrides> overrides) { this(overrides.getIfAvailable()); }
-    ConfirmedAddresses(AnnouncementOverrides overrides) { this.overrides = overrides; }
+    public ConfirmedAddresses(ObjectProvider<AnnouncementOverrides> overrides) {
+        this(overrides.getIfAvailable());
+    }
+
+    ConfirmedAddresses(AnnouncementOverrides overrides) {
+        this.overrides = overrides;
+    }
 
     /** 공개 id('apt/주택관리번호/공고번호')의 운영자 확인 주소. 없거나 형식이 다르면 null. */
     public String of(String id) {
@@ -35,7 +40,8 @@ public class ConfirmedAddresses {
     }
 
     /** 운영자 확인 주소를 먼저, 다음으로 공급 주소를 확인한다(AddressLocator.locate 두 인자 판정). */
-    public Optional<AddressLocator.Location> locate(AddressLocator locator, String id, String supplyAddress) throws Exception {
+    public Optional<AddressLocator.Location> locate(AddressLocator locator, String id, String supplyAddress)
+            throws Exception {
         return locator.locate(supplyAddress, of(id));
     }
 }

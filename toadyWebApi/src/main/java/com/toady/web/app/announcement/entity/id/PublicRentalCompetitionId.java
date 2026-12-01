@@ -1,10 +1,9 @@
 package com.toady.web.app.announcement.entity.id;
 
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
 
 /**
  * 공공지원 민간임대 경쟁률 행의 복합 식별자입니다.

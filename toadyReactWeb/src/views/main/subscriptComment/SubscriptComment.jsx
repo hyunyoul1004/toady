@@ -53,7 +53,7 @@ import {
   useCommentsQuery,
   useAddCommentMutation,
   useUpdateCommentMutation,
-  useDeleteCommentMutation
+  useDeleteCommentMutation,
 } from '@/features/announcement/hooks/useAnnouncements';
 import { formatTimeAgo } from '@/utils/date.util';
 import { formatServerMessage } from '@/utils/text.util';
@@ -72,7 +72,7 @@ const getAvatarColor = (name = '') => {
     { bg: '#f0fdf4', text: '#16a34a' }, // green
     { bg: '#faf5ff', text: '#9333ea' }, // purple
     { bg: '#fff7ed', text: '#ea580c' }, // orange
-    { bg: '#f0fdfa', text: '#0d9488' }  // teal
+    { bg: '#f0fdfa', text: '#0d9488' }, // teal
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -97,14 +97,21 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   // 댓글 목록 조회 (TanStack Query)
   // 두 번째 인자는 enabled 조건이다. 공고 번호가 없으면 요청을 보내지 않는다.
   // 같은 queryKey(공고별)를 쓰는 곳끼리 캐시를 나눠 쓰고, 글을 쓰면 뮤테이션 쪽에서 이 캐시를 무효화해 새로 받는다.
-  const { data: commentsRes, isLoading, isError, error, refetch } = useCommentsQuery(currentSubscriptSeq, Boolean(currentSubscriptSeq));
+  const {
+    data: commentsRes,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useCommentsQuery(currentSubscriptSeq, Boolean(currentSubscriptSeq));
 
   // '내 정보 > 내가 쓴 이야기'에서 눌러 들어오면(?comment=번호) 그 이야기로 스크롤하고 잠깐 강조한다.
   const [searchParams] = useSearchParams();
   const focusComment = Number(searchParams.get('comment')) || null;
   const [highlighted, setHighlighted] = useState(null);
   // useRef는 값이 바뀌어도 다시 그리지 않는 보관함이다. '이미 스크롤했는지'와 타이머 id처럼 화면과 무관한 값을 둔다.
-  const focusedOnce = useRef(null), highlightTimer = useRef(null);
+  const focusedOnce = useRef(null),
+    highlightTimer = useRef(null);
   // 목록(commentsRes)이 도착한 뒤에야 해당 글 요소가 DOM에 생기므로, 목록이 바뀔 때마다 다시 시도한다.
   // focusedOnce로 같은 글에 대해서는 한 번만 스크롤한다(목록이 다시 불려도 화면이 튀지 않게).
   useEffect(() => {
@@ -137,7 +144,10 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   const activeTag = splitTag(rootContent).tag;
   // 질문 칩: 로그인했으면 말머리를 붙여 글쓰기를 시작하고, 아니면 로그인 창을 연다(히스토리와 연결된 공통 로그인 창).
   const pickPrompt = prompt => {
-    if (!isAuthenticated) { setLayoutOverlay('login'); return; }
+    if (!isAuthenticated) {
+      setLayoutOverlay('login');
+      return;
+    }
     setRootContent(previous => withTag(previous, prompt?.tag || null));
     // 상태가 반영되어 다시 그려진 다음 프레임에 입력칸으로 커서를 옮긴다.
     requestAnimationFrame(() => inputRef.current?.focus());
@@ -157,13 +167,20 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   };
   useEffect(() => () => clearTimeout(feedbackTimer.current), []);
   // 오류·입력 안내는 브라우저 alert 대신 목록 위 안내 문구로 보여 준다. 오류는 사용자가 닫을 때까지 남고, 기존 숨김 타이머도 멈춘다.
-  const showError = text => { clearTimeout(feedbackTimer.current); feedbackTimer.current = null; setFeedback({ severity: 'error', text }); };
+  const showError = text => {
+    clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = null;
+    setFeedback({ severity: 'error', text });
+  };
   // 삭제 확인 창은 히스토리 한 단계로 연다(뒤로가기로 닫힘). 값은 지울 댓글 번호다.
   const [deleteTarget, setDeleteTarget] = useHistoryOverlay('comment:delete');
   const [deleting, setDeleting] = useState(false);
   // 뒤로가기·앞으로가기로 히스토리에 남은 값이 되살아날 수 있으니, 그 번호가 지금 목록에 있는 '내 글'일 때만 창을 연다.
-  const deleteOpen = Boolean(deleteTarget) && (commentsRes?.data?.subscriptCommentList || [])
-    .some(comment => comment.subscriptCommentSeq === deleteTarget && comment.createUserSeq === user?.userSeq);
+  const deleteOpen =
+    Boolean(deleteTarget) &&
+    (commentsRes?.data?.subscriptCommentList || []).some(
+      comment => comment.subscriptCommentSeq === deleteTarget && comment.createUserSeq === user?.userSeq
+    );
   // 작성자 이름·캐릭터를 누르면 프로필 카드(쪽지·차단·신고), 다른 회원 글의 깃발은 신고 창. 둘 다 히스토리 층이라 뒤로가기로 닫힌다.
   const [, setMemberCard] = useHistoryOverlay('member-card');
   const [, setReport] = useHistoryOverlay('report');
@@ -189,7 +206,13 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
     lastMember.current = current;
   }, [user?.userSeq]);
   const openCard = row => setMemberCard(cardValue(row.createUserSeq, currentSubscriptSeq));
-  const reportStory = row => { if (!isAuthenticated) { setLayoutOverlay('login'); return; } setReport(reportValue('COMMENT', row.subscriptCommentSeq, row.createUserSeq)); };
+  const reportStory = row => {
+    if (!isAuthenticated) {
+      setLayoutOverlay('login');
+      return;
+    }
+    setReport(reportValue('COMMENT', row.subscriptCommentSeq, row.createUserSeq));
+  };
 
   // 계층형 댓글 트리 생성
   // 서버는 원글·답글을 평평한 목록으로 준다. 부모 번호로 답글을 원글의 items에 넣어 트리로 바꾼다.
@@ -200,12 +223,12 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
     if (!rawList.length) return [];
 
     const map = {};
-    rawList.forEach((c) => {
+    rawList.forEach(c => {
       map[c.subscriptCommentSeq] = { ...c, items: [] };
     });
 
     const rootItems = [];
-    rawList.forEach((c) => {
+    rawList.forEach(c => {
       const parentId = c.parentSubscriptCommentSeq;
       if (parentId && map[parentId]) {
         map[parentId].items.push(map[c.subscriptCommentSeq]);
@@ -215,7 +238,10 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
     });
 
     // 원글은 서버 순서(최신순)를 따르지만, 답글은 대화 흐름대로 먼저 쓴 글이 위에 오게 번호(작성 순) 오름차순으로 둔다.
-    Object.values(map).forEach(item => { if (item.items.length > 1) item.items.sort((a, b) => Number(a.subscriptCommentSeq) - Number(b.subscriptCommentSeq)); });
+    Object.values(map).forEach(item => {
+      if (item.items.length > 1)
+        item.items.sort((a, b) => Number(a.subscriptCommentSeq) - Number(b.subscriptCommentSeq));
+    });
     // 운영팀이 고정한 원글을 맨 위에 둔다(나머지 순서는 그대로).
     return [...rootItems.filter(item => item.pinned), ...rootItems.filter(item => !item.pinned)];
   }, [commentsRes]);
@@ -223,7 +249,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   const totalCommentCount = commentsRes?.data?.totalElements ?? commentsRes?.data?.subscriptCommentList?.length ?? 0;
 
   // 루트 댓글 등록
-  const handleSaveRootComment = async (e) => {
+  const handleSaveRootComment = async e => {
     if (e) e.preventDefault();
     if (!isAuthenticated) {
       setLayoutOverlay('login');
@@ -240,7 +266,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         type: subscriptDetail?.type,
         houseManageNo: subscriptDetail?.houseManageNo,
         pblancNo: subscriptDetail?.pblancNo,
-        content: rootContent.trim()
+        content: rootContent.trim(),
       });
       setRootContent('');
       showNotice('success', '댓글이 성공적으로 등록되었습니다.');
@@ -250,7 +276,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   };
 
   // 답글 등록
-  const handleSaveReply = async (e) => {
+  const handleSaveReply = async e => {
     if (e) e.preventDefault();
     if (!isAuthenticated) {
       setLayoutOverlay('login');
@@ -268,7 +294,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         houseManageNo: subscriptDetail?.houseManageNo,
         pblancNo: subscriptDetail?.pblancNo,
         parentCommentSeq: replyState.parentCommentSeq,
-        content: replyState.content.trim()
+        content: replyState.content.trim(),
       });
       setReplyState({ parentCommentSeq: null, content: '', show: false });
       showNotice('success', '답글이 성공적으로 등록되었습니다.');
@@ -278,7 +304,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
   };
 
   // 댓글 수정
-  const handleUpdateComment = async (e) => {
+  const handleUpdateComment = async e => {
     if (e) e.preventDefault();
     if (!modifyState.content.trim()) {
       showError('수정할 내용을 입력해 주세요.');
@@ -292,7 +318,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         houseManageNo: subscriptDetail?.houseManageNo,
         pblancNo: subscriptDetail?.pblancNo,
         commentSeq: modifyState.commentSeq,
-        content: modifyState.content.trim()
+        content: modifyState.content.trim(),
       });
       setModifyState({ commentSeq: null, content: '', show: false });
       showNotice('success', '댓글이 수정되었습니다.');
@@ -312,7 +338,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         type: subscriptDetail?.type,
         houseManageNo: subscriptDetail?.houseManageNo,
         pblancNo: subscriptDetail?.pblancNo,
-        commentSeq
+        commentSeq,
       });
       showNotice('info', '댓글이 삭제되었습니다.');
     } catch (err) {
@@ -333,10 +359,20 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         p: 2,
         bgcolor: '#f8fafc',
         borderRadius: 2.5,
-        border: '1.5px solid #cbd5e1'
+        border: '1.5px solid #cbd5e1',
       }}
     >
-      <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <Typography
+        sx={{
+          fontSize: '0.8rem',
+          fontWeight: 700,
+          color: '#334155',
+          mb: 1,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.5,
+        }}
+      >
         <EditRoundedIcon sx={{ fontSize: '0.95rem', color: '#2563eb' }} /> 댓글 수정하기
       </Typography>
       <InputBase
@@ -345,7 +381,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
         maxRows={6}
         fullWidth
         value={modifyState.content}
-        onChange={(e) => setModifyState((prev) => ({ ...prev, content: e.target.value }))}
+        onChange={e => setModifyState(prev => ({ ...prev, content: e.target.value }))}
         sx={{
           p: 1.5,
           bgcolor: '#ffffff',
@@ -356,8 +392,8 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           color: '#1e293b',
           '&:focus-within': {
             borderColor: '#3b82f6',
-            boxShadow: '0 0 0 2px rgba(59, 130, 246, 0.15)'
-          }
+            boxShadow: '0 0 0 2px rgba(59, 130, 246, 0.15)',
+          },
         }}
       />
       <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
@@ -371,7 +407,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             fontSize: '0.78rem',
             color: '#64748b',
             borderColor: '#cbd5e1',
-            '&:hover': { bgcolor: '#f1f5f9' }
+            '&:hover': { bgcolor: '#f1f5f9' },
           }}
         >
           취소
@@ -386,7 +422,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             fontWeight: 700,
             fontSize: '0.78rem',
             bgcolor: '#2563eb',
-            '&:hover': { bgcolor: '#1d4ed8' }
+            '&:hover': { bgcolor: '#1d4ed8' },
           }}
         >
           {updateMutation.isPending ? <CircularProgress size={16} color="inherit" /> : '수정 완료'}
@@ -403,13 +439,21 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
     const avatarColor = getAvatarColor(row.userNicName);
     // 차단한 회원의 이야기는 접어 두고, 원하면 그 자리에서 펼쳐 본다. 그 글에 달린 다른 회원의 답글은 그대로 보여 준다.
     if (isCollapsedStory(row, { myUserSeq: isAuthenticated ? user?.userSeq : null, blocked, revealed })) {
-      return <Box key={row.subscriptCommentSeq}>
-        <Box id={`story-${row.subscriptCommentSeq}`} className="story-blocked">
-          <span>차단한 회원의 {isChild ? '답글' : '이야기'}예요.</span>
-          <Button size="small" color="inherit" onClick={() => setRevealed(previous => new Set(previous).add(row.subscriptCommentSeq))}>보기</Button>
+      return (
+        <Box key={row.subscriptCommentSeq}>
+          <Box id={`story-${row.subscriptCommentSeq}`} className="story-blocked">
+            <span>차단한 회원의 {isChild ? '답글' : '이야기'}예요.</span>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setRevealed(previous => new Set(previous).add(row.subscriptCommentSeq))}
+            >
+              보기
+            </Button>
+          </Box>
+          {!isChild && renderReplies(row)}
         </Box>
-        {!isChild && renderReplies(row)}
-      </Box>;
+      );
     }
 
     return (
@@ -422,41 +466,71 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           px: isChild ? 2 : 1.5,
           borderRadius: 2.5,
           bgcolor: highlighted === row.subscriptCommentSeq ? '#eff6ff' : isChild ? '#f8fafc' : 'transparent',
-          border: highlighted === row.subscriptCommentSeq ? '1px solid #93c5fd' : isChild ? '1px solid #f1f5f9' : 'none',
+          border:
+            highlighted === row.subscriptCommentSeq ? '1px solid #93c5fd' : isChild ? '1px solid #f1f5f9' : 'none',
           scrollMarginTop: 96,
           transition: 'all 0.15s ease',
           '&:hover': {
-            bgcolor: isChild ? '#f1f5f9' : '#fafafa'
-          }
+            bgcolor: isChild ? '#f1f5f9' : '#fafafa',
+          },
         }}
       >
         {/* 헤더: 아바타, 닉네임, 뱃지, 작성일시, 액션 버튼 */}
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 1 }}>
-          <Box component="button" type="button" className="story-author" onClick={() => openCard(row)} aria-label={`${row.userNicName || '작성자'} 프로필 보기`} sx={{ gap: 1.2 }}>
+          <Box
+            component="button"
+            type="button"
+            className="story-author"
+            onClick={() => openCard(row)}
+            aria-label={`${row.userNicName || '작성자'} 프로필 보기`}
+            sx={{ gap: 1.2 }}
+          >
             {/* 작성자가 고른 프로필 캐릭터. 고르지 않았으면 닉네임 첫 글자 */}
-            {row.profileIcon
-              ? <ProfileAvatar icon={row.profileIcon} name={row.userNicName} size={isChild ? 32 : 36} decorative />
-              : <Avatar
-                  component="span"
-                  sx={{
-                    width: isChild ? 32 : 36,
-                    height: isChild ? 32 : 36,
-                    fontSize: isChild ? '0.8rem' : '0.9rem',
-                    fontWeight: 800,
-                    bgcolor: avatarColor.bg,
-                    color: avatarColor.text,
-                    border: `1.5px solid ${avatarColor.text}20`
-                  }}
-                >
-                  {row.userNicName?.charAt(0) || 'U'}
-                </Avatar>}
+            {row.profileIcon ? (
+              <ProfileAvatar icon={row.profileIcon} name={row.userNicName} size={isChild ? 32 : 36} decorative />
+            ) : (
+              <Avatar
+                component="span"
+                sx={{
+                  width: isChild ? 32 : 36,
+                  height: isChild ? 32 : 36,
+                  fontSize: isChild ? '0.8rem' : '0.9rem',
+                  fontWeight: 800,
+                  bgcolor: avatarColor.bg,
+                  color: avatarColor.text,
+                  border: `1.5px solid ${avatarColor.text}20`,
+                }}
+              >
+                {row.userNicName?.charAt(0) || 'U'}
+              </Avatar>
+            )}
             <Box component="span" sx={{ display: 'block' }}>
               <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                <Typography component="span" className="story-author-name" sx={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a', lineHeight: 1.2 }}>
+                <Typography
+                  component="span"
+                  className="story-author-name"
+                  sx={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a', lineHeight: 1.2 }}
+                >
                   {row.userNicName || '익명'}
                 </Typography>
-                {row.official && <Chip component="span" label="운영팀" size="small" color="primary" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 800 }} />}
-                {row.pinned && !isChild && <Chip component="span" label="고정" size="small" variant="outlined" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+                {row.official && (
+                  <Chip
+                    component="span"
+                    label="운영팀"
+                    size="small"
+                    color="primary"
+                    sx={{ height: 20, fontSize: '0.68rem', fontWeight: 800 }}
+                  />
+                )}
+                {row.pinned && !isChild && (
+                  <Chip
+                    component="span"
+                    label="고정"
+                    size="small"
+                    variant="outlined"
+                    sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
+                  />
+                )}
                 {isAuthor && (
                   <Chip
                     component="span"
@@ -468,12 +542,16 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                       fontWeight: 800,
                       bgcolor: '#eff6ff',
                       color: '#2563eb',
-                      borderRadius: 1
+                      borderRadius: 1,
                     }}
                   />
                 )}
               </Box>
-              <Typography variant="caption" component="span" sx={{ display: 'block', color: '#94a3b8', fontSize: '0.72rem', fontWeight: 500 }}>
+              <Typography
+                variant="caption"
+                component="span"
+                sx={{ display: 'block', color: '#94a3b8', fontSize: '0.72rem', fontWeight: 500 }}
+              >
                 {formatTimeAgo(row.regDt || row.createDt)}
               </Typography>
             </Box>
@@ -481,8 +559,13 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
 
           {/* 다른 회원의 글: 신고 */}
           {!isAuthor && (
-            <IconButton size="small" onClick={() => reportStory(row)} title="신고" aria-label={`${row.userNicName || '이 회원'}의 ${isChild ? '답글' : '이야기'} 신고`}
-              sx={{ color: '#cbd5e1', p: 0.6, borderRadius: 1.5, '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' } }}>
+            <IconButton
+              size="small"
+              onClick={() => reportStory(row)}
+              title="신고"
+              aria-label={`${row.userNicName || '이 회원'}의 ${isChild ? '답글' : '이야기'} 신고`}
+              sx={{ color: '#cbd5e1', p: 0.6, borderRadius: 1.5, '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' } }}
+            >
               <FlagOutlinedIcon sx={{ fontSize: '1rem' }} />
             </IconButton>
           )}
@@ -492,13 +575,15 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <IconButton
                 size="small"
-                onClick={() => setModifyState({ commentSeq: row.subscriptCommentSeq, content: row.content, show: true })}
+                onClick={() =>
+                  setModifyState({ commentSeq: row.subscriptCommentSeq, content: row.content, show: true })
+                }
                 sx={{
                   color: '#64748b',
                   fontSize: '0.75rem',
                   p: 0.6,
                   borderRadius: 1.5,
-                  '&:hover': { color: '#2563eb', bgcolor: '#eff6ff' }
+                  '&:hover': { color: '#2563eb', bgcolor: '#eff6ff' },
                 }}
                 title="수정"
                 aria-label="댓글 수정"
@@ -513,7 +598,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   fontSize: '0.75rem',
                   p: 0.6,
                   borderRadius: 1.5,
-                  '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' }
+                  '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' },
                 }}
                 title="삭제"
                 aria-label="댓글 삭제"
@@ -537,10 +622,18 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                 lineHeight: 1.6,
                 wordBreak: 'break-word',
                 pl: isChild ? 0 : 5.8,
-                pr: 1
+                pr: 1,
               }}
             >
-              {(() => { const { tag, body } = splitTag(row.content); return <>{tag && <span className="story-tag">{tag}</span>}{formatServerMessage(body)}</>; })()}
+              {(() => {
+                const { tag, body } = splitTag(row.content);
+                return (
+                  <>
+                    {tag && <span className="story-tag">{tag}</span>}
+                    {formatServerMessage(body)}
+                  </>
+                );
+              })()}
             </Typography>
 
             {/* 하단 답글 달기 버튼 (루트 댓글에만 제공). 원댓글이 다른 페이지에 있어 위로 올라온 답글에는 달지 않는다(답글은 한 단계). */}
@@ -550,21 +643,27 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   size="small"
                   startIcon={<ReplyRoundedIcon sx={{ fontSize: '1rem !important' }} />}
                   onClick={() =>
-                    setReplyState((prev) => ({
+                    setReplyState(prev => ({
                       parentCommentSeq: row.subscriptCommentSeq,
                       content: '',
-                      show: !(prev.show && prev.parentCommentSeq === row.subscriptCommentSeq)
+                      show: !(prev.show && prev.parentCommentSeq === row.subscriptCommentSeq),
                     }))
                   }
                   sx={{
-                    color: replyState.show && replyState.parentCommentSeq === row.subscriptCommentSeq ? '#2563eb' : '#64748b',
+                    color:
+                      replyState.show && replyState.parentCommentSeq === row.subscriptCommentSeq
+                        ? '#2563eb'
+                        : '#64748b',
                     fontSize: '0.76rem',
                     fontWeight: 700,
                     px: 1,
                     py: 0.3,
                     borderRadius: 1.5,
-                    bgcolor: replyState.show && replyState.parentCommentSeq === row.subscriptCommentSeq ? '#eff6ff' : 'transparent',
-                    '&:hover': { bgcolor: '#eff6ff', color: '#2563eb' }
+                    bgcolor:
+                      replyState.show && replyState.parentCommentSeq === row.subscriptCommentSeq
+                        ? '#eff6ff'
+                        : 'transparent',
+                    '&:hover': { bgcolor: '#eff6ff', color: '#2563eb' },
                   }}
                 >
                   답글 달기 {row.items?.length > 0 && `(${row.items.length})`}
@@ -583,11 +682,20 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               p: 2,
               bgcolor: '#f8fafc',
               borderRadius: 2.5,
-              border: '1.5px solid #e2e8f0'
+              border: '1.5px solid #e2e8f0',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Typography
+                sx={{
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  color: '#334155',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                }}
+              >
                 <ReplyRoundedIcon sx={{ fontSize: '1rem', color: '#2563eb' }} />
                 <strong>{row.userNicName}</strong> 님에게 답글 작성
               </Typography>
@@ -609,7 +717,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               placeholder={isAuthenticated ? '따뜻한 답글을 남겨주세요.' : '답글은 로그인 후 작성 가능합니다.'}
               disabled={!isAuthenticated}
               value={replyState.content}
-              onChange={(e) => setReplyState((prev) => ({ ...prev, content: e.target.value }))}
+              onChange={e => setReplyState(prev => ({ ...prev, content: e.target.value }))}
               sx={{
                 p: 1.5,
                 bgcolor: '#ffffff',
@@ -620,8 +728,8 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                 color: '#1e293b',
                 '&:focus-within': {
                   borderColor: '#3b82f6',
-                  boxShadow: '0 0 0 2px rgba(59, 130, 246, 0.15)'
-                }
+                  boxShadow: '0 0 0 2px rgba(59, 130, 246, 0.15)',
+                },
               }}
             />
 
@@ -635,7 +743,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   fontWeight: 700,
                   fontSize: '0.78rem',
                   color: '#64748b',
-                  borderColor: '#cbd5e1'
+                  borderColor: '#cbd5e1',
                 }}
               >
                 취소
@@ -650,7 +758,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                   fontWeight: 700,
                   fontSize: '0.78rem',
                   bgcolor: '#2563eb',
-                  '&:hover': { bgcolor: '#1d4ed8' }
+                  '&:hover': { bgcolor: '#1d4ed8' },
                 }}
               >
                 {addMutation.isPending ? <CircularProgress size={16} color="inherit" /> : '답글 등록'}
@@ -678,10 +786,10 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           borderLeft: '2px solid #e2e8f0',
           display: 'flex',
           flexDirection: 'column',
-          gap: 1
+          gap: 1,
         }}
       >
-        {row.items.map((childRow) => renderCommentCard(childRow, true))}
+        {row.items.map(childRow => renderCommentCard(childRow, true))}
       </Box>
     );
   }
@@ -691,9 +799,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
       {/* 1. 상단 타이틀 & 댓글 수 카운터 */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
-            이 단지 이야기
-          </Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>이 단지 이야기</Typography>
           <Chip
             label={`${totalCommentCount}개`}
             size="small"
@@ -703,7 +809,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               height: 22,
               bgcolor: '#eff6ff',
               color: '#2563eb',
-              borderRadius: 1.5
+              borderRadius: 1.5,
             }}
           />
         </Box>
@@ -745,26 +851,28 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             transition: 'all 0.2s ease',
             '&:focus-within': {
               borderColor: '#3b82f6',
-              boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.12)'
-            }
+              boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.12)',
+            },
           }}
         >
           {/* 에디터 상단 프로필 바 */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.2 }}>
-            {myProfileIcon
-              ? <ProfileAvatar icon={myProfileIcon} name={user?.userNicName} size={28} decorative />
-              : <Avatar
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    fontSize: '0.75rem',
-                    fontWeight: 800,
-                    bgcolor: '#eff6ff',
-                    color: '#2563eb'
-                  }}
-                >
-                  {user?.userNicName?.charAt(0) || 'U'}
-                </Avatar>}
+            {myProfileIcon ? (
+              <ProfileAvatar icon={myProfileIcon} name={user?.userNicName} size={28} decorative />
+            ) : (
+              <Avatar
+                sx={{
+                  width: 28,
+                  height: 28,
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  bgcolor: '#eff6ff',
+                  color: '#2563eb',
+                }}
+              >
+                {user?.userNicName?.charAt(0) || 'U'}
+              </Avatar>
+            )}
             <Typography sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#1e293b' }}>
               {user?.userNicName || '회원'}
             </Typography>
@@ -779,20 +887,32 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             inputRef={inputRef}
             placeholder="위에서 주제를 고르거나, 이 단지에 대한 경험·질문을 자유롭게 남겨 주세요."
             value={rootContent}
-            onChange={(e) => {
+            onChange={e => {
               if (e.target.value.length <= 3000) setRootContent(e.target.value);
             }}
             sx={{
               fontSize: '0.9rem',
               color: '#0f172a',
               lineHeight: 1.5,
-              width: '100%'
+              width: '100%',
             }}
           />
 
           {/* 에디터 하단 액션 툴바 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.2, borderTop: '1px solid #f1f5f9' }}>
-            <Typography variant="caption" sx={{ color: rootContent.length > 2500 ? '#ef4444' : '#94a3b8', fontSize: '0.75rem', fontWeight: 600 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              mt: 1.5,
+              pt: 1.2,
+              borderTop: '1px solid #f1f5f9',
+            }}
+          >
+            <Typography
+              variant="caption"
+              sx={{ color: rootContent.length > 2500 ? '#ef4444' : '#94a3b8', fontSize: '0.75rem', fontWeight: 600 }}
+            >
               {rootContent.length.toLocaleString()} / 3,000자
             </Typography>
 
@@ -812,8 +932,8 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
                 '&:hover': { bgcolor: '#1d4ed8' },
                 '&.Mui-disabled': {
                   bgcolor: '#e2e8f0',
-                  color: '#94a3b8'
-                }
+                  color: '#94a3b8',
+                },
               }}
             >
               {addMutation.isPending ? <CircularProgress size={16} color="inherit" /> : '이야기 남기기'}
@@ -834,7 +954,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 1
+            gap: 1,
           }}
         >
           <Box
@@ -846,7 +966,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               color: '#2563eb',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
             }}
           >
             <LockOutlinedIcon sx={{ fontSize: '1.2rem' }} />
@@ -858,7 +978,16 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
           <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.78rem' }}>
             모델하우스 후기, 가점·타입 고민, 당첨 후기를 같은 단지를 보는 사람들과 나눠 보세요.
           </Typography>
-          <Button variant="contained" disableElevation size="small" onClick={() => { trackPromptClick(trackAction, 'story'); setLayoutOverlay('login'); }} sx={{ mt: 0.5, borderRadius: 2, fontWeight: 700, textTransform: 'none', bgcolor: '#2563eb' }}>
+          <Button
+            variant="contained"
+            disableElevation
+            size="small"
+            onClick={() => {
+              trackPromptClick(trackAction, 'story');
+              setLayoutOverlay('login');
+            }}
+            sx={{ mt: 0.5, borderRadius: 2, fontWeight: 700, textTransform: 'none', bgcolor: '#2563eb' }}
+          >
             로그인하고 이야기 남기기
           </Button>
         </Paper>
@@ -866,22 +995,36 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
 
       {/* 3. 댓글 목록 영역 */}
       {isLoading ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6, gap: 1.5 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            py: 6,
+            gap: 1.5,
+          }}
+        >
           <CircularProgress size={32} />
           <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
             이야기를 불러오는 중입니다...
           </Typography>
         </Box>
       ) : isError ? (
-        <Alert severity="error" action={<Button color="inherit" onClick={() => refetch()}>다시 시도</Button>}>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" onClick={() => refetch()}>
+              다시 시도
+            </Button>
+          }
+        >
           이야기를 불러오지 못했습니다. {error?.message}
         </Alert>
       ) : treeCommentList.length > 0 ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {treeCommentList.map((row) => (
-            <React.Fragment key={row.subscriptCommentSeq}>
-              {renderCommentCard(row, false)}
-            </React.Fragment>
+          {treeCommentList.map(row => (
+            <React.Fragment key={row.subscriptCommentSeq}>{renderCommentCard(row, false)}</React.Fragment>
           ))}
         </Box>
       ) : (
@@ -897,7 +1040,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 1
+            gap: 1,
           }}
         >
           <Box
@@ -910,14 +1053,12 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              mb: 0.5
+              mb: 0.5,
             }}
           >
             <ChatBubbleOutlineRoundedIcon sx={{ fontSize: '1.6rem' }} />
           </Box>
-          <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>
-            아직 이야기가 없어요
-          </Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>아직 이야기가 없어요</Typography>
           <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.8rem' }}>
             위의 주제 중 하나를 골라 첫 이야기를 남겨 주세요. 같은 단지를 보는 사람들에게 큰 도움이 돼요.
           </Typography>
@@ -925,12 +1066,23 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
       )}
 
       {/* 삭제 확인 창. 닫기·취소는 setDeleteTarget(null)로 히스토리 한 단계를 되돌린다. 삭제 중에는 닫지 않는다 */}
-      <Dialog open={deleteOpen} onClose={() => { if (!deleting) setDeleteTarget(null); }} maxWidth="xs" fullWidth>
+      <Dialog
+        open={deleteOpen}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle sx={{ fontWeight: 800 }}>이 이야기를 삭제할까요?</DialogTitle>
         <DialogContent sx={{ color: '#475569', fontSize: '0.9rem' }}>삭제한 글은 되돌릴 수 없어요.</DialogContent>
         <DialogActions>
-          <Button disabled={deleting} onClick={() => setDeleteTarget(null)}>취소</Button>
-          <Button disabled={deleting} color="error" onClick={handleDeleteComment}>삭제</Button>
+          <Button disabled={deleting} onClick={() => setDeleteTarget(null)}>
+            취소
+          </Button>
+          <Button disabled={deleting} color="error" onClick={handleDeleteComment}>
+            삭제
+          </Button>
         </DialogActions>
       </Dialog>
     </Box>
@@ -944,7 +1096,7 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
  * key에 계정 번호는 넣지 않는다. 로그인이 만료돼(401) 로그아웃되는 순간 쓰던 글이 사라지지 않고,
  * 다시 로그인하면 이어서 쓸 수 있게 하기 위해서다. 다른 계정으로 바뀐 경우는 CommentContent 안에서 비운다.
  */
-export const SubscriptComment = (props) => {
+export const SubscriptComment = props => {
   const announcement = props.subscriptSeq || props.subscriptDetail?.subscriptSeq || '';
   return <CommentContent key={announcement} {...props} />;
 };

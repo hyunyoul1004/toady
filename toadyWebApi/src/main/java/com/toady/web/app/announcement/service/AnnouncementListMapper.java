@@ -12,78 +12,167 @@ import com.toady.web.app.announcement.entity.*;
  * 상태가 없는 변환 함수 모음이라 빈이 아닌 static 메서드로 두었다.
  */
 final class AnnouncementListMapper {
-    private AnnouncementListMapper() {
-    }
+    private AnnouncementListMapper() {}
 
     static AnnouncementListItem toListItem(AptAnnouncementEntity item) {
         return new AnnouncementListItem(
-                AnnouncementType.APT.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                item.getHouseNm(), item.getHouseSecd(), item.getHouseSecdNm(),
-                item.getSubscrptAreaCode(), item.getSubscrptAreaCodeNm(),
-                item.getHssplyAdres(), item.getHssplyZip(),
-                item.getRceptBgnde(), item.getRceptEndde(),
-                item.getSpsplyRceptBgnde(), item.getSpsplyRceptEndde(),
-                item.getGnrlRnk1CrspareaRcptde(), item.getGnrlRnk1CrspareaEndde(),
-                item.getGnrlRnk1EtcGgRcptde(), item.getGnrlRnk1EtcGgEndde(),
-                item.getGnrlRnk1EtcAreaRcptde(), item.getGnrlRnk1EtcAreaEndde(),
-                item.getGnrlRnk2CrspareaRcptde(), item.getGnrlRnk2CrspareaEndde(),
-                item.getGnrlRnk2EtcGgRcptde(), item.getGnrlRnk2EtcGgEndde(),
-                item.getGnrlRnk2EtcAreaRcptde(), item.getGnrlRnk2EtcAreaEndde(),
-                item.getTotSuplyHshldco(), 0L,
-                ReceiptChannel.of(item.getBsnsMbyNm(), item.getHmpgAdres(), item.getSpsplyRceptBgnde())
-        );
+                AnnouncementType.APT.getPath(),
+                item.getHouseManageNo(),
+                item.getPblancNo(),
+                item.getHouseNm(),
+                item.getHouseSecd(),
+                item.getHouseSecdNm(),
+                item.getSubscrptAreaCode(),
+                item.getSubscrptAreaCodeNm(),
+                item.getHssplyAdres(),
+                item.getHssplyZip(),
+                item.getRceptBgnde(),
+                item.getRceptEndde(),
+                item.getSpsplyRceptBgnde(),
+                item.getSpsplyRceptEndde(),
+                item.getGnrlRnk1CrspareaRcptde(),
+                item.getGnrlRnk1CrspareaEndde(),
+                item.getGnrlRnk1EtcGgRcptde(),
+                item.getGnrlRnk1EtcGgEndde(),
+                item.getGnrlRnk1EtcAreaRcptde(),
+                item.getGnrlRnk1EtcAreaEndde(),
+                item.getGnrlRnk2CrspareaRcptde(),
+                item.getGnrlRnk2CrspareaEndde(),
+                item.getGnrlRnk2EtcGgRcptde(),
+                item.getGnrlRnk2EtcGgEndde(),
+                item.getGnrlRnk2EtcAreaRcptde(),
+                item.getGnrlRnk2EtcAreaEndde(),
+                item.getTotSuplyHshldco(),
+                0L,
+                ReceiptChannel.of(item.getBsnsMbyNm(), item.getHmpgAdres(), item.getSpsplyRceptBgnde()));
     }
 
     // 도시형·오피스텔은 주소가 HSSPLY_HSHLDCO 컬럼(hssplyHshldco)에 들어 있다.
     static AnnouncementListItem toListItem(UrbanAnnouncementEntity item) {
         return new AnnouncementListItem(
-                AnnouncementType.URBAN.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                item.getHouseNm(), item.getHouseSecd(), item.getHouseSecdNm(),
-                item.getSubscrptAreaCode(), item.getSubscrptAreaCodeNm(),
-                item.getHssplyHshldco(), item.getHssplyZip(),
-                item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde(),
-                null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                item.getTotSuplyHshldco(), 0L
-        );
+                AnnouncementType.URBAN.getPath(),
+                item.getHouseManageNo(),
+                item.getPblancNo(),
+                item.getHouseNm(),
+                item.getHouseSecd(),
+                item.getHouseSecdNm(),
+                item.getSubscrptAreaCode(),
+                item.getSubscrptAreaCodeNm(),
+                item.getHssplyHshldco(),
+                item.getHssplyZip(),
+                item.getSubscrptRceptBgnde(),
+                item.getSubscrptRceptEndde(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                item.getTotSuplyHshldco(),
+                0L);
     }
 
     static AnnouncementListItem toListItem(RemainingAnnouncementEntity item) {
         return new AnnouncementListItem(
-                AnnouncementType.REMAINING.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                item.getHouseNm(), item.getHouseSecd(), item.getHouseSecdNm(),
-                item.getSubscrptAreaCode(), item.getSubscrptAreaCodeNm(),
-                item.getHssplyAdres(), item.getHssplyZip(),
-                item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde(),
-                null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                item.getTotSuplyHshldco(), 0L
-        );
+                AnnouncementType.REMAINING.getPath(),
+                item.getHouseManageNo(),
+                item.getPblancNo(),
+                item.getHouseNm(),
+                item.getHouseSecd(),
+                item.getHouseSecdNm(),
+                item.getSubscrptAreaCode(),
+                item.getSubscrptAreaCodeNm(),
+                item.getHssplyAdres(),
+                item.getHssplyZip(),
+                item.getSubscrptRceptBgnde(),
+                item.getSubscrptRceptEndde(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                item.getTotSuplyHshldco(),
+                0L);
     }
 
     static AnnouncementListItem toListItem(PublicRentalAnnouncementEntity item) {
         return new AnnouncementListItem(
-                AnnouncementType.PUBLIC_RENTAL.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                item.getHouseNm(), item.getHouseSecd(), item.getHouseSecdNm(),
-                item.getSubscrptAreaCode(), item.getSubscrptAreaCodeNm(),
-                item.getHssplyAdres(), item.getHssplyZip(),
-                item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde(),
-                null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                item.getTotSuplyHshldco(), 0L
-        );
+                AnnouncementType.PUBLIC_RENTAL.getPath(),
+                item.getHouseManageNo(),
+                item.getPblancNo(),
+                item.getHouseNm(),
+                item.getHouseSecd(),
+                item.getHouseSecdNm(),
+                item.getSubscrptAreaCode(),
+                item.getSubscrptAreaCodeNm(),
+                item.getHssplyAdres(),
+                item.getHssplyZip(),
+                item.getSubscrptRceptBgnde(),
+                item.getSubscrptRceptEndde(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                item.getTotSuplyHshldco(),
+                0L);
     }
 
     static AnnouncementListItem toListItem(OptionalAnnouncementEntity item) {
         return new AnnouncementListItem(
-                AnnouncementType.OPTIONAL.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                item.getHouseNm(), item.getHouseSecd(), item.getHouseSecdNm(),
-                item.getSubscrptAreaCode(), item.getSubscrptAreaCodeNm(),
-                item.getHssplyAdres(), item.getHssplyZip(),
-                item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde(),
-                null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                item.getTotSuplyHshldco(), 0L
-        );
+                AnnouncementType.OPTIONAL.getPath(),
+                item.getHouseManageNo(),
+                item.getPblancNo(),
+                item.getHouseNm(),
+                item.getHouseSecd(),
+                item.getHouseSecdNm(),
+                item.getSubscrptAreaCode(),
+                item.getSubscrptAreaCodeNm(),
+                item.getHssplyAdres(),
+                item.getHssplyZip(),
+                item.getSubscrptRceptBgnde(),
+                item.getSubscrptRceptEndde(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                item.getTotSuplyHshldco(),
+                0L);
     }
 }

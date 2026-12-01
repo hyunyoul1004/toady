@@ -5,12 +5,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.util.UrlPathHelper;
-
 import java.io.IOException;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -21,6 +15,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * 비용이 큰 공개 요청을 요청자 IP별로 제한한다(규칙마다 10분·하루 창).
@@ -39,56 +38,111 @@ public class RequestLimitFilter extends OncePerRequestFilter {
      * shortLimit은 10분 창, dailyLimit은 하루 창의 최대 요청 수다.
      * pattern: 경로 중간에 변수가 있는 규칙(예: 공고별 댓글)용. 없으면 null.
      */
-    record Rule(String name, Set<String> methods, List<String> prefixes, Set<String> exact, Pattern pattern, int shortLimit, int dailyLimit) {
-        Rule(String name, Set<String> methods, List<String> prefixes, Set<String> exact, int shortLimit, int dailyLimit) {
+    record Rule(
+            String name,
+            Set<String> methods,
+            List<String> prefixes,
+            Set<String> exact,
+            Pattern pattern,
+            int shortLimit,
+            int dailyLimit) {
+        Rule(
+                String name,
+                Set<String> methods,
+                List<String> prefixes,
+                Set<String> exact,
+                int shortLimit,
+                int dailyLimit) {
             this(name, methods, prefixes, exact, null, shortLimit, dailyLimit);
         }
+
         boolean matches(String method, String path) {
-            return methods.contains(method) && (exact.contains(path) || prefixes.stream().anyMatch(path::startsWith)
-                || (pattern != null && pattern.matcher(path).matches()));
+            return methods.contains(method)
+                    && (exact.contains(path)
+                            || prefixes.stream().anyMatch(path::startsWith)
+                            || (pattern != null && pattern.matcher(path).matches()));
         }
     }
     /** 전체 규칙 목록. 위에서부터 처음 맞는 규칙 하나만 적용하므로 순서가 의미 있다. 메일 한도만 설정 값으로 받는다. */
     static List<Rule> rules(int mailShort, int mailDaily) {
         return List.of(
-            new Rule("mail", Set.of("POST"), List.of(), Set.of("/webApi/user/regUser", "/webApi/certify/resend-account-verification", "/webApi/certify/find-password-request-certify"), mailShort, mailDaily),
-            // 인증 코드 확인(가입 인증·비밀번호 재설정)은 메일을 보내지 않지만 코드·가입 여부를 반복해 시험할 수 있으므로 따로 제한한다.
-            // 로그인: 계정별 실패 제한(LoginAttemptLimiter)과 별도로 한 IP가 여러 이메일을 번갈아 시도하는 것도 늦춘다.
-            new Rule("login", Set.of("POST"), List.of(), Set.of("/webApi/user/login"), 30, 300),
-            // 공고 원문 링크 조회는 서버가 청약홈을 호출하므로 대량 조회로 청약홈에 차단되지 않게 제한한다.
-            new Rule("notice-doc", Set.of("GET"), List.of("/api/v1/notice-documents/"), Set.of(), 60, 600),
-            new Rule("certify", Set.of("POST"), List.of(), Set.of("/webApi/certify/certify-check", "/webApi/certify/certify-confrim-and-password-change"), 30, 200),
-            new Rule("trade", Set.of("GET"), List.of("/api/v1/research/transactions"), Set.of(), 60, 500),
-            // 지도 단지 시세·분양 공고: 좌표 확인이 끝날 때까지 화면이 시·군·구(최대 7곳)마다 몇 번 다시 부르므로 따로 두고 여유를 둔다
-            // (7곳 × 13회 = 91회가 한 사람의 정상 사용 상한).
-            new Rule("complex", Set.of("GET"), List.of("/api/v1/research/complexes"), Set.of(), 150, 1500),
-            new Rule("sales", Set.of("GET"), List.of("/api/v1/research/sales"), Set.of(), 150, 1500),
-            // 분양가 비교는 요청 한 번이 시·군·구 6개월(외부 호출 6회 이상)을 읽으므로 실거래 목록보다 낮게 둔다.
-            new Rule("gap", Set.of("GET"), List.of("/api/v1/research/price-gap"), Set.of(), 20, 150),
-            // 가까운 시설: 요청 한 번이 카카오 카테고리 검색 3회. 같은 지점은 서버가 하루 기억한다.
-            new Rule("nearby", Set.of("GET"), List.of("/api/v1/research/nearby"), Set.of(), 30, 300),
-            new Rule("summary", Set.of("POST"), List.of(), Set.of("/api/v1/planner/summaries", "/api/v1/planner/results"), 60, 1000),
-            new Rule("analytics", Set.of("POST"), List.of("/api/v1/analytics/"), Set.of(), 300, 3000),
-            // 댓글 작성·수정: 도배와 저장소 증가를 막는다(회원만 쓸 수 있어 넉넉하지 않게).
-            new Rule("comment", Set.of("POST", "PATCH"), List.of(), Set.of(),
-                Pattern.compile("^/api/v1/[a-z-]+/announcements/[^/]+/[^/]+/comments(/[^/]+)?$"), 20, 200),
-            // 공유 이미지(PNG 렌더링)와 통합 목록 조회는 요청 한 번의 서버 비용이 커서 반복 호출을 제한한다.
-            new Rule("image", Set.of("GET"), List.of("/api/v1/public/announcement-images/"), Set.of(), 120, 1500),
-            new Rule("list", Set.of("GET"), List.of(), Set.of("/api/v1/announcements"), 300, 5000),
-            new Rule("suggest", Set.of("GET"), List.of(), Set.of("/api/v1/announcements/suggestions"), 300, 5000),
-            // 유형별 목록(이전 API)도 통합 목록과 같은 한도를 둔다.
-            new Rule("type-list", Set.of("GET"), List.of(), Set.of(),
-                Pattern.compile("^/api/v1/(apt|urban|remaining|public-rental|optional)/announcements$"), 300, 5000),
-            new Rule("push", Set.of("POST", "PUT"), List.of("/api/v1/push/"), Set.of(), 30, 200),
-            new Rule("poll", Set.of("POST"), List.of("/api/v1/polls/"), Set.of(), 20, 100),
-            // 쪽지 보내기: 서비스 규칙(하루 50통·새 대화 5명)과 별도로 짧은 시간 도배를 막는다.
-            new Rule("dm", Set.of("POST"), List.of(), Set.of("/api/v1/me/messages"), 30, 300),
-            // 차단·신고: 회원 목록을 훑으며 대량으로 누르는 것을 막는다.
-            new Rule("safety", Set.of("POST", "DELETE"), List.of("/api/v1/me/blocks", "/api/v1/me/reports"), Set.of(), 30, 200),
-            // 프로필 카드: 회원 번호를 차례로 넣어 닉네임을 긁어 가지 못하게 한다.
-            new Rule("member-card", Set.of("GET"), List.of("/api/v1/members/"), Set.of(), 120, 1000),
-            // 내 정보 변경(닉네임·비밀번호·탈퇴): 현재 비밀번호를 대입해 보는 시도를 막는다.
-            new Rule("account", Set.of("POST", "PATCH"), List.of("/api/v1/me/account/"), Set.of(), 10, 60));
+                new Rule(
+                        "mail",
+                        Set.of("POST"),
+                        List.of(),
+                        Set.of(
+                                "/webApi/user/regUser",
+                                "/webApi/certify/resend-account-verification",
+                                "/webApi/certify/find-password-request-certify"),
+                        mailShort,
+                        mailDaily),
+                // 인증 코드 확인(가입 인증·비밀번호 재설정)은 메일을 보내지 않지만 코드·가입 여부를 반복해 시험할 수 있으므로 따로 제한한다.
+                // 로그인: 계정별 실패 제한(LoginAttemptLimiter)과 별도로 한 IP가 여러 이메일을 번갈아 시도하는 것도 늦춘다.
+                new Rule("login", Set.of("POST"), List.of(), Set.of("/webApi/user/login"), 30, 300),
+                // 공고 원문 링크 조회는 서버가 청약홈을 호출하므로 대량 조회로 청약홈에 차단되지 않게 제한한다.
+                new Rule("notice-doc", Set.of("GET"), List.of("/api/v1/notice-documents/"), Set.of(), 60, 600),
+                new Rule(
+                        "certify",
+                        Set.of("POST"),
+                        List.of(),
+                        Set.of("/webApi/certify/certify-check", "/webApi/certify/certify-confrim-and-password-change"),
+                        30,
+                        200),
+                new Rule("trade", Set.of("GET"), List.of("/api/v1/research/transactions"), Set.of(), 60, 500),
+                // 지도 단지 시세·분양 공고: 좌표 확인이 끝날 때까지 화면이 시·군·구(최대 7곳)마다 몇 번 다시 부르므로 따로 두고 여유를 둔다
+                // (7곳 × 13회 = 91회가 한 사람의 정상 사용 상한).
+                new Rule("complex", Set.of("GET"), List.of("/api/v1/research/complexes"), Set.of(), 150, 1500),
+                new Rule("sales", Set.of("GET"), List.of("/api/v1/research/sales"), Set.of(), 150, 1500),
+                // 분양가 비교는 요청 한 번이 시·군·구 6개월(외부 호출 6회 이상)을 읽으므로 실거래 목록보다 낮게 둔다.
+                new Rule("gap", Set.of("GET"), List.of("/api/v1/research/price-gap"), Set.of(), 20, 150),
+                // 가까운 시설: 요청 한 번이 카카오 카테고리 검색 3회. 같은 지점은 서버가 하루 기억한다.
+                new Rule("nearby", Set.of("GET"), List.of("/api/v1/research/nearby"), Set.of(), 30, 300),
+                new Rule(
+                        "summary",
+                        Set.of("POST"),
+                        List.of(),
+                        Set.of("/api/v1/planner/summaries", "/api/v1/planner/results"),
+                        60,
+                        1000),
+                new Rule("analytics", Set.of("POST"), List.of("/api/v1/analytics/"), Set.of(), 300, 3000),
+                // 댓글 작성·수정: 도배와 저장소 증가를 막는다(회원만 쓸 수 있어 넉넉하지 않게).
+                new Rule(
+                        "comment",
+                        Set.of("POST", "PATCH"),
+                        List.of(),
+                        Set.of(),
+                        Pattern.compile("^/api/v1/[a-z-]+/announcements/[^/]+/[^/]+/comments(/[^/]+)?$"),
+                        20,
+                        200),
+                // 공유 이미지(PNG 렌더링)와 통합 목록 조회는 요청 한 번의 서버 비용이 커서 반복 호출을 제한한다.
+                new Rule("image", Set.of("GET"), List.of("/api/v1/public/announcement-images/"), Set.of(), 120, 1500),
+                new Rule("list", Set.of("GET"), List.of(), Set.of("/api/v1/announcements"), 300, 5000),
+                new Rule("suggest", Set.of("GET"), List.of(), Set.of("/api/v1/announcements/suggestions"), 300, 5000),
+                // 유형별 목록(이전 API)도 통합 목록과 같은 한도를 둔다.
+                new Rule(
+                        "type-list",
+                        Set.of("GET"),
+                        List.of(),
+                        Set.of(),
+                        Pattern.compile("^/api/v1/(apt|urban|remaining|public-rental|optional)/announcements$"),
+                        300,
+                        5000),
+                new Rule("push", Set.of("POST", "PUT"), List.of("/api/v1/push/"), Set.of(), 30, 200),
+                new Rule("poll", Set.of("POST"), List.of("/api/v1/polls/"), Set.of(), 20, 100),
+                // 쪽지 보내기: 서비스 규칙(하루 50통·새 대화 5명)과 별도로 짧은 시간 도배를 막는다.
+                new Rule("dm", Set.of("POST"), List.of(), Set.of("/api/v1/me/messages"), 30, 300),
+                // 차단·신고: 회원 목록을 훑으며 대량으로 누르는 것을 막는다.
+                new Rule(
+                        "safety",
+                        Set.of("POST", "DELETE"),
+                        List.of("/api/v1/me/blocks", "/api/v1/me/reports"),
+                        Set.of(),
+                        30,
+                        200),
+                // 프로필 카드: 회원 번호를 차례로 넣어 닉네임을 긁어 가지 못하게 한다.
+                new Rule("member-card", Set.of("GET"), List.of("/api/v1/members/"), Set.of(), 120, 1000),
+                // 내 정보 변경(닉네임·비밀번호·탈퇴): 현재 비밀번호를 대입해 보는 시도를 막는다.
+                new Rule("account", Set.of("POST", "PATCH"), List.of("/api/v1/me/account/"), Set.of(), 10, 60));
     }
 
     private static final Pattern IP_LITERAL = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
@@ -99,15 +153,21 @@ public class RequestLimitFilter extends OncePerRequestFilter {
 
     // @Autowired: 실제 실행에 쓸 생성자를 지정한다. 나머지 생성자는 테스트에서 창 길이·시계를 바꿔 끼우는 용도
     @Autowired
-    public RequestLimitFilter(@Value("${toady.security.mail-requests-per-10min:5}") int mailShort,
-                              @Value("${toady.security.mail-requests-per-day:20}") int mailDaily, SlidingWindows windows) {
+    public RequestLimitFilter(
+            @Value("${toady.security.mail-requests-per-10min:5}") int mailShort,
+            @Value("${toady.security.mail-requests-per-day:20}") int mailDaily,
+            SlidingWindows windows) {
         this(rules(mailShort, mailDaily), Duration.ofMinutes(10), windows);
     }
+
     RequestLimitFilter(List<Rule> rules, Duration shortWindow, Clock clock) {
         this(rules, shortWindow, SlidingWindows.inMemory(clock));
     }
+
     RequestLimitFilter(List<Rule> rules, Duration shortWindow, SlidingWindows windows) {
-        this.rules = rules; this.shortWindow = shortWindow; this.windows = windows;
+        this.rules = rules;
+        this.shortWindow = shortWindow;
+        this.windows = windows;
     }
 
     private Optional<Rule> rule(HttpServletRequest request) {
@@ -118,7 +178,9 @@ public class RequestLimitFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) { return rule(request).isEmpty(); }
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return rule(request).isEmpty();
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -136,14 +198,20 @@ public class RequestLimitFilter extends OncePerRequestFilter {
         response.setStatus(429);
         response.setHeader("Retry-After", "600");
         response.setContentType("application/json;charset=UTF-8");
-        response.getOutputStream().write(("{\"resultCode\":\"ERR-429\",\"resultMessage\":\"" + message + "\"}").getBytes(StandardCharsets.UTF_8));
+        response.getOutputStream()
+                .write(("{\"resultCode\":\"ERR-429\",\"resultMessage\":\"" + message + "\"}")
+                        .getBytes(StandardCharsets.UTF_8));
     }
 
     /** 규칙별 10분·하루 창 안의 요청 수를 확인하고, 허용할 때만 이번 요청을 기록한다. */
     boolean allow(Rule rule, String ip) {
         Duration day = Duration.ofDays(1);
-        return windows.tryHit("limit|" + rule.name() + "|" + ip, day,
-                List.of(new SlidingWindows.Limit(shortWindow, rule.shortLimit()), new SlidingWindows.Limit(day, rule.dailyLimit())));
+        return windows.tryHit(
+                "limit|" + rule.name() + "|" + ip,
+                day,
+                List.of(
+                        new SlidingWindows.Limit(shortWindow, rule.shortLimit()),
+                        new SlidingWindows.Limit(day, rule.dailyLimit())));
     }
 
     /**
@@ -154,7 +222,8 @@ public class RequestLimitFilter extends OncePerRequestFilter {
         String remote = request.getRemoteAddr();
         String forwarded = request.getHeader("X-Real-IP");
         // 프록시가 넣은 값이라도 IP 형식일 때만 쓴다(호스트 이름이면 DNS 조회가 일어나고, 임의 문자열로 키를 바꿀 수 있다).
-        if (forwarded != null && IP_LITERAL.matcher(forwarded.trim()).matches() && fromProxy(remote)) return forwarded.trim();
+        if (forwarded != null && IP_LITERAL.matcher(forwarded.trim()).matches() && fromProxy(remote))
+            return forwarded.trim();
         return remote;
     }
     /**
@@ -166,10 +235,14 @@ public class RequestLimitFilter extends OncePerRequestFilter {
             if (parsed instanceof Inet6Address) {
                 byte[] bytes = parsed.getAddress();
                 StringBuilder prefix = new StringBuilder("v6:");
-                for (int i = 0; i < 8; i += 2) prefix.append(String.format("%02x%02x", bytes[i], bytes[i + 1])).append(i < 6 ? ":" : "");
+                for (int i = 0; i < 8; i += 2)
+                    prefix.append(String.format("%02x%02x", bytes[i], bytes[i + 1]))
+                            .append(i < 6 ? ":" : "");
                 return prefix + "::/64";
             }
-        } catch (Exception invalid) { /* 주소 형식이 아니면 그대로 쓴다 */ }
+        } catch (Exception invalid) {
+            /* 주소 형식이 아니면 그대로 쓴다 */
+        }
         return ip;
     }
     // 루프백(127.0.0.1)이나 사설 대역(10.x, 172.16~31.x, 192.168.x)이면 같은 서버의 nginx·도커 네트워크에서 온 것으로 본다
@@ -177,6 +250,8 @@ public class RequestLimitFilter extends OncePerRequestFilter {
         try {
             InetAddress parsed = InetAddress.getByName(address);
             return parsed.isLoopbackAddress() || parsed.isSiteLocalAddress();
-        } catch (Exception invalid) { return false; }
+        } catch (Exception invalid) {
+            return false;
+        }
     }
 }

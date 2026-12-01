@@ -7,11 +7,19 @@
  */
 export async function shareLink({ title, text, url }) {
   if (typeof navigator !== 'undefined' && navigator.share) {
-    try { await navigator.share(title ? { title, text, url } : { text, url }); return 'shared'; }
-    catch (error) { if (error?.name === 'AbortError') return 'cancelled'; }
+    try {
+      await navigator.share(title ? { title, text, url } : { text, url });
+      return 'shared';
+    } catch (error) {
+      if (error?.name === 'AbortError') return 'cancelled';
+    }
   }
-  try { await navigator.clipboard.writeText(shareClipboardText(text, url)); return 'copied'; }
-  catch { return 'failed'; }
+  try {
+    await navigator.clipboard.writeText(shareClipboardText(text, url));
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
 }
 
 /** 복사용 문구: 한 줄 문구 다음 줄에 링크. 문구가 없으면 링크만. */

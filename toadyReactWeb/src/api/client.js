@@ -26,7 +26,7 @@ export function getAuthHeaders() {
   const accessToken = useAuthStore.getState().accessToken;
   return {
     ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    ...BASE_HEADERS
+    ...BASE_HEADERS,
   };
 }
 
@@ -54,15 +54,16 @@ export async function handleResponse(response, requestToken = null) {
       // 401 Unauthorized 시 토큰 만료 처리. 요청 때 쓴 토큰이 지금 토큰과 같을 때만 지운다(이미 새로 로그인했으면 그대로 둔다).
       // auth-logout 이벤트는 useAuthStore가 받아 로그아웃 상태로 바꾼다.
       // 저장소가 막혀 있어도 이벤트는 보내 화면이 로그아웃 상태로 바뀌게 한다.
-      try { localStorage.removeItem('user'); } catch { /* 저장소 접근 불가 */ }
+      try {
+        localStorage.removeItem('user');
+      } catch {
+        /* 저장소 접근 불가 */
+      }
       window.dispatchEvent(new Event('auth-logout'));
     }
 
     const errorMessage =
-      (data && data.message) ||
-      (data && data.resultMessage) ||
-      response.statusText ||
-      `HTTP Error ${response.status}`;
+      (data && data.message) || (data && data.resultMessage) || response.statusText || `HTTP Error ${response.status}`;
 
     // 호출하는 쪽이 상태별로 다르게 다룰 수 있게 HTTP 상태를 함께 넘긴다(예: 404 원본 없음).
     const error = new Error(errorMessage);
@@ -142,7 +143,7 @@ export const apiClient = {
   /** DELETE 요청 */
   async delete(endpoint) {
     return send('DELETE', toUrl(endpoint));
-  }
+  },
 };
 
 export default apiClient;

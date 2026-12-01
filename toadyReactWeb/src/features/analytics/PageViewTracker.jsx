@@ -10,9 +10,13 @@ function track(path) {
   tracker ||= createPageViewTracker({
     apiUrl: config.apiUrl,
     // localStorage 접근 자체가 금지된 브라우저에서도 추적 실패가 렌더링을 막지 않는다.
-    storage: { getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) },
-    fetcher: (...args) => fetch(...args), randomUUID: () => crypto.randomUUID(),
-    referrerHost: () => externalReferrer(document.referrer, window.location.search, window.location.hostname)
+    storage: {
+      getItem: key => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+    },
+    fetcher: (...args) => fetch(...args),
+    randomUUID: () => crypto.randomUUID(),
+    referrerHost: () => externalReferrer(document.referrer, window.location.search, window.location.hostname),
   });
   void tracker(path);
 }
@@ -53,11 +57,19 @@ export default function PageViewTracker() {
   useEffect(() => {
     try {
       let standalone = window.navigator.standalone === true;
-      try { standalone ||= Boolean(window.matchMedia?.('(display-mode: standalone)').matches); } catch { /* 지원하지 않는 브라우저 */ }
+      try {
+        standalone ||= Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+      } catch {
+        /* 지원하지 않는 브라우저 */
+      }
       const touchMac = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
-      sendClientKindOnce(trackAction, clientKind(window.navigator.userAgent, { standalone, touchMac }),
-        { getItem: k => window.sessionStorage.getItem(k), setItem: (k, v) => window.sessionStorage.setItem(k, v) });
-    } catch { /* 측정 실패는 화면에 영향을 주지 않는다 */ }
+      sendClientKindOnce(trackAction, clientKind(window.navigator.userAgent, { standalone, touchMac }), {
+        getItem: k => window.sessionStorage.getItem(k),
+        setItem: (k, v) => window.sessionStorage.setItem(k, v),
+      });
+    } catch {
+      /* 측정 실패는 화면에 영향을 주지 않는다 */
+    }
   }, []);
   // 유입 꼬리표(src)는 첫 기록에만 쓰고 주소에서 지운다(기록은 위 track이 동기로 먼저 읽는다).
   // 남겨 두면 이 주소를 복사해 공유했을 때 받은 사람의 방문까지 같은 출처로 잡힌다.
@@ -66,7 +78,10 @@ export default function PageViewTracker() {
     if (!params.has('src')) return;
     // 알림을 눌러 들어온 방문은 세션과 무관하게 알림 종류별로 한 번 센다(서비스 워커가 src=push.* 를 붙인다).
     const pushSubject = pushOpenSubject(params.get('src'));
-    if (pushSubject && pushCounted.current !== key) { pushCounted.current = key; trackAction('push_open', pushSubject); }
+    if (pushSubject && pushCounted.current !== key) {
+      pushCounted.current = key;
+      trackAction('push_open', pushSubject);
+    }
     params.delete('src');
     const rest = params.toString();
     // replace: 히스토리를 한 칸 더 쌓지 않고 지금 칸의 주소만 바꾼다(뒤로가기 한 번에 이전 화면으로). state는 그대로 넘겨 열린 팝업을 지킨다.

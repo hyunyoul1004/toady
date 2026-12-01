@@ -3,9 +3,6 @@ package com.toady.web.app.planner.research;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.toady.web.app.planner.Regions;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +12,8 @@ import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * 공급 주소를 카카오 로컬 REST API로 확인해 법정동 코드를 얻는다. 화면(resolveLocation.js)과 같은 규칙만 쓴다.
@@ -27,19 +26,26 @@ import java.util.stream.Stream;
 @Component
 public class AddressLocator {
     /** lat·lng: 확인한 지번의 좌표(지도 표시용). 좌표가 없으면 NaN. */
-    public record Location(String bcode, String dong, String address, double lat, double lng) { }
+    public record Location(String bcode, String dong, String address, double lat, double lng) {}
+
     private final ResearchTransport transport;
     private final String key;
     private final ObjectMapper json = new ObjectMapper();
 
     // @Value: 카카오 REST 키를 설정에서 읽는다. 비어 있으면 enabled()가 false라 조회하지 않는다.
     public AddressLocator(ResearchTransport transport, @Value("${toady.research.kakao-rest-key:}") String key) {
-        this.transport = transport; this.key = key == null ? "" : key.trim();
+        this.transport = transport;
+        this.key = key == null ? "" : key.trim();
     }
-    public boolean enabled() { return !key.isBlank(); }
+
+    public boolean enabled() {
+        return !key.isBlank();
+    }
 
     /** 정확한 지번 위치를 찾으면 돌려준다. 찾지 못하면 empty(후보 위치로 확정하지 않는다). 제공처 오류는 예외. */
-    public Optional<Location> locate(String rawAddress) throws Exception { return locate(rawAddress, null); }
+    public Optional<Location> locate(String rawAddress) throws Exception {
+        return locate(rawAddress, null);
+    }
 
     /**
      * 화면 resolveLocation과 같은 순서로 위치를 확정한다: ① 운영자 확인 주소(관리자 '위치 확인', 후보 2개까지) → ② 공급 주소의 지번(후보 3개까지).
@@ -58,23 +64,61 @@ public class AddressLocator {
     /** address의 지번 후보를 limit개까지 조회해 지번이 같은 첫 결과. region이 있으면 그 주소와 같은 시·도·시·군·구여야 한다. */
     private Optional<Location> find(String address, String region, int limit) throws Exception {
         for (String candidate : parcelCandidates(address).stream().limit(limit).toList()) {
-            URI uri = URI.create("https://dapi.kakao.com/v2/local/search/address.json?size=10&query=" + URLEncoder.encode(candidate, StandardCharsets.UTF_8));
+            URI uri = URI.create("https://dapi.kakao.com/v2/local/search/address.json?size=10&query="
+                    + URLEncoder.encode(candidate, StandardCharsets.UTF_8));
             JsonNode body = json.readTree(transport.get(uri, Map.of("Authorization", "KakaoAK " + key)));
             for (JsonNode row : body.path("documents")) {
                 if (!precise(row, address, candidate)) continue;
                 String found = row.path("address").path("address_name").asText("");
-                if (region != null && !sameRegion(region, found.isBlank() ? row.path("address_name").asText("") : found)) continue;
-                String bcode = row.path("address").path("b_code").asText(""), dong = row.path("address").path("region_3depth_name").asText("");
-                if (bcode.matches("\\d{10}") && !dong.isBlank()) return Optional.of(new Location(bcode, dong, row.path("address").path("address_name").asText(candidate),
-                    row.path("y").asDouble(Double.NaN), row.path("x").asDouble(Double.NaN)));
+                if (region != null
+                        && !sameRegion(
+                                region,
+                                found.isBlank() ? row.path("address_name").asText("") : found)) continue;
+                String bcode = row.path("address").path("b_code").asText(""),
+                        dong = row.path("address").path("region_3depth_name").asText("");
+                if (bcode.matches("\\d{10}") && !dong.isBlank())
+                    return Optional.of(new Location(
+                            bcode,
+                            dong,
+                            row.path("address").path("address_name").asText(candidate),
+                            row.path("y").asDouble(Double.NaN),
+                            row.path("x").asDouble(Double.NaN)));
             }
         }
         return Optional.empty();
     }
 
-    public static String normalize(String value) { return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFKC).replaceAll("\\s+", " ").trim(); }
-    private static final String[][] PROVINCES = {{"서울","서울"},{"부산","부산"},{"대구","대구"},{"인천","인천"},{"광주","광주"},{"대전","대전"},{"울산","울산"},{"세종","세종"},{"경기","경기"},{"강원","강원"},
-        {"충청북","충북"},{"충북","충북"},{"충청남","충남"},{"충남","충남"},{"전북","전북"},{"전라북","전북"},{"전라남","전남"},{"전남","전남"},{"경상북","경북"},{"경북","경북"},{"경상남","경남"},{"경남","경남"},{"제주","제주"}};
+    public static String normalize(String value) {
+        return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFKC)
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private static final String[][] PROVINCES = {
+        {"서울", "서울"},
+        {"부산", "부산"},
+        {"대구", "대구"},
+        {"인천", "인천"},
+        {"광주", "광주"},
+        {"대전", "대전"},
+        {"울산", "울산"},
+        {"세종", "세종"},
+        {"경기", "경기"},
+        {"강원", "강원"},
+        {"충청북", "충북"},
+        {"충북", "충북"},
+        {"충청남", "충남"},
+        {"충남", "충남"},
+        {"전북", "전북"},
+        {"전라북", "전북"},
+        {"전라남", "전남"},
+        {"전남", "전남"},
+        {"경상북", "경북"},
+        {"경북", "경북"},
+        {"경상남", "경남"},
+        {"경남", "경남"},
+        {"제주", "제주"}
+    };
     /** 주소 첫 단어의 시·도를 짧은 이름으로('경기도' → '경기', '전남광주통합특별시 북구' → '광주'). 하나로 정하지 못하면 null. */
     public static String province(String address) {
         Set<String> found = provinces(address);
@@ -115,7 +159,10 @@ public class AddressLocator {
         for (int i = 0; i < tokens.size() && found.size() < 2; i++) {
             String token = tokens.get(i);
             if (!token.matches("^[가-힣]+[시군구]$")) continue;
-            boolean districtOfCity = token.length() == 3 && token.endsWith("지구") && i > 0 && tokens.get(i - 1).endsWith("시");
+            boolean districtOfCity = token.length() == 3
+                    && token.endsWith("지구")
+                    && i > 0
+                    && tokens.get(i - 1).endsWith("시");
             if (token.matches(".*(지구|특구|도시)$") && !districtOfCity) continue;
             found.add(token);
         }
@@ -153,8 +200,10 @@ public class AddressLocator {
         }
         return variants;
     }
+
     private static boolean sameRegionAsWritten(String address, String found) {
-        boolean knownProvince = !provinces(address).isEmpty(); List<String> cities = municipality(address);
+        boolean knownProvince = !provinces(address).isEmpty();
+        List<String> cities = municipality(address);
         if (!knownProvince && cities.isEmpty()) return false;
         if (knownProvince && !sameProvince(address, found)) return false;
         List<String> foundTokens = Arrays.asList(normalize(found).split(" "));
@@ -166,11 +215,14 @@ public class AddressLocator {
         String prefix = regionPrefix(raw);
         Matcher insideMatch = Pattern.compile("\\(([^)]+)\\)").matcher(raw);
         String inside = insideMatch.find() ? insideMatch.group(1) : null;
-        UnaryOperator<String> clean = value -> value.replace("번지", "").replaceAll("\\s*(일원|일대|외\\s*\\d+필지).*$", "").trim();
+        UnaryOperator<String> clean = value -> value.replace("번지", "")
+                .replaceAll("\\s*(일원|일대|외\\s*\\d+필지).*$", "")
+                .trim();
         LinkedHashSet<String> values = new LinkedHashSet<>();
         if (inside != null) {
             values.add(clean.apply(inside));
-            if (!prefix.isEmpty() && !inside.startsWith(prefix.split(" ")[0])) values.add(prefix + " " + clean.apply(inside));
+            if (!prefix.isEmpty() && !inside.startsWith(prefix.split(" ")[0]))
+                values.add(prefix + " " + clean.apply(inside));
         }
         values.add(clean.apply(raw.replaceAll("\\([^)]*\\)", "")));
         return values.stream().filter(value -> !value.isBlank()).limit(3).toList();
@@ -185,8 +237,12 @@ public class AddressLocator {
         List<String> values = new ArrayList<>(addressCandidates(raw));
         if (inside != null && !prefix.isEmpty()) values.add(0, (prefix + " " + inside).replaceAll("번지|\\s*일원.*$", ""));
         Pattern parcel = Pattern.compile("(?:동|리|로|길)\\s+(?:산\\s*)?\\d+(?:-\\d+)?(?:\\s|$)");
-        return new LinkedHashSet<>(values).stream().filter(value -> parcel.matcher(value).find() && sameRegion(raw, value)).toList();
+        return new LinkedHashSet<>(values)
+                .stream()
+                        .filter(value -> parcel.matcher(value).find() && sameRegion(raw, value))
+                        .toList();
     }
+
     private static final Pattern PARCEL = Pattern.compile("([가-힣\\d]+(?:동|리|로|길))\\s+(산\\s*)?(\\d+(?:-\\d+)?)");
     /** 주소에서 '동·리·로·길 + 번지' 부분만 뽑아 비교용 문자열로 만든다(예: '야당동 123-4'). */
     static String parcel(String value) {
@@ -198,11 +254,21 @@ public class AddressLocator {
         double x = row.path("x").asDouble(Double.NaN), y = row.path("y").asDouble(Double.NaN);
         boolean coord = x >= 124 && x <= 132 && y >= 32 && y <= 40;
         String type = row.path("address_type").asText("");
-        String actual = !row.path("address").path("address_name").asText("").isBlank() ? row.path("address").path("address_name").asText()
-            : !row.path("road_address").path("address_name").asText("").isBlank() ? row.path("road_address").path("address_name").asText() : row.path("address_name").asText("");
+        String actual = !row.path("address").path("address_name").asText("").isBlank()
+                ? row.path("address").path("address_name").asText()
+                : !row.path("road_address").path("address_name").asText("").isBlank()
+                        ? row.path("road_address").path("address_name").asText()
+                        : row.path("address_name").asText("");
         String requested = parcel(candidate);
-        boolean matches = requested != null && Stream.of(row.path("address").path("address_name").asText(""), row.path("road_address").path("address_name").asText(""), row.path("address_name").asText(""))
-            .anyMatch(value -> requested.equals(parcel(value)));
-        return coord && (type.equals("REGION_ADDR") || type.equals("ROAD_ADDR")) && matches && sameRegion(address, actual);
+        boolean matches = requested != null
+                && Stream.of(
+                                row.path("address").path("address_name").asText(""),
+                                row.path("road_address").path("address_name").asText(""),
+                                row.path("address_name").asText(""))
+                        .anyMatch(value -> requested.equals(parcel(value)));
+        return coord
+                && (type.equals("REGION_ADDR") || type.equals("ROAD_ADDR"))
+                && matches
+                && sameRegion(address, actual);
     }
 }

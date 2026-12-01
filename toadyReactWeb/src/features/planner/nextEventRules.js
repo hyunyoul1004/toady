@@ -40,14 +40,21 @@ export function nextPlannerEvent(items = [], today) {
   // 같은 날 첫 일정이 있는 다른 공고 수('외 N곳'에 쓴다).
   const sameDay = groups.filter(group => group.events[0].date === event.date).length - 1;
   return {
-    id: item.id, houseNm: item.summary.houseNm || '공고', date: event.date, days: daysUntil(event.date, today),
-    when: dayWord(event.date, today), action, othersSameDay: sameDay,
-    text: `${dayWord(event.date, today)} ${action}`
+    id: item.id,
+    houseNm: item.summary.houseNm || '공고',
+    date: event.date,
+    days: daysUntil(event.date, today),
+    when: dayWord(event.date, today),
+    action,
+    othersSameDay: sameDay,
+    text: `${dayWord(event.date, today)} ${action}`,
   };
 }
 
 /** 나의 청약 빈 화면 추천: 이번 주 접수 중인 공고를 먼저, 모자라면 접수 예정으로 채운다(이미 저장한 공고 제외). */
 export function weeklyPicks(weekly, savedIds = [], limit = 3) {
   const saved = new Set(savedIds);
-  return byStatus(weekly?.current || []).filter(item => item?.id && item.status !== 'CLOSED' && !saved.has(item.id)).slice(0, limit);
+  return byStatus(weekly?.current || [])
+    .filter(item => item?.id && item.status !== 'CLOSED' && !saved.has(item.id))
+    .slice(0, limit);
 }

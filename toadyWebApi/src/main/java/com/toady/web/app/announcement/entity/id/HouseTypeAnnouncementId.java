@@ -1,10 +1,9 @@
 package com.toady.web.app.announcement.entity.id;
 
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
 
 /**
  * 공고와 주택형으로 구성된 행의 복합 식별자입니다.

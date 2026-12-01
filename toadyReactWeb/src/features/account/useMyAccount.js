@@ -10,7 +10,12 @@ import { ACCOUNT_KEY, accountApi } from './accountApi';
  */
 export function useMyAccount() {
   const userSeq = useAuthStore(state => state.user?.userSeq ?? null);
-  return useQuery({ queryKey: [...ACCOUNT_KEY, userSeq], queryFn: accountApi.summary, enabled: userSeq != null, staleTime: 60000 });
+  return useQuery({
+    queryKey: [...ACCOUNT_KEY, userSeq],
+    queryFn: accountApi.summary,
+    enabled: userSeq != null,
+    staleTime: 60000,
+  });
 }
 
 /** 내 프로필 캐릭터 키(없거나 로그아웃이면 null) */
@@ -26,22 +31,36 @@ const SEEN_KEY = userSeq => `toady.replies.seen.${userSeq}`;
 const seenListeners = new Set();
 /** 이 기기에서 마지막으로 본 답글 번호(없으면 null) */
 export function readSeen(userSeq) {
-  try { const value = Number(localStorage.getItem(SEEN_KEY(userSeq))); return Number.isFinite(value) && value > 0 ? value : null; } catch { return null; }
+  try {
+    const value = Number(localStorage.getItem(SEEN_KEY(userSeq)));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
 }
 /** 답글을 본 것으로 기록한다. 더 큰 번호일 때만 저장하고, 구독 중인 화면(useMyReplies)에 바로 알린다. */
 export function markRepliesSeen(userSeq, latestSeq) {
   if (userSeq == null || !latestSeq) return;
   const before = readSeen(userSeq);
   if (before && before >= latestSeq) return;
-  try { localStorage.setItem(SEEN_KEY(userSeq), String(latestSeq)); } catch { /* 기억하지 못하면 다음에 다시 새 답글로 보인다 */ }
+  try {
+    localStorage.setItem(SEEN_KEY(userSeq), String(latestSeq));
+  } catch {
+    /* 기억하지 못하면 다음에 다시 새 답글로 보인다 */
+  }
   seenListeners.forEach(listener => listener());
 }
 // 다른 탭에서 답글을 확인해도(localStorage 변경) 이 탭의 새 답글 표시가 바로 꺼지게 storage 이벤트도 듣는다.
 function subscribeSeen(listener) {
   seenListeners.add(listener);
-  const onStorage = event => { if (!event.key || event.key.startsWith('toady.replies.seen.')) listener(); };
+  const onStorage = event => {
+    if (!event.key || event.key.startsWith('toady.replies.seen.')) listener();
+  };
   window.addEventListener('storage', onStorage);
-  return () => { seenListeners.delete(listener); window.removeEventListener('storage', onStorage); };
+  return () => {
+    seenListeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 /**
@@ -51,14 +70,18 @@ function subscribeSeen(listener) {
  */
 export function useMyReplies() {
   const userSeq = useAuthStore(state => state.user?.userSeq ?? null);
-  const seen = useSyncExternalStore(subscribeSeen, () => (userSeq == null ? null : readSeen(userSeq)), () => null);
+  const seen = useSyncExternalStore(
+    subscribeSeen,
+    () => (userSeq == null ? null : readSeen(userSeq)),
+    () => null
+  );
   const query = useQuery({
     queryKey: [...ACCOUNT_KEY, 'replies', userSeq],
     queryFn: () => accountApi.replies(readSeen(userSeq)),
     enabled: userSeq != null,
     staleTime: 60000,
     refetchInterval: 300000,
-    refetchOnWindowFocus: true
+    refetchOnWindowFocus: true,
   });
   const data = query.data;
   const unread = !data || (seen && data.latestSeq && seen >= data.latestSeq) ? 0 : Number(data.unread || 0);

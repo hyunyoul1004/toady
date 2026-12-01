@@ -31,12 +31,17 @@ export function periodDays(startValue, endValue) {
   const end = normalizeScheduleDate(endValue);
   const last = end && end > start ? end : start;
   const days = [];
-  for (let day = start, count = 0; day <= last && count <= MAX_PERIOD_DAYS; day = addDays(day, 1), count += 1) days.push(day);
+  for (let day = start, count = 0; day <= last && count <= MAX_PERIOD_DAYS; day = addDays(day, 1), count += 1)
+    days.push(day);
   return days;
 }
 
 // 순위별 지역 컬럼. 지역 이름은 달력 줄에 '1순위(해당지역/경기)'처럼 붙는다.
-const RANK_AREAS = [['해당지역', 'Crsparea'], ['경기', 'EtcGg'], ['기타지역', 'EtcArea']];
+const RANK_AREAS = [
+  ['해당지역', 'Crsparea'],
+  ['경기', 'EtcGg'],
+  ['기타지역', 'EtcArea'],
+];
 
 /**
  * 한 순위의 지역별 접수일 → [{ inDate, areaLabel, ongoing, periodEnd }].
@@ -47,9 +52,11 @@ const RANK_AREAS = [['해당지역', 'Crsparea'], ['경기', 'EtcGg'], ['기타�
  * 신청 가능일(날짜 집합)은 예전과 같다: 지역별 Rcptde~Endde의 모든 날(서버 ApplyDays.java와 같은 숫자).
  */
 function rankDays(item, rank) {
-  const periods = RANK_AREAS.map(([label, key]) => ({ label, days: periodDays(item[`gnrlRnk${rank}${key}Rcptde`], item[`gnrlRnk${rank}${key}Endde`]) }))
-    .filter((period) => period.days.length);
-  const multi = new Set(periods.map((period) => `${period.days[0]}~${period.days.at(-1)}`)).size > 1;
+  const periods = RANK_AREAS.map(([label, key]) => ({
+    label,
+    days: periodDays(item[`gnrlRnk${rank}${key}Rcptde`], item[`gnrlRnk${rank}${key}Endde`]),
+  })).filter(period => period.days.length);
+  const multi = new Set(periods.map(period => `${period.days[0]}~${period.days.at(-1)}`)).size > 1;
   const byDate = new Map();
   periods.forEach(({ label, days }) => {
     const end = days.at(-1);
@@ -58,16 +65,21 @@ function rankDays(item, rank) {
       byDate.get(day).push({ label, start: index === 0, end });
     });
   });
-  return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([inDate, areas]) => {
-    const starting = areas.filter((area) => area.start);
-    const shown = starting.length ? starting : areas;
-    return {
-      inDate,
-      areaLabel: multi ? shown.map((area) => area.label).join('/') : '',
-      ongoing: !starting.length,
-      periodEnd: shown.map((area) => area.end).sort().at(-1)
-    };
-  });
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([inDate, areas]) => {
+      const starting = areas.filter(area => area.start);
+      const shown = starting.length ? starting : areas;
+      return {
+        inDate,
+        areaLabel: multi ? shown.map(area => area.label).join('/') : '',
+        ongoing: !starting.length,
+        periodEnd: shown
+          .map(area => area.end)
+          .sort()
+          .at(-1),
+      };
+    });
 }
 
 /**
@@ -91,8 +103,8 @@ function periodRows(stage, startValue, endValue) {
  */
 export function applySchedules(item = {}) {
   if ((item.type || 'apt') !== 'apt') return periodRows(null, item.rceptBgnde, item.rceptEndde);
-  const rank1 = rankDays(item, 1).map((row) => ({ stage: '02', ...row }));
-  const rank2 = rankDays(item, 2).map((row) => ({ stage: '03', ...row }));
+  const rank1 = rankDays(item, 1).map(row => ({ stage: '02', ...row }));
+  const rank2 = rankDays(item, 2).map(row => ({ stage: '03', ...row }));
   // 순위 접수일이 하나도 없으면 접수 기간 전체를 1순위 칸으로 보여 준다(예전과 같은 유형 코드).
   if (!rank1.length && !rank2.length) return periodRows('02', item.rceptBgnde, item.rceptEndde);
   const rows = [];
@@ -100,7 +112,8 @@ export function applySchedules(item = {}) {
     rows.push(...periodRows('01', item.spsplyRceptBgnde, item.spsplyRceptEndde));
   } else {
     const start = normalizeScheduleDate(item.rceptBgnde);
-    if (start && (!rank1.length || start < rank1[0].inDate)) rows.push({ stage: '01', inDate: start, areaLabel: '', ongoing: false, periodEnd: start });
+    if (start && (!rank1.length || start < rank1[0].inDate))
+      rows.push({ stage: '01', inDate: start, areaLabel: '', ongoing: false, periodEnd: start });
   }
   return [...rows, ...rank1, ...rank2];
 }
@@ -110,12 +123,19 @@ export function applySchedules(item = {}) {
  * announcementApi.getAnnouncements가 공고 정보(base)와 합쳐 달력(calendarGroup)에 넘긴다.
  */
 export function scheduleRows(item = {}, typeCode = '01') {
-  return applySchedules(item).map((row) => ({ rceptSe: row.stage || typeCode, inDate: row.inDate, areaLabel: row.areaLabel, ongoing: row.ongoing, periodEnd: row.periodEnd, alwaysOpen: Boolean(row.alwaysOpen) }));
+  return applySchedules(item).map(row => ({
+    rceptSe: row.stage || typeCode,
+    inDate: row.inDate,
+    areaLabel: row.areaLabel,
+    ongoing: row.ongoing,
+    periodEnd: row.periodEnd,
+    alwaysOpen: Boolean(row.alwaysOpen),
+  }));
 }
 
 /** 신청 가능한 날짜(오름차순, 중복 없음). */
 export function applyDays(item) {
-  return [...new Set(applySchedules(item).map((row) => row.inDate))].sort();
+  return [...new Set(applySchedules(item).map(row => row.inDate))].sort();
 }
 
 /** 그날 신청할 수 있는지. */

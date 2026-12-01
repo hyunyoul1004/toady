@@ -21,7 +21,10 @@ export function passwordProblem(value) {
 /** 서버가 정한 비밀번호 재설정 인증코드 재요청 대기 시간(4분). */
 export const RESEND_WAIT_MS = 4 * 60 * 1000;
 /** 이메일 비교용: 앞뒤 공백을 지우고 소문자로. */
-export const normalizeEmail = value => String(value ?? '').trim().toLowerCase();
+export const normalizeEmail = value =>
+  String(value ?? '')
+    .trim()
+    .toLowerCase();
 /**
  * 인증코드 재요청까지 남은 시간(ms). sent는 { email, at }(마지막으로 보낸 이메일과 시각).
  * 지금 입력한 이메일이 보낸 이메일과 같을 때만 기다리게 한다(오타를 고친 이메일은 바로 받을 수 있게).

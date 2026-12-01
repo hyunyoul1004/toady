@@ -1,10 +1,9 @@
 package com.toady.web.app.announcement.entity.id;
 
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
 
 /**
  * 오피스텔·도시형 경쟁률(TB_URBTY_OFCTL_LTTOT_PBLANC_CMPET)의 복합키.

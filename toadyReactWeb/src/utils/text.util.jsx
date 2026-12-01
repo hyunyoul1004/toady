@@ -8,11 +8,11 @@ export function isEmail(email) {
 /**
  * 백엔드 서버에서 내려오는 메시지에 포함된 <br>, <br/>, \n 등의 개행 문자를
  * React <br /> 엘리먼트로 안전하게 분할 렌더링하는 헬퍼 함수
- * 
+ *
  * @param {string|any} msg
  * @returns {React.ReactNode}
  */
-export const formatServerMessage = (msg) => {
+export const formatServerMessage = msg => {
   if (!msg || typeof msg !== 'string') return msg;
   const lines = msg.split(/<br\s*\/?>|\r?\n/gi);
   // 문자열 그대로 HTML로 넣지 않고(dangerouslySetInnerHTML 미사용) 줄마다 나눠 그려서 스크립트 삽입을 막는다.
@@ -24,4 +24,3 @@ export const formatServerMessage = (msg) => {
     </React.Fragment>
   ));
 };
-

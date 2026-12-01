@@ -39,9 +39,17 @@ export function fundPlan({ price, depositRate = 0.1, midRate = 0.6, midLoan = tr
   const moveInCash = Math.max(0, moveInRaw) + tax;
   const ownTotal = deposit + middleCash + moveInCash;
   return {
-    price, deposit, middle, balance, mortgage, tax, middleCash, moveInCash,
-    ownTotal, surplusLoan: Math.max(0, -moveInRaw),
+    price,
+    deposit,
+    middle,
+    balance,
+    mortgage,
+    tax,
+    middleCash,
+    moveInCash,
+    ownTotal,
+    surplusLoan: Math.max(0, -moveInRaw),
     shortage: Math.max(0, ownTotal - Math.max(0, Number(cash) || 0)),
-    depositShortage: Math.max(0, deposit - Math.max(0, Number(cash) || 0))
+    depositShortage: Math.max(0, deposit - Math.max(0, Number(cash) || 0)),
   };
 }

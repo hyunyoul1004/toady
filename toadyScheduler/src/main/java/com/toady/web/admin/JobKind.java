@@ -14,10 +14,20 @@ public enum JobKind {
 
     /** DB의 종류 이름을 읽는다. 이 버전이 모르는 종류(새 버전이 넣은 행)는 null(건너뜀). */
     public static JobKind parse(String name) {
-        try { return name == null ? null : valueOf(name); } catch (IllegalArgumentException unknown) { return null; }
+        try {
+            return name == null ? null : valueOf(name);
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
     }
 
     private final String label;
-    JobKind(String label) { this.label = label; }
-    public String getLabel() { return label; }
+
+    JobKind(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
 }

@@ -8,6 +8,7 @@ import com.toady.web.core.util.CmnUtils;
 import com.toady.web.core.util.email.EmailDeliveryException;
 import com.toady.web.core.util.email.MailGate;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import jakarta.validation.Valid;
 
 /**
  * packageName    : com.toady.web.app.certify.controller
@@ -67,7 +66,6 @@ public class CertifyController {
         return certifyService.certifyCheck(param);
     }
 
-
     /** 가입 인증 메일을 다시 보낸다. 가입 여부와 상관없이 항상 같은 응답을 돌려준다. */
     @Operation(summary = "가입 인증 메일 재발송", tags = "인증 API")
     @PostMapping("/resend-account-verification")
@@ -91,7 +89,7 @@ public class CertifyController {
      */
     @Operation(summary = "비밀번호 찾기 인증번호 요청", description = "비밀번호 찾기 인증번호 요청", tags = "인증 API")
     @PostMapping("/find-password-request-certify")
-    public ResponseEntity<ResData> findPasswordRequestCertify(@Valid @RequestBody CertifyDTO.UserInfo userInfo){
+    public ResponseEntity<ResData> findPasswordRequestCertify(@Valid @RequestBody CertifyDTO.UserInfo userInfo) {
         long started = System.nanoTime();
         try {
             return mailGate.run(() -> certifyService.findPasswordRequestCertify(userInfo));
@@ -111,7 +109,11 @@ public class CertifyController {
     private void padResponse(long started) {
         long remaining = mailResponseMinMillis - (System.nanoTime() - started) / 1_000_000;
         if (remaining <= 0) return;
-        try { Thread.sleep(remaining); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        try {
+            Thread.sleep(remaining);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -121,9 +123,11 @@ public class CertifyController {
      */
     @Operation(summary = "비밀번호 찾기 인증번호 확인 및 비밀번호 변경", description = "비밀번호 찾기 인증번호 확인 및 비밀번호 변경", tags = "인증 API")
     @PostMapping("/certify-confrim-and-password-change")
-    public ResponseEntity<ResData> certifyConfrimAndPasswordChange(@Valid @RequestBody CertifyDTO.PasswordChange param, BindingResult result){
+    public ResponseEntity<ResData> certifyConfrimAndPasswordChange(
+            @Valid @RequestBody CertifyDTO.PasswordChange param, BindingResult result) {
         if (result.hasErrors()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ResData.of(ResultCode.VALID_ERROR.getCode(), CmnUtils.getErrMsg(result, '\n')));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ResData.of(ResultCode.VALID_ERROR.getCode(), CmnUtils.getErrMsg(result, '\n')));
         }
 
         return certifyService.certifyConfrimAndPasswordChange(param);

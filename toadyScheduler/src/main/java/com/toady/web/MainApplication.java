@@ -17,10 +17,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class MainApplication {
 
-	/** 실행 전에 .env.local의 값을 시스템 속성으로 채운 뒤 Spring을 띄운다(IntelliJ 직접 실행용). */
-	public static void main(String[] args) {
-		LocalEnvironment.loadMissingProperties();
-		SpringApplication.run(MainApplication.class, args);
-	}
-
+    /** 실행 전에 .env.local의 값을 시스템 속성으로 채운 뒤 Spring을 띄운다(IntelliJ 직접 실행용). */
+    public static void main(String[] args) {
+        LocalEnvironment.loadMissingProperties();
+        SpringApplication.run(MainApplication.class, args);
+    }
 }

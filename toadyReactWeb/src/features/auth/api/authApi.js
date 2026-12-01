@@ -57,7 +57,7 @@ export const authApi = {
    */
   async confirmPasswordChange(params) {
     return publicPost('/webApi/certify/certify-confrim-and-password-change', params);
-  }
+  },
 };
 
 export default authApi;

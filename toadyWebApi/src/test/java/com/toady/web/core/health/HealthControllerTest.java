@@ -1,16 +1,17 @@
 package com.toady.web.core.health;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
 class HealthControllerTest {
     private final JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
-    private final HealthController controller = new HealthController(jdbcTemplate, com.toady.web.core.redis.RedisStore.disabled());
+    private final HealthController controller =
+            new HealthController(jdbcTemplate, com.toady.web.core.redis.RedisStore.disabled());
 
     @Test
     void reportsReadyWhenDatabaseIsReachable() {

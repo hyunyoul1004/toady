@@ -9,10 +9,11 @@ import { announcementShareUrl, announcementShareImage, shareLabel } from '@/feat
 
 const DEFAULT_SEO = {
   title: 'TOADY 두껍아 - 청약 일정, 분양 정보 및 부동산 커뮤니티',
-  description: '전국 아파트, 오피스텔, 무순위(줍줍) 청약 일정, 분양가, 경쟁률, 당첨가점 및 실시간 청약 커뮤니티 플랫폼 TOADY(두껍아)',
+  description:
+    '전국 아파트, 오피스텔, 무순위(줍줍) 청약 일정, 분양가, 경쟁률, 당첨가점 및 실시간 청약 커뮤니티 플랫폼 TOADY(두껍아)',
   keywords: '청약, 아파트청약, 청약일정, 무순위, 줍줍, 분양가, 청약경쟁률, 당첨가점, 부동산커뮤니티, 두껍아, TOADY',
   url: 'https://www.toady.co.kr/',
-  image: 'https://www.toady.co.kr/og/toady-og-2026.png'
+  image: 'https://www.toady.co.kr/og/toady-og-2026.png',
 };
 
 // 찾은 태그가 없거나 값이 비면 아무것도 하지 않는다.
@@ -39,7 +40,7 @@ function setLinkHref(selector, href) {
  * @param {string} [scoreText] 경쟁률 탭에서 설명 앞에 붙일 가점 요약 문구
  * 대표 주소(canonical)는 탭과 상관없이 공고 하나로 모은다. 검색엔진이 같은 공고를 여러 주소로 나눠 보지 않게 하려는 것이다.
  */
-export function updateAnnouncementSeo(detailData,tab='detail',scoreText='') {
+export function updateAnnouncementSeo(detailData, tab = 'detail', scoreText = '') {
   if (!detailData || !detailData.houseNm) return;
 
   const houseNm = detailData.houseNm || '분양 공고';
@@ -47,10 +48,10 @@ export function updateAnnouncementSeo(detailData,tab='detail',scoreText='') {
   const scale = detailData.supplyScale || '';
   const date = detailData.subscriptDate || detailData.applicationDate || '';
   const seq = detailData.subscriptSeq || '';
-  const fullUrl = announcementShareUrl(seq,tab);
-  const canonicalUrl=announcementShareUrl(seq);
-  const imageUrl=announcementShareImage(seq,tab);
-  const title=`${houseNm} | ${tab==='rate' && scoreText?'청약 경쟁률·당첨가점':shareLabel(tab)} · TOADY`;
+  const fullUrl = announcementShareUrl(seq, tab);
+  const canonicalUrl = announcementShareUrl(seq);
+  const imageUrl = announcementShareImage(seq, tab);
+  const title = `${houseNm} | ${tab === 'rate' && scoreText ? '청약 경쟁률·당첨가점' : shareLabel(tab)} · TOADY`;
 
   // 1. 브라우저 탭 타이틀
   const pageTitle = title;
@@ -67,16 +68,16 @@ export function updateAnnouncementSeo(detailData,tab='detail',scoreText='') {
 
   // 4. OpenGraph (카카오톡, 네이버 카페/블로그 공유 시 카드)
   setMetaContent('#og-title', title);
-  setMetaContent('#og-image',imageUrl);
-  setMetaContent('meta[property="og:image"]',imageUrl);
-  setMetaContent('meta[name="twitter:image"]',imageUrl);
-  setMetaContent('#og-description', `${scoreText?scoreText+' | ':''}${location} | ${scale} | 접수: ${date}`);
+  setMetaContent('#og-image', imageUrl);
+  setMetaContent('meta[property="og:image"]', imageUrl);
+  setMetaContent('meta[name="twitter:image"]', imageUrl);
+  setMetaContent('#og-description', `${scoreText ? scoreText + ' | ' : ''}${location} | ${scale} | 접수: ${date}`);
   setMetaContent('#og-url', fullUrl);
   setMetaContent('meta[property="og:url"]', fullUrl);
 
   // 5. Twitter Card
   setMetaContent('#twitter-title', title);
-  setMetaContent('#twitter-description', `${scoreText?scoreText+' | ':''}${location} | ${scale} | 접수: ${date}`);
+  setMetaContent('#twitter-description', `${scoreText ? scoreText + ' | ' : ''}${location} | ${scale} | 접수: ${date}`);
 
   // 6. 검색엔진 캐노니컬 URL
   setLinkHref('#canonical-url', canonicalUrl);
@@ -96,8 +97,8 @@ export function updateAnnouncementSeo(detailData,tab='detail',scoreText='') {
       address: {
         '@type': 'PostalAddress',
         streetAddress: location,
-        addressCountry: 'KR'
-      }
+        addressCountry: 'KR',
+      },
     };
     ldScript.textContent = JSON.stringify(structuredData);
   }
@@ -113,9 +114,9 @@ export function resetDefaultSeo() {
   setMetaContent('#meta-keywords', DEFAULT_SEO.keywords);
 
   setMetaContent('#og-title', DEFAULT_SEO.title);
-  setMetaContent('#og-image',DEFAULT_SEO.image);
-  setMetaContent('meta[property="og:image"]',DEFAULT_SEO.image);
-  setMetaContent('meta[name="twitter:image"]',DEFAULT_SEO.image);
+  setMetaContent('#og-image', DEFAULT_SEO.image);
+  setMetaContent('meta[property="og:image"]', DEFAULT_SEO.image);
+  setMetaContent('meta[name="twitter:image"]', DEFAULT_SEO.image);
   setMetaContent('#og-description', DEFAULT_SEO.description);
   setMetaContent('#og-url', DEFAULT_SEO.url);
   setMetaContent('meta[property="og:url"]', DEFAULT_SEO.url);
@@ -136,13 +137,12 @@ export function resetDefaultSeo() {
       description: DEFAULT_SEO.description,
       potentialAction: {
         '@type': 'SearchAction',
-        'target': 'https://www.toady.co.kr/?search={search_term_string}',
-        'query-input': 'required name=search_term_string'
-      }
+        target: 'https://www.toady.co.kr/?search={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
     });
   }
 }
-
 
 /**
  * 도구·안내 화면(예: 가점 계산기, 지역 캘린더)의 제목·설명·대표 주소. 화면을 떠날 때 resetDefaultSeo로 되돌린다.
@@ -153,7 +153,8 @@ export function updatePageSeo({ title, description, path }) {
   resetDefaultSeo();
   const url = new URL(path || '/', 'https://www.toady.co.kr').href;
   document.title = title;
-  for (const selector of ['#meta-description', 'meta[name="description"]', '#og-description', '#twitter-description']) setMetaContent(selector, description);
+  for (const selector of ['#meta-description', 'meta[name="description"]', '#og-description', '#twitter-description'])
+    setMetaContent(selector, description);
   for (const selector of ['#og-title', '#twitter-title']) setMetaContent(selector, title);
   setMetaContent('#og-url', url);
   setMetaContent('meta[property="og:url"]', url);
@@ -170,5 +171,7 @@ export function setPageRobots(content) {
   if (!el) return () => {};
   const previous = el.getAttribute('content');
   el.setAttribute('content', content);
-  return () => { if (previous != null) el.setAttribute('content', previous); };
+  return () => {
+    if (previous != null) el.setAttribute('content', previous);
+  };
 }

@@ -1,12 +1,11 @@
 package com.toady.web.app.announcement.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
-import io.swagger.v3.oas.annotations.media.Schema;
-import org.springframework.format.annotation.DateTimeFormat;
-
 import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /**
  * 공고 목록 조회에 사용하는 지역·키워드·기간 필터와 페이지 조건입니다.
@@ -31,7 +30,10 @@ public class AnnouncementSearch {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
-    @Schema(description = "true면 startDate~endDate를 접수 시작일이 아니라 접수 기간(시작일~종료일)과 겹치는지로 본다. 달력이 지난달에 시작해 이번 달까지 접수하는 공고를 함께 받을 때 쓴다.", example = "true")
+    @Schema(
+            description =
+                    "true면 startDate~endDate를 접수 시작일이 아니라 접수 기간(시작일~종료일)과 겹치는지로 본다. 달력이 지난달에 시작해 이번 달까지 접수하는 공고를 함께 받을 때 쓴다.",
+            example = "true")
     private boolean overlap;
 
     @Schema(description = "조회할 페이지(0부터 시작, 통합 목록은 (page+1)×size 최대 1000)", minimum = "0", example = "0")

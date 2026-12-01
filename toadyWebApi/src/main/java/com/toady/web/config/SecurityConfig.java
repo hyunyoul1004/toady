@@ -1,11 +1,13 @@
 package com.toady.web.config;
 
+import com.toady.web.app.user.repository.UserRepository;
 import com.toady.web.core.security.ApiSecurityError;
 import com.toady.web.core.security.jwt.JwtProvider;
-import com.toady.web.app.user.repository.UserRepository;
 import com.toady.web.core.security.jwt.filter.JwtAuthenticationFilter;
 import com.toady.web.core.security.jwt.impl.JwtProviderImpl;
 import com.toady.web.core.security.service.SimpleUserDetailsService;
+import java.util.Arrays;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -22,9 +24,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * 스프링 시큐리티 설정. 모든 HTTP 요청은 여기서 만든 필터 체인을 먼저 지난다.
@@ -62,30 +61,32 @@ public class SecurityConfig {
      * 그 밖의 권한 확인(작성자 본인인지 등)은 각 서비스에서 직접 한다.
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            JwtAuthenticationFilter jwtAuthenticationFilter
-    ) throws Exception {
-        http
-                .cors(Customizer.withDefaults())
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter)
+            throws Exception {
+        http.cors(Customizer.withDefaults())
                 // 일반 회원은 Bearer JWT로 인증한다. Basic challenge는 브라우저 자체 로그인 창을 띄운다.
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
-                .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, exception) ->
-                                ApiSecurityError.unauthorized(response))
-                        .accessDeniedHandler((request, response, exception) ->
-                                ApiSecurityError.forbidden(response)))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                                (request, response, exception) -> ApiSecurityError.unauthorized(response))
+                        .accessDeniedHandler((request, response, exception) -> ApiSecurityError.forbidden(response)))
                 // 쿠키 세션이 아니라 헤더 토큰으로 인증하므로 CSRF 토큰 검사는 끈다
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .userDetailsService(userDetailsService)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/v1/me/**").authenticated()
-                        .requestMatchers("/webApi/user/login", "/webApi/user/regUser",
-                                "/webApi/certify/**", "/api/v1/**", "/swagger-ui/**",
-                                "/v3/api-docs/**").permitAll()
-                        .anyRequest().permitAll())
+                        .requestMatchers("/api/v1/me/**")
+                        .authenticated()
+                        .requestMatchers(
+                                "/webApi/user/login",
+                                "/webApi/user/regUser",
+                                "/webApi/certify/**",
+                                "/api/v1/**",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**")
+                        .permitAll()
+                        .anyRequest()
+                        .permitAll())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -103,8 +104,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             // @Value: application.yml 등에서 ${...} 키의 값을 읽어 주입한다
-            @Value("${toady.web.allowed-origins}") String allowedOrigins
-    ) {
+            @Value("${toady.web.allowed-origins}") String allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)

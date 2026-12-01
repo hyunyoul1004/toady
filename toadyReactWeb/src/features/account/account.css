@@ -1,95 +1,495 @@
 /* 내 정보 화면. 나의 청약(planner)과 같은 색·여백 체계를 쓴다. */
-.account-page{max-width:760px;margin:12px auto 56px;color:#172b42;font-size:14px;--acc-line:#e5ebf2;--acc-muted:#718096;--acc-blue:#2563eb}
-.account-page h1,.account-page h2,.account-page p{margin:0}
-.account-page a{text-decoration:none;color:inherit}
-.account-page .MuiButton-root{text-transform:none;border-radius:10px;font-weight:650;font-size:13px}
-.account-hero{padding:20px 0 22px}
-.account-eyebrow{display:block;color:#71839b;font-size:10px;letter-spacing:2px;font-weight:750;margin-bottom:8px}
-.account-hero h1{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.3}
-.account-hero p{margin-top:8px;color:var(--acc-muted);line-height:1.6}
-.account-card{background:#fff;border:1px solid var(--acc-line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
-.account-card h2{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:750;letter-spacing:-.3px;margin-bottom:6px}
-.account-card h2 .MuiSvgIcon-root{color:#64748b}
-.account-profile{display:flex;align-items:center;gap:16px}
-.account-avatar{flex-shrink:0;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#dbeafe,#e0e7ff);color:#1e40af;font-size:22px;font-weight:800}
-.account-profile-text{display:flex;flex-direction:column;min-width:0}
-.account-profile-text strong{font-size:20px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
-.account-profile-text span{color:#475569;overflow-wrap:anywhere}
-.account-profile-text small{color:var(--acc-muted);font-size:12px;margin-top:2px}
-.account-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.account-stat{position:relative;background:#fff;border:1px solid var(--acc-line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.account-stat>.MuiSvgIcon-root:first-child{color:#94a3b8;font-size:20px}
-.account-stat span{font-size:12px;color:var(--acc-muted);font-weight:650}
-.account-stat b{font-size:22px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-a.account-stat:hover{border-color:#bfdbfe;background:#f8fbff}
-.account-chevron{position:absolute;right:10px;top:12px;color:#cbd5e1}
-.account-row,.account-link-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #f1f5f9}
-.account-card h2+.account-row,.account-card h2+.account-link-row{border-top:0}
-.account-row>div,.account-link-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.account-row .MuiButton-root{flex-shrink:0}
-.account-label{font-size:12px;color:var(--acc-muted);font-weight:650}
-.account-value{font-weight:700;color:#1e293b;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:6px}
-.account-row small,.account-link-row small{color:var(--acc-muted);font-size:12px;line-height:1.6;word-break:keep-all}
-.account-link-row{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;text-align:left;cursor:pointer;color:inherit}
-.account-link-row>.MuiSvgIcon-root{color:#cbd5e1;flex-shrink:0}
-.account-link-row:hover .account-value{color:var(--acc-blue)}
-.account-form{display:flex;flex-direction:column;gap:12px;padding:4px 0 16px}
-.account-form-actions{display:flex;justify-content:flex-end;gap:8px}
-.account-note{font-size:12px;color:var(--acc-muted);line-height:1.6}
-.account-danger .account-value{color:#b91c1c}
-.account-empty,.account-farewell{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 22px}
-.account-empty>.MuiSvgIcon-root{font-size:40px;color:#94a3b8}
-.account-empty h2{justify-content:center;margin:0}
-.account-empty p,.account-farewell p{color:var(--acc-muted);line-height:1.7;max-width:420px}
-.account-farewell h1{font-size:24px;font-weight:800}
-@media(max-width:600px){
-  .account-page{margin:4px 0 40px}
-  .account-hero{padding:12px 0 16px}
-  .account-hero h1{font-size:24px}
-  .account-card{padding:16px;border-radius:14px}
-  .account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .account-row{align-items:flex-start}
-  .account-row .MuiButton-root{margin-top:2px}
-  .account-form-actions .MuiButton-root{flex:1;min-height:42px}
+.account-page {
+  max-width: 760px;
+  margin: 12px auto 56px;
+  color: #172b42;
+  font-size: 14px;
+  --acc-line: #e5ebf2;
+  --acc-muted: #718096;
+  --acc-blue: #2563eb;
+}
+.account-page h1,
+.account-page h2,
+.account-page p {
+  margin: 0;
+}
+.account-page a {
+  text-decoration: none;
+  color: inherit;
+}
+.account-page .MuiButton-root {
+  text-transform: none;
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.account-hero {
+  padding: 20px 0 22px;
+}
+.account-eyebrow {
+  display: block;
+  color: #71839b;
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.account-hero h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.3;
+}
+.account-hero p {
+  margin-top: 8px;
+  color: var(--acc-muted);
+  line-height: 1.6;
+}
+.account-card {
+  background: #fff;
+  border: 1px solid var(--acc-line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 14px;
+}
+.account-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+  margin-bottom: 6px;
+}
+.account-card h2 .MuiSvgIcon-root {
+  color: #64748b;
+}
+.account-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.account-avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+  color: #1e40af;
+  font-size: 22px;
+  font-weight: 800;
+}
+.account-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.account-profile-text strong {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+}
+.account-profile-text span {
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+.account-profile-text small {
+  color: var(--acc-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.account-stat {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--acc-line);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.account-stat > .MuiSvgIcon-root:first-child {
+  color: #94a3b8;
+  font-size: 20px;
+}
+.account-stat span {
+  font-size: 12px;
+  color: var(--acc-muted);
+  font-weight: 650;
+}
+.account-stat b {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+a.account-stat:hover {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+}
+.account-chevron {
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  color: #cbd5e1;
+}
+.account-row,
+.account-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #f1f5f9;
+}
+.account-card h2 + .account-row,
+.account-card h2 + .account-link-row {
+  border-top: 0;
+}
+.account-row > div,
+.account-link-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.account-row .MuiButton-root {
+  flex-shrink: 0;
+}
+.account-label {
+  font-size: 12px;
+  color: var(--acc-muted);
+  font-weight: 650;
+}
+.account-value {
+  font-weight: 700;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-row small,
+.account-link-row small {
+  color: var(--acc-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.account-link-row {
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.account-link-row > .MuiSvgIcon-root {
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+.account-link-row:hover .account-value {
+  color: var(--acc-blue);
+}
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 16px;
+}
+.account-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.account-note {
+  font-size: 12px;
+  color: var(--acc-muted);
+  line-height: 1.6;
+}
+.account-danger .account-value {
+  color: #b91c1c;
+}
+.account-empty,
+.account-farewell {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 22px;
+}
+.account-empty > .MuiSvgIcon-root {
+  font-size: 40px;
+  color: #94a3b8;
+}
+.account-empty h2 {
+  justify-content: center;
+  margin: 0;
+}
+.account-empty p,
+.account-farewell p {
+  color: var(--acc-muted);
+  line-height: 1.7;
+  max-width: 420px;
+}
+.account-farewell h1 {
+  font-size: 24px;
+  font-weight: 800;
+}
+@media (max-width: 600px) {
+  .account-page {
+    margin: 4px 0 40px;
+  }
+  .account-hero {
+    padding: 12px 0 16px;
+  }
+  .account-hero h1 {
+    font-size: 24px;
+  }
+  .account-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .account-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-row {
+    align-items: flex-start;
+  }
+  .account-row .MuiButton-root {
+    margin-top: 2px;
+  }
+  .account-form-actions .MuiButton-root {
+    flex: 1;
+    min-height: 42px;
+  }
 }
 
 /* 프로필 캐릭터(ProfileAvatar) */
-.account-avatar-button{position:relative;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;flex-shrink:0}
-.account-avatar-button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
-.account-avatar-edit{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;display:grid;place-items:center;border:2px solid #fff}
-.account-avatar-edit .MuiSvgIcon-root{font-size:13px}
-.account-icon-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:6px 0 14px}
-.account-icon-option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:2px solid transparent;border-radius:14px;background:#f8fafc;cursor:pointer;font:inherit;font-size:11px;color:#475569}
-.account-icon-option:hover{background:#eff6ff}
-.account-icon-option[aria-checked="true"]{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:700}
-.account-icon-option.is-none .profile-avatar{opacity:.9}
-@media(max-width:600px){.account-icon-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+.account-avatar-button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.account-avatar-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+.account-avatar-edit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+}
+.account-avatar-edit .MuiSvgIcon-root {
+  font-size: 13px;
+}
+.account-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px 0 14px;
+}
+.account-icon-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #f8fafc;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  color: #475569;
+}
+.account-icon-option:hover {
+  background: #eff6ff;
+}
+.account-icon-option[aria-checked='true'] {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.account-icon-option.is-none .profile-avatar {
+  opacity: 0.9;
+}
+@media (max-width: 600px) {
+  .account-icon-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
 
 /* 활동 요약의 '작성한 이야기'는 눌러서 목록을 펼친다 */
-button.account-stat{font:inherit;text-align:left;cursor:pointer;color:inherit}
-button.account-stat:hover,button.account-stat.is-open{border-color:#bfdbfe;background:#f8fbff}
-button.account-stat.is-open .account-chevron{transform:rotate(90deg);color:#60a5fa}
-.account-form h2{margin:0}
+button.account-stat {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+button.account-stat:hover,
+button.account-stat.is-open {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+}
+button.account-stat.is-open .account-chevron {
+  transform: rotate(90deg);
+  color: #60a5fa;
+}
+.account-form h2 {
+  margin: 0;
+}
 /* 내가 쓴 이야기 */
-.account-stories-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.account-stories-head h2{margin:0}
-.account-story-list{list-style:none;margin:6px 0 0;padding:0}
-.account-story-list li+li{border-top:1px solid #f1f5f9}
-.account-story{position:relative;width:100%;display:flex;flex-direction:column;gap:3px;padding:12px 30px 12px 2px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
-.account-story:hover{background:#f8fbff}
-.account-story:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
-.account-story-house{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#2563eb;overflow-wrap:anywhere}
-.account-story-content{color:#1e293b;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;word-break:break-word}
-.account-story small{color:var(--acc-muted);font-size:12px}
-.account-story-go{position:absolute;right:4px;top:50%;transform:translateY(-50%);color:#cbd5e1}
-.account-stories-empty{padding:12px 0 4px}
+.account-stories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.account-stories-head h2 {
+  margin: 0;
+}
+.account-story-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.account-story-list li + li {
+  border-top: 1px solid #f1f5f9;
+}
+.account-story {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 30px 12px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.account-story:hover {
+  background: #f8fbff;
+}
+.account-story:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 1px;
+}
+.account-story-house {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+  overflow-wrap: anywhere;
+}
+.account-story-content {
+  color: #1e293b;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  word-break: break-word;
+}
+.account-story small {
+  color: var(--acc-muted);
+  font-size: 12px;
+}
+.account-story-go {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #cbd5e1;
+}
+.account-stories-empty {
+  padding: 12px 0 4px;
+}
 /* 받은 답글 */
-.account-replies h2{display:flex;align-items:center;gap:6px}
-.account-new-count{margin-left:4px;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800}
-.account-reply{flex-direction:row;align-items:center;gap:10px;padding-left:8px}
-.account-reply-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.account-reply.is-new{background:#fff7ed}
-.account-reply .account-story-content b{color:#0f172a;font-weight:800}
-.account-new-dot{margin-left:6px;padding:1px 6px;border-radius:999px;background:#ef4444;color:#fff;font-style:normal;font-size:10.5px;font-weight:800;vertical-align:1px}
-.account-reply-count{color:#2563eb;font-weight:700}
-.account-reply-count.is-new{color:#dc2626}
+.account-replies h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-new-count {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 800;
+}
+.account-reply {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding-left: 8px;
+}
+.account-reply-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.account-reply.is-new {
+  background: #fff7ed;
+}
+.account-reply .account-story-content b {
+  color: #0f172a;
+  font-weight: 800;
+}
+.account-new-dot {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+.account-reply-count {
+  color: #2563eb;
+  font-weight: 700;
+}
+.account-reply-count.is-new {
+  color: #dc2626;
+}

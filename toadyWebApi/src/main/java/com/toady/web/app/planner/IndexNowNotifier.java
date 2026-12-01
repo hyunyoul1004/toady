@@ -2,13 +2,6 @@ package com.toady.web.app.planner;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.toady.web.core.redis.RedisStore;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,6 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 /**
  * 새 공고 페이지를 IndexNow로 검색엔진에 바로 알린다(Bing 등 IndexNow 참여 검색엔진이 서로 공유한다).
@@ -42,7 +41,9 @@ public class IndexNowNotifier {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** 실제 전송(테스트에서 바꾼다). 응답 상태 코드를 돌려준다. */
-    interface Sender { int post(URI endpoint, String json) throws IOException, InterruptedException; }
+    interface Sender {
+        int post(URI endpoint, String json) throws IOException, InterruptedException;
+    }
 
     private final AnnouncementFeed feed;
     private final RedisStore redis;
@@ -57,14 +58,29 @@ public class IndexNowNotifier {
     // @Autowired: 생성자가 둘이라 스프링이 쓸 생성자를 지정한다(아래 생성자는 테스트에서 가짜 전송기·시계를 넣을 때 쓴다).
     // @Value: IndexNow 키·켜기 여부·서비스 주소를 설정에서 읽는다. 키가 없거나 꺼져 있으면 아무것도 보내지 않는다.
     @Autowired
-    public IndexNowNotifier(AnnouncementFeed feed, RedisStore redis, @Value("${toady.indexnow.key:}") String key,
-                            @Value("${toady.web.domain}") String domain, @Value("${toady.indexnow.enabled:false}") boolean enabled) {
+    public IndexNowNotifier(
+            AnnouncementFeed feed,
+            RedisStore redis,
+            @Value("${toady.indexnow.key:}") String key,
+            @Value("${toady.web.domain}") String domain,
+            @Value("${toady.indexnow.enabled:false}") boolean enabled) {
         this(feed, redis, key, domain, enabled, IndexNowNotifier::httpPost, Clock.systemUTC());
     }
 
-    IndexNowNotifier(AnnouncementFeed feed, RedisStore redis, String key, String domain, boolean enabled, Sender sender, Clock clock) {
-        this.feed = feed; this.redis = redis; this.key = key == null ? "" : key.trim();
-        this.domain = domain.replaceAll("/+$", ""); this.sender = sender; this.clock = clock;
+    IndexNowNotifier(
+            AnnouncementFeed feed,
+            RedisStore redis,
+            String key,
+            String domain,
+            boolean enabled,
+            Sender sender,
+            Clock clock) {
+        this.feed = feed;
+        this.redis = redis;
+        this.key = key == null ? "" : key.trim();
+        this.domain = domain.replaceAll("/+$", "");
+        this.sender = sender;
+        this.clock = clock;
         // 키는 8~128자 영숫자·하이픈(IndexNow 규격). 운영 주소가 아니면 보내지 않는다.
         this.enabled = enabled && this.key.matches("[A-Za-z0-9-]{8,128}") && PRODUCTION.equals(this.domain);
     }
@@ -132,21 +148,26 @@ public class IndexNowNotifier {
     private void remember(List<String> urls) {
         long now = clock.millis();
         urls.forEach(url -> sentInMemory.put(url, now));
-        if (redis.available()) redis.call(c -> {
-            for (String url : urls) c.zadd(SENT_KEY, now, url);
-            return c.pexpire(SENT_KEY, REMEMBER.toMillis());
-        });
+        if (redis.available())
+            redis.call(c -> {
+                for (String url : urls) c.zadd(SENT_KEY, now, url);
+                return c.pexpire(SENT_KEY, REMEMBER.toMillis());
+            });
     }
 
-    private static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(3))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
 
     /** 정해진 IndexNow 주소로만 보낸다(리다이렉트를 따르지 않고 10초 안에 끝낸다). */
     static int httpPost(URI endpoint, String json) throws IOException, InterruptedException {
         if (!ENDPOINT.equals(endpoint)) throw new IOException("Unsupported endpoint");
-        HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(10))
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
+                .timeout(Duration.ofSeconds(10))
                 .header("Content-Type", "application/json; charset=utf-8")
-                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 }

@@ -2,8 +2,8 @@ package com.toady.web.app.announcement.repository;
 
 import com.toady.web.app.announcement.entity.AptAnnouncementModelEntity;
 import com.toady.web.app.announcement.entity.id.AnnouncementModelId;
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  * 아파트 공고의 주택형(TB_APT_LTTOT_PBLANC_MDL) 저장소. 키는 (주택관리번호, 공고번호, 모델번호) 복합키 AnnouncementModelId.
@@ -13,5 +13,6 @@ import java.util.List;
 public interface AptAnnouncementModelRepository extends JpaRepository<AptAnnouncementModelEntity, AnnouncementModelId> {
     // 메서드 이름을 해석해 쿼리를 만든다(파생 쿼리).
     // where HOUSE_MANAGE_NO = ? and PBLANC_NO = ? order by MODEL_NO asc 와 같다.
-    List<AptAnnouncementModelEntity> findByHouseManageNoAndPblancNoOrderByModelNoAsc(String houseManageNo, String pblancNo);
+    List<AptAnnouncementModelEntity> findByHouseManageNoAndPblancNoOrderByModelNoAsc(
+            String houseManageNo, String pblancNo);
 }

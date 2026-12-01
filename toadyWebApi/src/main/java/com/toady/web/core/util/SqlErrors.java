@@ -10,13 +10,14 @@ import java.sql.SQLException;
  * H2(42102·42103·42104 테이블 없음, 42122 컬럼 없음, 90096 권한 없음), SQLSTATE(42S02 테이블, 42S22 컬럼).
  */
 public final class SqlErrors {
-    private SqlErrors() { }
+    private SqlErrors() {}
 
     /** 테이블이 없다는 오류인가. */
     public static boolean missingTable(Throwable failure) {
         for (SQLException sql : chain(failure)) {
             int code = sql.getErrorCode();
-            if (code == 1146 || code == 42102 || code == 42103 || code == 42104 || "42S02".equals(sql.getSQLState())) return true;
+            if (code == 1146 || code == 42102 || code == 42103 || code == 42104 || "42S02".equals(sql.getSQLState()))
+                return true;
         }
         return false;
     }
@@ -24,7 +25,8 @@ public final class SqlErrors {
     /** 컬럼이 없다는 오류인가. */
     public static boolean missingColumn(Throwable failure) {
         for (SQLException sql : chain(failure)) {
-            if (sql.getErrorCode() == 1054 || sql.getErrorCode() == 42122 || "42S22".equals(sql.getSQLState())) return true;
+            if (sql.getErrorCode() == 1054 || sql.getErrorCode() == 42122 || "42S22".equals(sql.getSQLState()))
+                return true;
         }
         return false;
     }

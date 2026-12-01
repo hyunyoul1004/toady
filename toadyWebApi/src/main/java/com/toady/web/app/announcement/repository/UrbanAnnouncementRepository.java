@@ -12,5 +12,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
  * - JpaSpecificationExecutor: 검색 조건을 Specification 객체로 조립해 findAll(spec, pageable)·findBy(spec, …)로 조회한다.
  * 호출: AnnouncementSearchService(목록·자동완성), AnnouncementDetailService(상세·존재 확인).
  */
-public interface UrbanAnnouncementRepository extends JpaRepository<UrbanAnnouncementEntity, AnnouncementId>, JpaSpecificationExecutor<UrbanAnnouncementEntity> {
-}
+public interface UrbanAnnouncementRepository
+        extends JpaRepository<UrbanAnnouncementEntity, AnnouncementId>,
+                JpaSpecificationExecutor<UrbanAnnouncementEntity> {}

@@ -9,15 +9,28 @@ import java.util.*;
  * 계산은 PriceGapSnapshots가 하고, 저장된 값을 화면 문구로 바꿀 때는 PriceGapStore가 이 규칙을 쓴다.
  */
 public final class PriceGapRules {
-    private PriceGapRules() { }
+    private PriceGapRules() {}
+
     static final int MIN_NEW_TRADES = 3;
     /**
      * 토지임대부 분양은 건물만 분양하고 토지는 임대(월 임대료 별도)라 땅까지 소유하는 일반 아파트 매매가와 직접 비교하지 않는다.
      * 화면(priceGapRules.isLandLease)과 같은 규칙: 주택명에 '토지임대부'가 있으면 제외.
      */
-    public static boolean landLease(String houseNm) { return houseNm != null && houseNm.replaceAll("\\s+", "").contains("토지임대부"); }
+    public static boolean landLease(String houseNm) {
+        return houseNm != null && houseNm.replaceAll("\\s+", "").contains("토지임대부");
+    }
     /** 면적 하나의 비교 결과. diffLow/diffHigh = 시세 1·3사분위 - 분양가(양수면 분양가가 더 싸다). */
-    public record Row(int area, long supply, String scope, String basis, int basisCount, String confidence, long q1, long q3, long diffLow, long diffHigh) { }
+    public record Row(
+            int area,
+            long supply,
+            String scope,
+            String basis,
+            int basisCount,
+            String confidence,
+            long q1,
+            long q3,
+            long diffLow,
+            long diffHigh) {}
 
     /** 신축 기준·같은 동(DONG)·5건 이상이면 높음, 3건 이상이면 보통, 그보다 적으면 참고. */
     static String confidence(String basis, String scope, int basisCount) {
@@ -35,18 +48,32 @@ public final class PriceGapRules {
             boolean useNew = stat.newCount() >= MIN_NEW_TRADES;
             long median = useNew ? stat.newMedian() : stat.median();
             long q1 = useNew ? stat.newQ1() : stat.q1(), q3 = useNew ? stat.newQ3() : stat.q3();
-            if (q1 <= 0) q1 = median; if (q3 <= 0) q3 = median;
+            if (q1 <= 0) q1 = median;
+            if (q3 <= 0) q3 = median;
             String basis = useNew ? "new" : "all";
             int basisCount = useNew ? stat.newCount() : stat.count();
-            rows.add(new Row(area, supply, stat.scope(), basis, basisCount, confidence(basis, stat.scope(), basisCount), q1, q3, q1 - supply, q3 - supply));
+            rows.add(new Row(
+                    area,
+                    supply,
+                    stat.scope(),
+                    basis,
+                    basisCount,
+                    confidence(basis, stat.scope(), basisCount),
+                    q1,
+                    q3,
+                    q1 - supply,
+                    q3 - supply));
         }
         return rows;
     }
     /** 신뢰도 높은 순 → 거래 많은 순 → 84㎡에 가까운 순. '참고'만 있으면 empty. */
     static Optional<Row> representative(List<Row> rows) {
         Map<String, Integer> rank = Map.of("high", 2, "medium", 1, "low", 0);
-        return rows.stream().filter(row -> !"low".equals(row.confidence()))
-            .min(Comparator.<Row>comparingInt(row -> -rank.get(row.confidence())).thenComparingInt(row -> -row.basisCount()).thenComparingInt(row -> Math.abs(row.area() - 84)));
+        return rows.stream()
+                .filter(row -> !"low".equals(row.confidence()))
+                .min(Comparator.<Row>comparingInt(row -> -rank.get(row.confidence()))
+                        .thenComparingInt(row -> -row.basisCount())
+                        .thenComparingInt(row -> Math.abs(row.area() - 84)));
     }
     /** 1천만원 단위 반올림: 12,345 → 1.2억, 4,800 → 5,000만원. */
     public static String roughEok(long manwon) {

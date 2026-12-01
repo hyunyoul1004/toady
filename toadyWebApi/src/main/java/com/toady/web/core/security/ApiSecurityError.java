@@ -9,7 +9,7 @@ import java.io.IOException;
  * 응답 모양은 ResData({data, resultCode, resultMessage})와 맞췄다.
  */
 public final class ApiSecurityError {
-    private ApiSecurityError() { }
+    private ApiSecurityError() {}
 
     /** 로그인이 필요한 주소에 토큰 없이(또는 만료된 토큰으로) 왔을 때. */
     public static void unauthorized(HttpServletResponse response) throws IOException {
@@ -21,10 +21,12 @@ public final class ApiSecurityError {
         write(response, 403, "FORBIDDEN", "접근 권한이 없습니다.");
     }
 
-    private static void write(HttpServletResponse response, int status, String code, String message) throws IOException {
+    private static void write(HttpServletResponse response, int status, String code, String message)
+            throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         // 값은 이 클래스 내부의 상수이며, 사용자 입력을 JSON 문자열에 연결하지 않는다.
-        response.getWriter().write("{\"data\":null,\"resultCode\":\"" + code + "\",\"resultMessage\":\"" + message + "\"}");
+        response.getWriter()
+                .write("{\"data\":null,\"resultCode\":\"" + code + "\",\"resultMessage\":\"" + message + "\"}");
     }
 }

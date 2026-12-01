@@ -1,10 +1,10 @@
 package com.toady.web;
 
+import com.toady.web.config.SecurityConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
-import com.toady.web.config.SecurityConfig;
 
 /**
  * TOADY 웹 API 서버의 시작점이다.
@@ -20,9 +20,8 @@ import com.toady.web.config.SecurityConfig;
 @EnableJpaAuditing
 public class MainApplication {
 
-	/** 내장 톰캣을 띄우고 스프링 컨테이너를 시작한다. */
-	public static void main(String[] args) {
-		SpringApplication.run(MainApplication.class, args);
-	}
-
+    /** 내장 톰캣을 띄우고 스프링 컨테이너를 시작한다. */
+    public static void main(String[] args) {
+        SpringApplication.run(MainApplication.class, args);
+    }
 }

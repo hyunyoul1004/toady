@@ -7,6 +7,9 @@ import com.google.common.cache.CacheBuilder;
 import com.toady.web.core.redis.SharedCache;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import java.net.URI;
+import java.util.*;
+import java.util.concurrent.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -14,10 +17,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.net.URI;
-import java.util.*;
-import java.util.concurrent.*;
 
 /**
  * 위치 탭의 '가까운 시설' 요약: 공고 위치에서 가장 가까운 지하철역·초등학교·마트(카카오 로컬 카테고리 검색 MT1: 대형마트·슈퍼 포함).
@@ -34,45 +33,74 @@ import java.util.concurrent.*;
 @Service
 public class NearbyPlaces {
     /** kind: STATION(지하철역) · SCHOOL(초등학교) · MART(대형마트). distance: 직선거리(m). */
-    public record Place(String kind, String name, int distance, double lat, double lng) { }
+    public record Place(String kind, String name, int distance, double lat, double lng) {}
     /** status: READY · NOT_CONFIGURED(키 없음) · UNAVAILABLE(제공처 오류). radius: 찾아본 반경(m). */
-    public record Result(String status, int radius, List<Place> places) { }
+    public record Result(String status, int radius, List<Place> places) {}
 
     static final int RADIUS = 3000;
     /** 카테고리 코드와 이름 조건. 학교(SC4)는 초등학교만 쓴다. */
-    record Category(String kind, String code, String nameSuffix) { }
+    record Category(String kind, String code, String nameSuffix) {}
+
     static final List<Category> CATEGORIES = List.of(
-        new Category("STATION", "SW8", null), new Category("SCHOOL", "SC4", "초등학교"), new Category("MART", "MT1", null));
+            new Category("STATION", "SW8", null),
+            new Category("SCHOOL", "SC4", "초등학교"),
+            new Category("MART", "MT1", null));
 
     private final ResearchTransport transport;
     private final String key;
     private final ObjectMapper json = new ObjectMapper();
-    private final Cache<String, Result> cache = CacheBuilder.newBuilder().maximumSize(5000).expireAfterWrite(1, TimeUnit.DAYS).build();
+    private final Cache<String, Result> cache = CacheBuilder.newBuilder()
+            .maximumSize(5000)
+            .expireAfterWrite(1, TimeUnit.DAYS)
+            .build();
     /** 요청 하나가 카카오를 기다리는 최대 시간과 실패를 기억하는 시간. */
-    static final java.time.Duration BUDGET = java.time.Duration.ofSeconds(4), FAILURE_TTL = java.time.Duration.ofMinutes(2);
-    private final Cache<String, Boolean> failed = CacheBuilder.newBuilder().maximumSize(5000).expireAfterWrite(FAILURE_TTL).build();
+    static final java.time.Duration BUDGET = java.time.Duration.ofSeconds(4),
+            FAILURE_TTL = java.time.Duration.ofMinutes(2);
+
+    private final Cache<String, Boolean> failed = CacheBuilder.newBuilder()
+            .maximumSize(5000)
+            .expireAfterWrite(FAILURE_TTL)
+            .build();
     private final long budgetNanos;
     /** 카카오 호출 전용 스레드. 큐가 차면 거절되고 그 요청은 UNAVAILABLE이 된다(요청 스레드가 줄줄이 묶이지 않게). */
-    private final ThreadPoolExecutor pool = new ThreadPoolExecutor(6, 6, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(60), task -> {
-        Thread thread = new Thread(task, "nearby-places"); thread.setDaemon(true); return thread;
-    }, new ThreadPoolExecutor.AbortPolicy());
+    private final ThreadPoolExecutor pool = new ThreadPoolExecutor(
+            6,
+            6,
+            30,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(60),
+            task -> {
+                Thread thread = new Thread(task, "nearby-places");
+                thread.setDaemon(true);
+                return thread;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
 
     /** 메모리 다음 단의 공유 캐시(Redis). 배포 뒤에도 같은 지점의 카카오 호출(요청당 3회)을 아낀다. */
     private SharedCache shared = SharedCache.none();
     // @Autowired(required=false) 메서드 주입: SharedCache 빈이 있으면 넣고, 없으면 기본값(none, 아무것도 저장 안 함)을 그대로 쓴다.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void useSharedCache(SharedCache shared) { this.shared = shared; }
+    void useSharedCache(SharedCache shared) {
+        this.shared = shared;
+    }
 
     // @Value: 카카오 REST 키(toady.research.kakao-rest-key)를 설정에서 읽는다. 없으면 빈 문자열이고 기능이 꺼진다.
     @org.springframework.beans.factory.annotation.Autowired
-    public NearbyPlaces(ResearchTransport transport, @Value("${toady.research.kakao-rest-key:}") String key) { this(transport, key, BUDGET); }
+    public NearbyPlaces(ResearchTransport transport, @Value("${toady.research.kakao-rest-key:}") String key) {
+        this(transport, key, BUDGET);
+    }
     /** 테스트에서 기다리는 시간을 줄일 때 쓴다. */
     NearbyPlaces(ResearchTransport transport, String key, java.time.Duration budget) {
-        this.transport = transport; this.key = key == null ? "" : key.trim(); this.budgetNanos = budget.toNanos();
+        this.transport = transport;
+        this.key = key == null ? "" : key.trim();
+        this.budgetNanos = budget.toNanos();
         pool.allowCoreThreadTimeOut(true);
     }
     // @PreDestroy: 서버가 꺼질 때 호출 스레드를 정리한다.
-    @jakarta.annotation.PreDestroy void close() { pool.shutdownNow(); }
+    @jakarta.annotation.PreDestroy
+    void close() {
+        pool.shutdownNow();
+    }
 
     /**
      * 좌표를 소수 넷째 자리로 반올림해 캐시 키로 쓰고, 메모리 → Redis → 카카오 순으로 찾는다.
@@ -86,23 +114,31 @@ public class NearbyPlaces {
         Result cached = cache.getIfPresent(cacheKey);
         if (cached != null) return cached;
         cached = shared.get("nearby:" + cacheKey, Result.class);
-        if (cached != null) { cache.put(cacheKey, cached); return cached; }
+        if (cached != null) {
+            cache.put(cacheKey, cached);
+            return cached;
+        }
         if (failed.getIfPresent(cacheKey) != null) return unavailable();
         List<Future<Optional<Place>>> calls = new ArrayList<>();
         // 각 호출이 실제로 스레드에서 시작했는지. 대기열에서만 기다리다 시간을 넘긴 경우는 카카오 탓이 아니므로 실패로 기억하지 않는다.
         List<java.util.concurrent.atomic.AtomicBoolean> started = new ArrayList<>();
         try {
             for (Category category : CATEGORIES) {
-                URI uri = URI.create("https://dapi.kakao.com/v2/local/search/category.json?category_group_code=" + category.code()
-                    + "&x=" + x + "&y=" + y + "&radius=" + RADIUS + "&sort=distance&size=15");
+                URI uri = URI.create("https://dapi.kakao.com/v2/local/search/category.json?category_group_code="
+                        + category.code() + "&x=" + x + "&y=" + y + "&radius=" + RADIUS + "&sort=distance&size=15");
                 var began = new java.util.concurrent.atomic.AtomicBoolean();
                 started.add(began);
-                calls.add(pool.submit(() -> { began.set(true); return pick(json.readTree(transport.get(uri, Map.of("Authorization", "KakaoAK " + key))), category); }));
+                calls.add(pool.submit(() -> {
+                    began.set(true);
+                    return pick(json.readTree(transport.get(uri, Map.of("Authorization", "KakaoAK " + key))), category);
+                }));
             }
             long deadline = System.nanoTime() + budgetNanos;
             List<Place> places = new ArrayList<>();
             // 결과는 CATEGORIES 순서(지하철역·학교·마트)대로 담는다.
-            for (Future<Optional<Place>> call : calls) call.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS).ifPresent(places::add);
+            for (Future<Optional<Place>> call : calls)
+                call.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)
+                        .ifPresent(places::add);
             Result result = new Result("READY", RADIUS, List.copyOf(places));
             cache.put(cacheKey, result);
             shared.put("nearby:" + cacheKey, result, java.time.Duration.ofDays(1));
@@ -118,8 +154,11 @@ public class NearbyPlaces {
         } catch (TimeoutException late) {
             stop(calls);
             // 모든 호출이 시작했는데도 늦었으면 카카오가 느린 것이다. 대기열에서 기다리다 늦은 경우는 이 서버가 바빴던 것이라 기억하지 않는다.
-            if (started.stream().allMatch(java.util.concurrent.atomic.AtomicBoolean::get)) failed.put(cacheKey, Boolean.TRUE);
-            log.debug("Nearby places timed out (all started: {})", started.stream().allMatch(java.util.concurrent.atomic.AtomicBoolean::get));
+            if (started.stream().allMatch(java.util.concurrent.atomic.AtomicBoolean::get))
+                failed.put(cacheKey, Boolean.TRUE);
+            log.debug(
+                    "Nearby places timed out (all started: {})",
+                    started.stream().allMatch(java.util.concurrent.atomic.AtomicBoolean::get));
             return unavailable();
         } catch (Exception failure) {
             // 제공처 오류(ExecutionException)
@@ -137,7 +176,10 @@ public class NearbyPlaces {
         calls.forEach(call -> call.cancel(false));
         pool.purge();
     }
-    private static Result unavailable() { return new Result("UNAVAILABLE", RADIUS, List.of()); }
+
+    private static Result unavailable() {
+        return new Result("UNAVAILABLE", RADIUS, List.of());
+    }
 
     /** 거리순 응답에서 조건(이름 끝)에 맞는 첫 장소. 좌표·거리가 없는 행은 건너뛴다. */
     static Optional<Place> pick(JsonNode body, Category category) {
@@ -158,12 +200,16 @@ public class NearbyPlaces {
     @Validated
     static class Api {
         private final NearbyPlaces service;
-        Api(NearbyPlaces service) { this.service = service; }
+
+        Api(NearbyPlaces service) {
+            this.service = service;
+        }
         /** 공고 위치(확정 지번 좌표)에서 가장 가까운 지하철역·초등학교·대형마트. */
         // @RequestParam의 @DecimalMin·@DecimalMax: 한국 범위(위도 33~39, 경도 124~132) 밖 좌표는 400으로 막는다.
         @GetMapping("/api/v1/research/nearby")
-        public Result nearby(@RequestParam @DecimalMin("33") @DecimalMax("39") double lat,
-                             @RequestParam @DecimalMin("124") @DecimalMax("132") double lng) {
+        public Result nearby(
+                @RequestParam @DecimalMin("33") @DecimalMax("39") double lat,
+                @RequestParam @DecimalMin("124") @DecimalMax("132") double lng) {
             return service.nearest(lat, lng);
         }
     }

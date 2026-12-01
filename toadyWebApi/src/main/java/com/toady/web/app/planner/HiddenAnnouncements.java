@@ -2,18 +2,17 @@ package com.toady.web.app.planner;
 
 import com.toady.web.app.announcement.AnnouncementType;
 import com.toady.web.app.operation.AnnouncementOverrides;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * 운영자가 숨긴 공고(AnnouncementOverrides, database.sql 26번)를 공개 페이지·알림 쪽에서 한 기준으로 확인한다.
@@ -26,7 +25,7 @@ import java.util.stream.Collectors;
 public class HiddenAnnouncements {
     private static final Logger log = LoggerFactory.getLogger(HiddenAnnouncements.class);
     /** 숨김 목록이 바뀌었다는 알림. 받는 쪽은 자기 캐시를 비운다. */
-    public record Changed() { }
+    public record Changed() {}
 
     private final AnnouncementOverrides overrides;
     private final ApplicationEventPublisher events;
@@ -38,13 +37,23 @@ public class HiddenAnnouncements {
     public HiddenAnnouncements(ObjectProvider<AnnouncementOverrides> overrides, ApplicationEventPublisher events) {
         this(overrides.getIfAvailable(), events);
     }
-    HiddenAnnouncements(AnnouncementOverrides overrides, ApplicationEventPublisher events) { this.overrides = overrides; this.events = events; }
+
+    HiddenAnnouncements(AnnouncementOverrides overrides, ApplicationEventPublisher events) {
+        this.overrides = overrides;
+        this.events = events;
+    }
 
     /** 유형 경로값('apt', 'public-rental')이나 이름('APT')을 운영 테이블의 유형 이름으로 바꾼다. */
-    static String typeName(String type) { return type == null ? "" : type.trim().toUpperCase(Locale.ROOT).replace('-', '_'); }
+    static String typeName(String type) {
+        return type == null ? "" : type.trim().toUpperCase(Locale.ROOT).replace('-', '_');
+    }
 
     public boolean hidden(String type, String house, String notice) {
-        return overrides != null && type != null && house != null && notice != null && overrides.hidden(typeName(type), house, notice);
+        return overrides != null
+                && type != null
+                && house != null
+                && notice != null
+                && overrides.hidden(typeName(type), house, notice);
     }
     /** 공개 주소용 id('apt/주택관리번호/공고번호')로 확인한다. 형식이 다르면 숨기지 않은 것으로 본다. */
     public boolean hiddenId(String id) {
@@ -55,8 +64,11 @@ public class HiddenAnnouncements {
     /** 숨긴 공고 전체를 정렬해 이은 문자열. 목록이 같으면 같은 값이다. */
     String signature() {
         if (overrides == null) return "";
-        return Arrays.stream(AnnouncementType.values()).flatMap(type -> overrides.hiddenOf(type.name()).stream().map(key -> type.name() + "/" + String.join("/", key)))
-            .sorted().collect(Collectors.joining("|"));
+        return Arrays.stream(AnnouncementType.values())
+                .flatMap(type ->
+                        overrides.hiddenOf(type.name()).stream().map(key -> type.name() + "/" + String.join("/", key)))
+                .sorted()
+                .collect(Collectors.joining("|"));
     }
 
     /** 직전 Changed 뒤 한 번 더 비워야 하는지(아래 watch 설명 참고). */
@@ -68,7 +80,9 @@ public class HiddenAnnouncements {
      */
     // @EventListener(ApplicationReadyEvent): 스프링 부트가 시작을 모두 마친 뒤 한 번 불린다.
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
-    void onReady() { check(); }
+    void onReady() {
+        check();
+    }
 
     /**
      * 30초마다 숨김 목록을 비교해 바뀌었으면 공개 캐시를 비운다. 처음 확인할 때(시작 기준값을 못 잡은 경우)는 숨긴 공고가 있으면 한 번 비운다.
@@ -79,12 +93,18 @@ public class HiddenAnnouncements {
      */
     // @Scheduled(fixedDelay): 이전 실행이 끝나고 30초 뒤에 다시 실행한다(숨김 반영은 길어야 약 1분 30초).
     @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
-    public void watch() { check(); }
+    public void watch() {
+        check();
+    }
 
     synchronized void check() {
         String now;
-        try { now = signature(); }
-        catch (RuntimeException unavailable) { log.debug("숨김 목록 확인 실패: {}", unavailable.getClass().getSimpleName()); return; }
+        try {
+            now = signature();
+        } catch (RuntimeException unavailable) {
+            log.debug("숨김 목록 확인 실패: {}", unavailable.getClass().getSimpleName());
+            return;
+        }
         String before = lastSignature;
         lastSignature = now;
         boolean changed = before == null ? !now.isEmpty() : !Objects.equals(before, now);
@@ -97,6 +117,7 @@ public class HiddenAnnouncements {
             announce();
         }
     }
+
     private void announce() {
         PublicHtml.clearCache();
         events.publishEvent(new Changed());
@@ -113,7 +134,10 @@ public class HiddenAnnouncements {
         }
     }
     /** 공고 유형 컬럼의 값 형식: 'APT'·'PUBLIC_RENTAL'(댓글 테이블) 또는 'apt'·'public-rental'(관심 공고 TB_FAVORITE). */
-    public enum TypeFormat { NAME, PATH }
+    public enum TypeFormat {
+        NAME,
+        PATH
+    }
 
     /**
      * 회원 화면의 숫자·목록(관심 공고 수, 내 이야기 수, 받은 답글 등)을 SQL에서 셀 때 숨긴 공고를 빼는 조건.
@@ -125,10 +149,14 @@ public class HiddenAnnouncements {
         List<String> clauses = new java.util.ArrayList<>();
         List<Object> args = new java.util.ArrayList<>();
         for (AnnouncementType type : AnnouncementType.values()) {
-            String value = format == TypeFormat.PATH ? type.name().toLowerCase(Locale.ROOT).replace('_', '-') : type.name();
+            String value = format == TypeFormat.PATH
+                    ? type.name().toLowerCase(Locale.ROOT).replace('_', '-')
+                    : type.name();
             for (String[] key : overrides.hiddenOf(type.name())) {
                 clauses.add("(" + typeColumn + "=? AND " + houseColumn + "=? AND " + noticeColumn + "=?)");
-                args.add(value); args.add(key[0]); args.add(key[1]);
+                args.add(value);
+                args.add(key[0]);
+                args.add(key[1]);
             }
         }
         if (clauses.isEmpty()) return SqlFilter.NONE;

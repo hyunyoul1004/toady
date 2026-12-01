@@ -1,383 +1,1785 @@
 /* 위치 탭 '주변 실거래가' 지도 (PriceMapParts.jsx·MapTools.jsx·components/kakao/Kakaomap.jsx가 쓰는 클래스) */
 /* 필터 줄은 휴대폰에서 가로로 밀어 본다. 스크롤바는 숨긴다(scrollbar-width는 Firefox, ::-webkit-scrollbar는 Chrome·Safari). */
-.price-map-filters{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px}
-.price-map-filter-row{display:flex;gap:8px;overflow-x:auto;padding-top:6px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.price-map-filter-row::-webkit-scrollbar{display:none}
-.price-map-filter-row .MuiTextField-root{flex:0 0 auto;min-width:104px;background:#fff}
-.price-map-filter-row .is-active .MuiOutlinedInput-notchedOutline{border-color:#2563eb;border-width:2px}
-.price-map-filter-row .is-active .MuiSelect-select{color:#1d4ed8;font-weight:700}
+.price-map-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.price-map-filter-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-top: 6px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.price-map-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.price-map-filter-row .MuiTextField-root {
+  flex: 0 0 auto;
+  min-width: 104px;
+  background: #fff;
+}
+.price-map-filter-row .is-active .MuiOutlinedInput-notchedOutline {
+  border-color: #2563eb;
+  border-width: 2px;
+}
+.price-map-filter-row .is-active .MuiSelect-select {
+  color: #1d4ed8;
+  font-weight: 700;
+}
 
-.price-map-canvas{position:relative;height:440px;width:100%;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
-@media (max-width:600px){.price-map-canvas{height:380px}}
+.price-map-canvas {
+  position: relative;
+  height: 440px;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  .price-map-canvas {
+    height: 380px;
+  }
+}
 
 /* 지도 말풍선(카카오 CustomOverlay 안의 버튼). 글자는 textContent로만 넣는다. */
 /* ::after는 테두리 하나만 색을 칠해 만든 아래쪽 삼각 꼬리다. 색은 --pm-bg 변수로 말풍선 배경과 맞춘다. */
-.pm-bubble{position:relative;display:flex;flex-direction:column;align-items:center;min-width:52px;padding:4px 8px 5px;border:0;border-radius:9px;
-  background:#475569;color:#fff;font:inherit;line-height:1.15;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.28);transform:translateY(-8px);white-space:nowrap}
-.pm-bubble::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:inherit;border-top-color:var(--pm-bg,#475569)}
-.pm-bubble b{font-size:13px;font-weight:800;letter-spacing:-.2px}
-.pm-bubble small{font-size:11px;opacity:.92}
-.pm-bubble.tone-new{background:#0f766e;--pm-bg:#0f766e}
-.pm-bubble.tone-mid{background:#2563eb;--pm-bg:#2563eb}
-.pm-bubble.tone-old,.pm-bubble.tone-unknown{background:#64748b;--pm-bg:#64748b}
-.pm-bubble.is-selected{background:#f97316;--pm-bg:#f97316;z-index:2;box-shadow:0 0 0 3px rgba(249,115,22,.35),0 4px 10px rgba(15,23,42,.3)}
-.pm-bubble:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
+.pm-bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px 8px 5px;
+  border: 0;
+  border-radius: 9px;
+  background: #475569;
+  color: #fff;
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  transform: translateY(-8px);
+  white-space: nowrap;
+}
+.pm-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: inherit;
+  border-top-color: var(--pm-bg, #475569);
+}
+.pm-bubble b {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+.pm-bubble small {
+  font-size: 11px;
+  opacity: 0.92;
+}
+.pm-bubble.tone-new {
+  background: #0f766e;
+  --pm-bg: #0f766e;
+}
+.pm-bubble.tone-mid {
+  background: #2563eb;
+  --pm-bg: #2563eb;
+}
+.pm-bubble.tone-old,
+.pm-bubble.tone-unknown {
+  background: #64748b;
+  --pm-bg: #64748b;
+}
+.pm-bubble.is-selected {
+  background: #f97316;
+  --pm-bg: #f97316;
+  z-index: 2;
+  box-shadow:
+    0 0 0 3px rgba(249, 115, 22, 0.35),
+    0 4px 10px rgba(15, 23, 42, 0.3);
+}
+.pm-bubble:focus-visible {
+  outline: 3px solid #fde68a;
+  outline-offset: 2px;
+}
 /* 멀리 볼 때는 면적 줄을 숨겨 겹침을 줄인다. */
-.price-map-canvas.is-far .pm-bubble{min-width:0;padding:3px 6px}
-.price-map-canvas.is-far .pm-bubble small{display:none}
-.price-map-canvas.is-far .pm-bubble b{font-size:11px}
+.price-map-canvas.is-far .pm-bubble {
+  min-width: 0;
+  padding: 3px 6px;
+}
+.price-map-canvas.is-far .pm-bubble small {
+  display: none;
+}
+.price-map-canvas.is-far .pm-bubble b {
+  font-size: 11px;
+}
 
-
-.price-map-status{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-.price-map-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#475569}
-.price-map-legend span{display:inline-flex;align-items:center;gap:5px}
-.price-map-legend i,.price-map-list-name i{display:inline-block;width:10px;height:10px;border-radius:3px;background:#64748b}
+.price-map-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.price-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #475569;
+}
+.price-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.price-map-legend i,
+.price-map-list-name i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #64748b;
+}
 /* 범례·목록의 색 점. 말풍선과 같은 색을 쓰며, 다른 규칙보다 앞서도록 !important를 둔다. */
-.tone-new{background:#0f766e!important}.tone-mid{background:#2563eb!important}.tone-old,.tone-unknown{background:#64748b!important}.tone-site{background:#111827!important}
+.tone-new {
+  background: #0f766e !important;
+}
+.tone-mid {
+  background: #2563eb !important;
+}
+.tone-old,
+.tone-unknown {
+  background: #64748b !important;
+}
+.tone-site {
+  background: #111827 !important;
+}
 
-.price-map-panel{margin-top:12px;padding:16px;border-radius:12px!important;border-color:#fdba74!important}
-.price-map-compare{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:8px;background:#f8fafc;font-size:13px;color:#475569}
-.price-map-compare b{color:#111827}
-.price-map-areas{margin-top:12px;font-size:13px}
-.price-map-areas>div{display:grid;grid-template-columns:.8fr 1.4fr 1.2fr .6fr;gap:6px;align-items:center;padding:9px 6px;border-bottom:1px solid #eef2f7}
-.price-map-areas>div>span:nth-child(n+2){text-align:right}
-.price-map-areas small{display:block;font-size:11px;color:#64748b}
-.price-map-areas b{font-size:14px;color:#1e40af}
-.price-map-areas .price-map-areas-head{font-size:11px;color:#64748b;background:#f3f6fb;border-radius:6px;border-bottom:0}
-.price-map-areas .is-rep{background:#fff7ed}
-.price-map-recent{list-style:none;margin:0;padding:0;font-size:12.5px}
-.price-map-recent li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:7px 2px;border-bottom:1px solid #f1f5f9;color:#475569}
-.price-map-recent b{color:#111827}
+.price-map-panel {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 12px !important;
+  border-color: #fdba74 !important;
+}
+.price-map-compare {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+  color: #475569;
+}
+.price-map-compare b {
+  color: #111827;
+}
+.price-map-areas {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.price-map-areas > div {
+  display: grid;
+  grid-template-columns: 0.8fr 1.4fr 1.2fr 0.6fr;
+  gap: 6px;
+  align-items: center;
+  padding: 9px 6px;
+  border-bottom: 1px solid #eef2f7;
+}
+.price-map-areas > div > span:nth-child(n + 2) {
+  text-align: right;
+}
+.price-map-areas small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+.price-map-areas b {
+  font-size: 14px;
+  color: #1e40af;
+}
+.price-map-areas .price-map-areas-head {
+  font-size: 11px;
+  color: #64748b;
+  background: #f3f6fb;
+  border-radius: 6px;
+  border-bottom: 0;
+}
+.price-map-areas .is-rep {
+  background: #fff7ed;
+}
+.price-map-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+}
+.price-map-recent li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #475569;
+}
+.price-map-recent b {
+  color: #111827;
+}
 
-.price-map-list{list-style:none;margin:0;padding:0}
-.price-map-list li+li{border-top:1px solid #eef2f7}
-.price-map-list button{display:grid;grid-template-columns:1fr auto;grid-template-areas:'name price' 'meta price';gap:2px 10px;width:100%;padding:11px 6px;border:0;background:none;text-align:left;font:inherit;cursor:pointer;border-radius:8px}
-.price-map-list button:hover{background:#f8fafc}
-.price-map-list button.is-selected{background:#fff7ed}
-.price-map-list-name{grid-area:name;display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:#0f172a;min-width:0;overflow-wrap:anywhere}
-.price-map-list-meta{grid-area:meta;font-size:12px;color:#64748b}
-.price-map-list-price{grid-area:price;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
-.price-map-list-price b{font-size:15px;color:#1e40af}
-.price-map-list-price small{font-size:11px;color:#64748b}
+.price-map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.price-map-list li + li {
+  border-top: 1px solid #eef2f7;
+}
+.price-map-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name price' 'meta price';
+  gap: 2px 10px;
+  width: 100%;
+  padding: 11px 6px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.price-map-list button:hover {
+  background: #f8fafc;
+}
+.price-map-list button.is-selected {
+  background: #fff7ed;
+}
+.price-map-list-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #0f172a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.price-map-list-meta {
+  grid-area: meta;
+  font-size: 12px;
+  color: #64748b;
+}
+.price-map-list-price {
+  grid-area: price;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+}
+.price-map-list-price b {
+  font-size: 15px;
+  color: #1e40af;
+}
+.price-map-list-price small {
+  font-size: 11px;
+  color: #64748b;
+}
 
 /* 지도 도구(거리 재기·반경) */
-.price-map-wrap{position:relative}
-.pm-toolbar{position:absolute;top:10px;left:10px;z-index:10;display:flex;flex-direction:column;gap:8px;max-width:calc(100% - 64px)}
-.pm-toolbar-buttons{display:flex;gap:6px;flex-wrap:wrap}
-.pm-toolbar-buttons>button{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1e293b;
-  font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(15,23,42,.15)}
-.pm-toolbar-buttons>button.is-on{background:#e11d48;border-color:#e11d48;color:#fff}
-.pm-toolbar-buttons>button:nth-child(2).is-on{background:#2563eb;border-color:#2563eb}
-.pm-measure-card{width:260px;max-width:100%;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.97);box-shadow:0 2px 10px rgba(15,23,42,.2)}
-.pm-measure-dot{display:block;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#e11d48;box-shadow:0 0 0 1px #e11d48;transform:translateY(6px)}
-.pm-measure-label{padding:3px 7px;border-radius:6px;background:#fff;border:1px solid #fda4af;color:#be123c;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px rgba(15,23,42,.18)}
-.pm-measure-label.is-last{background:#e11d48;border-color:#e11d48;color:#fff}
-.pm-measure-label.is-start{border-color:#cbd5e1;color:#334155}
-.pm-radius-label{padding:2px 7px;border-radius:999px;background:#2563eb;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
-.pm-measure-card.is-compact{display:flex;align-items:center;width:auto;padding:4px 6px 4px 12px;font-size:13px;color:#334155}
-.pm-measure-card.is-compact b{color:#be123c;font-size:15px}
-@media (max-width:600px){.pm-measure-card{width:230px;padding:8px 10px}}
+.price-map-wrap {
+  position: relative;
+}
+.pm-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: calc(100% - 64px);
+}
+.pm-toolbar-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pm-toolbar-buttons > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+}
+.pm-toolbar-buttons > button.is-on {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+}
+.pm-toolbar-buttons > button:nth-child(2).is-on {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.pm-measure-card {
+  width: 260px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+}
+.pm-measure-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 0 1px #e11d48;
+  transform: translateY(6px);
+}
+.pm-measure-label {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #fda4af;
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+}
+.pm-measure-label.is-last {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+}
+.pm-measure-label.is-start {
+  border-color: #cbd5e1;
+  color: #334155;
+}
+.pm-radius-label {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pm-measure-card.is-compact {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 4px 6px 4px 12px;
+  font-size: 13px;
+  color: #334155;
+}
+.pm-measure-card.is-compact b {
+  color: #be123c;
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .pm-measure-card {
+    width: 230px;
+    padding: 8px 10px;
+  }
+}
 
 /* 이 공고(분양) 말풍선과 정보 칸 */
-.pm-bubble--sale{background:#7c3aed;--pm-bg:#7c3aed;z-index:4;padding-top:3px}
-.pm-bubble--sale i{font-style:normal;font-size:10.5px;font-weight:800;padding:0 5px;margin-bottom:1px;border-radius:999px;background:rgba(255,255,255,.25)}
-.pm-bubble--sale.is-selected{background:#5b21b6;--pm-bg:#5b21b6;box-shadow:0 0 0 3px rgba(124,58,237,.35),0 4px 10px rgba(15,23,42,.3)}
-.price-map-panel.is-sale{border-color:#c4b5fd!important}
-.pm-sale-tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:#7c3aed;color:#fff;font-size:11px;font-weight:800;vertical-align:2px}
-.price-map-areas.is-sale>div{grid-template-columns:1.2fr 1.1fr 1.1fr}
-.price-map-legend .tone-site{background:#7c3aed!important}
+.pm-bubble--sale {
+  background: #7c3aed;
+  --pm-bg: #7c3aed;
+  z-index: 4;
+  padding-top: 3px;
+}
+.pm-bubble--sale i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 0 5px;
+  margin-bottom: 1px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.pm-bubble--sale.is-selected {
+  background: #5b21b6;
+  --pm-bg: #5b21b6;
+  box-shadow:
+    0 0 0 3px rgba(124, 58, 237, 0.35),
+    0 4px 10px rgba(15, 23, 42, 0.3);
+}
+.price-map-panel.is-sale {
+  border-color: #c4b5fd !important;
+}
+.pm-sale-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+.price-map-areas.is-sale > div {
+  grid-template-columns: 1.2fr 1.1fr 1.1fr;
+}
+.price-map-legend .tone-site {
+  background: #7c3aed !important;
+}
 
 /* 면적 필터(네이버 부동산 방식) */
-.price-map-area-button{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;height:40px;padding:0 10px 0 14px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1e293b;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.price-map-area-button.is-active{background:#111827;border-color:#111827;color:#fff}
-.price-map-area-popover{width:min(360px,calc(100vw - 32px));padding:18px 20px 14px;border-radius:14px!important;box-shadow:0 10px 30px rgba(15,23,42,.18)!important}
-.price-map-area-value{font-size:16px!important;font-weight:800!important;color:#059669}
-.price-map-unit-toggle{display:inline-flex;align-items:center;gap:3px;padding:5px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
-.price-map-area-slider{color:#059669!important}
-.price-map-area-slider .MuiSlider-thumb{width:22px;height:22px;background:#fff;border:2px solid #059669}
-.price-map-area-slider .MuiSlider-rail{background:#cbd5e1;opacity:1}
-.price-map-area-slider .MuiSlider-markLabel{font-size:12px;color:#475569}
-.price-map-area-note{display:flex;align-items:center;gap:5px;margin-top:14px!important;font-size:13px!important;color:#64748b}
+.price-map-area-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 10px 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.price-map-area-button.is-active {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}
+.price-map-area-popover {
+  width: min(360px, calc(100vw - 32px));
+  padding: 18px 20px 14px;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18) !important;
+}
+.price-map-area-value {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #059669;
+}
+.price-map-unit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+.price-map-area-slider {
+  color: #059669 !important;
+}
+.price-map-area-slider .MuiSlider-thumb {
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border: 2px solid #059669;
+}
+.price-map-area-slider .MuiSlider-rail {
+  background: #cbd5e1;
+  opacity: 1;
+}
+.price-map-area-slider .MuiSlider-markLabel {
+  font-size: 12px;
+  color: #475569;
+}
+.price-map-area-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 14px !important;
+  font-size: 13px !important;
+  color: #64748b;
+}
 /* 다른 접수 중·예정 공고: 흰 바탕 보라 테두리로 이 공고(꽉 찬 보라)와 구분 */
-.pm-bubble--sale.is-other{background:#fff;color:#6d28d9;--pm-bg:#7c3aed;border:2px solid #7c3aed;z-index:3}
-.pm-bubble--sale.is-other::after{bottom:-8px}
-.pm-bubble--sale.is-other i{background:#ede9fe;color:#6d28d9}
-.pm-bubble--sale.is-other.is-selected{background:#7c3aed;color:#fff}
-.pm-bubble--sale.is-other.is-selected i{background:rgba(255,255,255,.25);color:#fff}
-.price-map-range-label{color:#111827;font-weight:800;margin-right:2px}
+.pm-bubble--sale.is-other {
+  background: #fff;
+  color: #6d28d9;
+  --pm-bg: #7c3aed;
+  border: 2px solid #7c3aed;
+  z-index: 3;
+}
+.pm-bubble--sale.is-other::after {
+  bottom: -8px;
+}
+.pm-bubble--sale.is-other i {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.pm-bubble--sale.is-other.is-selected {
+  background: #7c3aed;
+  color: #fff;
+}
+.pm-bubble--sale.is-other.is-selected i {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.price-map-range-label {
+  color: #111827;
+  font-weight: 800;
+  margin-right: 2px;
+}
 /* 지도 말풍선 값 전환(거래가/평당가) */
-.pm-mode-toggle{display:inline-flex;border:1px solid #cbd5e1;border-radius:999px;background:#fff;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.15)}
-.pm-mode-toggle button{padding:6px 10px;border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer}
-.pm-mode-toggle button.is-on{background:#111827;color:#fff}
+.pm-mode-toggle {
+  display: inline-flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+}
+.pm-mode-toggle button {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+.pm-mode-toggle button.is-on {
+  background: #111827;
+  color: #fff;
+}
 /* 1년 넘게 거래가 없던 단지: 흐리게(투명도 대신 채도를 낮춰 글자는 또렷하게 둔다) */
-.pm-bubble.is-stale{opacity:1;filter:saturate(.35)}
-.pm-bubble.is-stale.is-selected{opacity:1}
+.pm-bubble.is-stale {
+  opacity: 1;
+  filter: saturate(0.35);
+}
+.pm-bubble.is-stale.is-selected {
+  opacity: 1;
+}
 
 /* 조건 밖 단지: 거래는 있지만 고른 조건에 맞는 거래가 없는 단지(말풍선 대신 작은 점). */
-.pm-dot{display:block;width:12px;height:12px;padding:0;border:2px solid #fff;border-radius:50%;background:#94a3b8;box-shadow:0 1px 3px rgba(15,23,42,.35);cursor:pointer}
-.pm-dot:hover{background:#64748b}
-.pm-dot.is-selected{background:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.35)}
-.pm-dot:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
-.price-map-legend .tone-outside{background:#94a3b8;border-radius:50%}
-.price-map-area-note.is-hint{display:block;margin-top:6px!important;font-size:12px!important}
+.pm-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #94a3b8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
+.pm-dot:hover {
+  background: #64748b;
+}
+.pm-dot.is-selected {
+  background: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35);
+}
+.pm-dot:focus-visible {
+  outline: 3px solid #fde68a;
+  outline-offset: 2px;
+}
+.price-map-legend .tone-outside {
+  background: #94a3b8;
+  border-radius: 50%;
+}
+.price-map-area-note.is-hint {
+  display: block;
+  margin-top: 6px !important;
+  font-size: 12px !important;
+}
 
 /* 접수 종료(입주 전): 접수 중·예정(보라 테두리)과 구분되는 점선·흐린 보라. 이 공고는 상태와 관계없이 꽉 찬 보라. */
-.pm-bubble--sale.is-other.is-done{background:#f5f3ff;color:#5b21b6;border-style:dashed;border-color:#8b5cf6}
-.pm-bubble--sale.is-other.is-done i{background:#ddd6fe;color:#5b21b6}
-.pm-bubble--sale.is-other.is-done.is-selected{background:#7c3aed;color:#fff;border-style:solid}
-.pm-sale-tag.is-done{background:#8b5cf6}
-.pm-sale-tag.is-small{font-size:10px;padding:0 6px;margin-right:4px}
-.price-map-legend .tone-sale-open{background:#fff!important;border:2px solid #7c3aed;border-radius:50%}
-.price-map-legend .tone-sale-done{background:#f5f3ff!important;border:2px dashed #8b5cf6;border-radius:50%}
-.price-map-unlocated ul{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
-.price-map-unlocated button{display:inline-flex;align-items:center;max-width:100%;padding:3px 8px;border:1px solid #ddd6fe;border-radius:999px;background:#fff;color:#334155;font-size:12px;cursor:pointer;overflow-wrap:anywhere;text-align:left}
-.price-map-unlocated button:hover{border-color:#8b5cf6}
+.pm-bubble--sale.is-other.is-done {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border-style: dashed;
+  border-color: #8b5cf6;
+}
+.pm-bubble--sale.is-other.is-done i {
+  background: #ddd6fe;
+  color: #5b21b6;
+}
+.pm-bubble--sale.is-other.is-done.is-selected {
+  background: #7c3aed;
+  color: #fff;
+  border-style: solid;
+}
+.pm-sale-tag.is-done {
+  background: #8b5cf6;
+}
+.pm-sale-tag.is-small {
+  font-size: 10px;
+  padding: 0 6px;
+  margin-right: 4px;
+}
+.price-map-legend .tone-sale-open {
+  background: #fff !important;
+  border: 2px solid #7c3aed;
+  border-radius: 50%;
+}
+.price-map-legend .tone-sale-done {
+  background: #f5f3ff !important;
+  border: 2px dashed #8b5cf6;
+  border-radius: 50%;
+}
+.price-map-unlocated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.price-map-unlocated button {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.price-map-unlocated button:hover {
+  border-color: #8b5cf6;
+}
 
 /* 넓게 볼 때의 지역 묶음(법정동·시군구). 단지 말풍선과 달리 둥근 배지로, 이름·중간 가격·단지 수를 보여 준다. */
-.pm-group{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:5px 10px 6px;border:2px solid #fff;border-radius:16px;background:rgba(15,118,110,.92);color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.3);cursor:pointer;line-height:1.15}
-.pm-group span{font-size:11px;font-weight:700;opacity:.92;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-group b{font-size:14px;font-weight:800;letter-spacing:-.2px}
-.pm-group small{font-size:10.5px;opacity:.9}
-.pm-group.is-district{background:rgba(30,64,175,.92);min-width:76px}
-.pm-group:hover{filter:brightness(1.1)}
-.pm-group:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
-.pm-sale-tag.is-status{background:#ede9fe;color:#5b21b6}
+.pm-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  padding: 5px 10px 6px;
+  border: 2px solid #fff;
+  border-radius: 16px;
+  background: rgba(15, 118, 110, 0.92);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+  line-height: 1.15;
+}
+.pm-group span {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.92;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-group b {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+.pm-group small {
+  font-size: 10.5px;
+  opacity: 0.9;
+}
+.pm-group.is-district {
+  background: rgba(30, 64, 175, 0.92);
+  min-width: 76px;
+}
+.pm-group:hover {
+  filter: brightness(1.1);
+}
+.pm-group:focus-visible {
+  outline: 3px solid #fde68a;
+  outline-offset: 2px;
+}
+.pm-sale-tag.is-status {
+  background: #ede9fe;
+  color: #5b21b6;
+}
 
 /* 분양 패널: 주변 시세 비교 문구와 같은 지번 실거래 */
-.price-map-areas.is-sale [role=cell] small{display:block}
-.pm-gap.is-below{color:#0f766e!important;font-weight:700}
-.pm-gap.is-above{color:#b45309!important;font-weight:700}
-.pm-gap.is-same{color:#475569!important}
-.price-map-site-trades{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#f5f3ff;font-size:13px}
-.price-map-site-trades>p{flex-basis:100%}
-.price-map-site-trades small{color:#64748b}
+.price-map-areas.is-sale [role='cell'] small {
+  display: block;
+}
+.pm-gap.is-below {
+  color: #0f766e !important;
+  font-weight: 700;
+}
+.pm-gap.is-above {
+  color: #b45309 !important;
+  font-weight: 700;
+}
+.pm-gap.is-same {
+  color: #475569 !important;
+}
+.price-map-site-trades {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f5f3ff;
+  font-size: 13px;
+}
+.price-map-site-trades > p {
+  flex-basis: 100%;
+}
+.price-map-site-trades small {
+  color: #64748b;
+}
 
 /* 위치 탭 맨 위 공급위치 카드의 판정 줄과, 지구·블록 주소의 대략 지역 이름표 */
-.loc-status{margin:6px 0 0!important;font-weight:700}
-.loc-status.is-exact{color:#0f766e}
-.loc-status.is-approx{color:#92400e}
-.pm-approx-tag{padding:4px 10px;border:1px dashed #7c3aed;border-radius:999px;background:rgba(255,255,255,.92);color:#5b21b6;font-size:12px;font-weight:800;white-space:nowrap}
+.loc-status {
+  margin: 6px 0 0 !important;
+  font-weight: 700;
+}
+.loc-status.is-exact {
+  color: #0f766e;
+}
+.loc-status.is-approx {
+  color: #92400e;
+}
+.pm-approx-tag {
+  padding: 4px 10px;
+  border: 1px dashed #7c3aed;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
 
 /* 모바일: 지도 도구를 지도 위(바깥) 한 줄 가로 스크롤로 옮겨 말풍선을 가리지 않게 하고, 누르기 쉬운 높이(36px)로 */
-@media (max-width:600px){
-  .price-map-wrap:not(.is-fullscreen) .pm-fs-body{display:flex;flex-direction:column}
+@media (max-width: 600px) {
+  .price-map-wrap:not(.is-fullscreen) .pm-fs-body {
+    display: flex;
+    flex-direction: column;
+  }
   /* order:-1로 도구 줄을 지도보다 앞(위)으로, position:static으로 지도 위에 겹치지 않게 한다 */
-  .price-map-wrap:not(.is-fullscreen) .pm-fs-body>.pm-toolbar{order:-1;position:static;max-width:none;margin-bottom:8px}
-  .pm-toolbar-buttons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  .pm-toolbar-buttons::-webkit-scrollbar{display:none}
-  .pm-toolbar-buttons>button,.pm-mode-toggle button{min-height:36px;flex-shrink:0;white-space:nowrap}
-  .pm-mode-toggle{flex-shrink:0}
+  .price-map-wrap:not(.is-fullscreen) .pm-fs-body > .pm-toolbar {
+    order: -1;
+    position: static;
+    max-width: none;
+    margin-bottom: 8px;
+  }
+  .pm-toolbar-buttons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .pm-toolbar-buttons::-webkit-scrollbar {
+    display: none;
+  }
+  .pm-toolbar-buttons > button,
+  .pm-mode-toggle button {
+    min-height: 36px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .pm-mode-toggle {
+    flex-shrink: 0;
+  }
 }
 
 /* 가까운 시설 요약(역·초등학교·마트)과 지도 위 표시 */
-.pm-nearby{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.pm-nearby>button{display:flex;align-items:center;gap:6px;flex:1 1 104px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit}
-.pm-nearby>button:disabled{cursor:default;opacity:.7}
-.pm-nearby>button span{display:flex;flex-direction:column;min-width:0}
-.pm-nearby>button b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-nearby>button small{font-size:11px;color:#64748b}
-.pm-nearby-icon{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 4px;border-radius:8px;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#334155;flex-shrink:0}
-.pm-nearby-icon.is-station{background:#0369a1}.pm-nearby-icon.is-school{background:#15803d}.pm-nearby-icon.is-mart{background:#c2410c}
-.pm-place{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;font-size:11px;font-weight:700;color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.2);white-space:nowrap}
-.pm-place .pm-nearby-icon{min-width:18px;height:18px;border-radius:999px;font-size:9.5px}
-/* 모바일: 가까운 시설은 가로 한 줄(밀어서 보기)로 줄여 지도가 첫 화면에 더 보이게 한다. 안내문은 칩 줄 밖(.pm-nearby-note)에 짧게 둔다. */
-@media (max-width:600px){
-  .pm-nearby{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
-  .pm-nearby::-webkit-scrollbar{display:none}
-  .pm-nearby>button{flex:0 0 auto;max-width:210px}
-  .loc-summary{padding:10px 12px!important}
+.pm-nearby {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
 }
-@media (max-width:600px){
+.pm-nearby > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 104px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.pm-nearby > button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.pm-nearby > button span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pm-nearby > button b {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-nearby > button small {
+  font-size: 11px;
+  color: #64748b;
+}
+.pm-nearby-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: #334155;
+  flex-shrink: 0;
+}
+.pm-nearby-icon.is-station {
+  background: #0369a1;
+}
+.pm-nearby-icon.is-school {
+  background: #15803d;
+}
+.pm-nearby-icon.is-mart {
+  background: #c2410c;
+}
+.pm-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  white-space: nowrap;
+}
+.pm-place .pm-nearby-icon {
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  font-size: 9.5px;
+}
+/* 모바일: 가까운 시설은 가로 한 줄(밀어서 보기)로 줄여 지도가 첫 화면에 더 보이게 한다. 안내문은 칩 줄 밖(.pm-nearby-note)에 짧게 둔다. */
+@media (max-width: 600px) {
+  .pm-nearby {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 6px;
+  }
+  .pm-nearby::-webkit-scrollbar {
+    display: none;
+  }
+  .pm-nearby > button {
+    flex: 0 0 auto;
+    max-width: 210px;
+  }
+  .loc-summary {
+    padding: 10px 12px !important;
+  }
+}
+@media (max-width: 600px) {
   /* 공고 원문 주소는 접힌 상태에서 한 줄만 보이고 넘치면 말줄임(…)으로 자른다 */
-  .loc-summary>.loc-original:not(.is-open){display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-  .pm-nearby>button span>small:first-child{display:none}
-  .pm-nearby>button{min-height:44px;padding:4px 10px}
+  .loc-summary > .loc-original:not(.is-open) {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pm-nearby > button span > small:first-child {
+    display: none;
+  }
+  .pm-nearby > button {
+    min-height: 44px;
+    padding: 4px 10px;
+  }
 }
 
 /* 분양 패널: 비교 제외 안내, 비교 칸이 없는 표(2열), 모바일 카드형(주변 시세는 아랫줄 전체 폭) */
-.price-map-sale-note{display:block;margin:10px 0 0!important;padding:8px 10px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:700}
-.price-map-areas.is-sale.is-plain>div{grid-template-columns:1.4fr 1fr}
-@media (max-width:600px){
-  .price-map-areas.is-sale:not(.is-plain)>div{grid-template-columns:1fr 1fr}
-  .price-map-areas.is-sale:not(.is-plain)>div>[role=cell]:nth-child(3){grid-column:1/-1;justify-content:flex-end;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding-top:2px}
-  .price-map-areas.is-sale:not(.is-plain)>div>[role=cell]:nth-child(3) small{display:inline}
-  .price-map-areas.is-sale:not(.is-plain)>.price-map-areas-head>[role=columnheader]:nth-child(3){display:none}
-  /* 머리글 대신 칸 안에 '주변 시세' 라벨을 붙여 아랫줄 값이 무엇인지 보이게 한다. */
-  .price-map-areas.is-sale:not(.is-plain) [role=cell] small.pm-cell-label{display:inline;margin-right:auto;color:#64748b;font-weight:700}
+.price-map-sale-note {
+  display: block;
+  margin: 10px 0 0 !important;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-weight: 700;
 }
-.price-map-areas [role=cell] small.pm-cell-label{display:none}
-.pm-nearby-note{display:block;margin:0 0 8px!important;color:#64748b}
+.price-map-areas.is-sale.is-plain > div {
+  grid-template-columns: 1.4fr 1fr;
+}
+@media (max-width: 600px) {
+  .price-map-areas.is-sale:not(.is-plain) > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .price-map-areas.is-sale:not(.is-plain) > div > [role='cell']:nth-child(3) {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding-top: 2px;
+  }
+  .price-map-areas.is-sale:not(.is-plain) > div > [role='cell']:nth-child(3) small {
+    display: inline;
+  }
+  .price-map-areas.is-sale:not(.is-plain) > .price-map-areas-head > [role='columnheader']:nth-child(3) {
+    display: none;
+  }
+  /* 머리글 대신 칸 안에 '주변 시세' 라벨을 붙여 아랫줄 값이 무엇인지 보이게 한다. */
+  .price-map-areas.is-sale:not(.is-plain) [role='cell'] small.pm-cell-label {
+    display: inline;
+    margin-right: auto;
+    color: #64748b;
+    font-weight: 700;
+  }
+}
+.price-map-areas [role='cell'] small.pm-cell-label {
+  display: none;
+}
+.pm-nearby-note {
+  display: block;
+  margin: 0 0 8px !important;
+  color: #64748b;
+}
 /* 위치 탭 맨 위의 분양가 비교 한 줄(상세 탭 요약 재사용): 아래 여백만 맞춘다 */
-.pm-gap-summary{margin:0 0 10px}
-.pm-gap-summary:empty{display:none}
-.pm-gap-summary .match-gap-summary{margin-top:0}
+.pm-gap-summary {
+  margin: 0 0 10px;
+}
+.pm-gap-summary:empty {
+  display: none;
+}
+.pm-gap-summary .match-gap-summary {
+  margin-top: 0;
+}
 
 /* 범례: 지역 묶음·추정 지역·가까운 시설 */
-.price-map-legend .tone-group{background:rgba(15,118,110,.92)!important;border-radius:6px}
-.price-map-legend .tone-approx{background:#fff!important;border:2px dashed #7c3aed;border-radius:50%}
-.price-map-legend .tone-place{background:#0369a1!important;border-radius:50%}
+.price-map-legend .tone-group {
+  background: rgba(15, 118, 110, 0.92) !important;
+  border-radius: 6px;
+}
+.price-map-legend .tone-approx {
+  background: #fff !important;
+  border: 2px dashed #7c3aed;
+  border-radius: 50%;
+}
+.price-map-legend .tone-place {
+  background: #0369a1 !important;
+  border-radius: 50%;
+}
 /* 위치 미확정 공고 칩은 누르기 쉬운 높이로 */
-.price-map-unlocated button{min-height:32px}
-@media (max-width:600px){.price-map-unlocated button{min-height:36px}}
+.price-map-unlocated button {
+  min-height: 32px;
+}
+@media (max-width: 600px) {
+  .price-map-unlocated button {
+    min-height: 36px;
+  }
+}
 
 /* 조건 밖 점: 보이는 크기는 12px로 두고 누르는 영역만 28px로 넓힌다 */
-.pm-dot{position:relative}
-.pm-dot::before{content:'';position:absolute;inset:-8px;border-radius:50%}
+.pm-dot {
+  position: relative;
+}
+.pm-dot::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
 
 /* 지도 위 실거래 로딩 표시(아래쪽 가운데, 지도 조작을 막지 않음) */
-.pm-map-loading{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:11;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(17,24,39,.82);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.pm-map-loading .MuiCircularProgress-root{color:#fff}
+.pm-map-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.82);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.pm-map-loading .MuiCircularProgress-root {
+  color: #fff;
+}
 
 /* ===== 전체 화면 지도 =====
    지도 영역(host)을 body로 옮겨 화면 전체를 덮는다. 같은 지도 객체를 그대로 쓰므로 위치·확대 단계·말풍선이 이어진다. */
-.pm-map-host{display:block}
-.pm-fs-body{position:relative}
-.pm-fs-open svg{font-size:16px}
+.pm-map-host {
+  display: block;
+}
+.pm-fs-body {
+  position: relative;
+}
+.pm-fs-open svg {
+  font-size: 16px;
+}
 /* z-index 1250: MUI 대화상자(1300)보다 아래, 앱 머리글·메뉴보다 위. env(safe-area-inset-*)는 아이폰 노치·홈 막대 영역을 비킨다. */
-.pm-fs-host{position:fixed;inset:0;z-index:1250;background:#fff;display:flex;flex-direction:column;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.price-map-wrap.is-fullscreen{flex:1;display:flex;flex-direction:column;min-height:0}
-.price-map-wrap.is-fullscreen .pm-fs-body{flex:1;min-height:0;display:flex}
-.price-map-wrap.is-fullscreen .price-map-canvas{flex:1;height:auto;border:0;border-radius:0;min-height:0}
+.pm-fs-host {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.price-map-wrap.is-fullscreen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.price-map-wrap.is-fullscreen .pm-fs-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.price-map-wrap.is-fullscreen .price-map-canvas {
+  flex: 1;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+}
 /* 위쪽 막대: 뒤로 · 공고 이름 · 검색 · 필터/목록 */
-.pm-fs-top{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e2e8f0;background:#fff;z-index:20;box-shadow:0 2px 8px rgba(15,23,42,.04)}
-.pm-fs-back{flex-shrink:0}
-.pm-fs-title{display:flex;flex-direction:column;min-width:0;max-width:260px}
-.pm-fs-title b{font-size:15px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pm-fs-title small{font-size:12px;color:#64748b}
-.pm-fs-search{flex:1;min-width:0;max-width:560px;margin-left:auto}
-.pm-fs-search form{margin:0!important}
-.pm-fs-actions{display:flex;gap:6px;flex-shrink:0}
-.pm-fs-actions .MuiButton-root{text-transform:none;border-radius:10px;font-weight:700;white-space:nowrap;min-height:38px}
-.pm-fs-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:#2563eb;color:#fff;font-size:11px;font-weight:800}
-.MuiButton-contained .pm-fs-badge{background:#fff;color:#2563eb}
+.pm-fs-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+  z-index: 20;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.pm-fs-back {
+  flex-shrink: 0;
+}
+.pm-fs-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 260px;
+}
+.pm-fs-title b {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-fs-title small {
+  font-size: 12px;
+  color: #64748b;
+}
+.pm-fs-search {
+  flex: 1;
+  min-width: 0;
+  max-width: 560px;
+  margin-left: auto;
+}
+.pm-fs-search form {
+  margin: 0 !important;
+}
+.pm-fs-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.pm-fs-actions .MuiButton-root {
+  text-transform: none;
+  border-radius: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  min-height: 38px;
+}
+.pm-fs-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.MuiButton-contained .pm-fs-badge {
+  background: #fff;
+  color: #2563eb;
+}
 /* 필터 칩 줄 */
-.pm-fs-filters{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #eef2f7;background:#fff;z-index:19}
-.pm-fs-filters .price-map-filters{margin:0;flex:1;min-width:0}
-.pm-fs-filters .price-map-filter-row{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.pm-fs-filters .price-map-filter-row::-webkit-scrollbar{display:none}
-.pm-fs-filters-icon{color:#64748b;font-size:20px!important;flex-shrink:0}
-.pm-fs-filter-count{flex-shrink:0;font-size:12px;font-weight:700;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:4px 10px}
+.pm-fs-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #eef2f7;
+  background: #fff;
+  z-index: 19;
+}
+.pm-fs-filters .price-map-filters {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.pm-fs-filters .price-map-filter-row {
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pm-fs-filters .price-map-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.pm-fs-filters-icon {
+  color: #64748b;
+  font-size: 20px !important;
+  flex-shrink: 0;
+}
+.pm-fs-filter-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
 /* 지도 위 표시: 도구는 왼쪽 위, 단지 수는 왼쪽 아래, 기준 위치는 오른쪽 아래 */
-.price-map-wrap.is-fullscreen .pm-toolbar{top:12px;left:12px}
-.pm-fs-count{position:absolute;left:12px;bottom:14px;z-index:11;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(15,23,42,.14);font-size:13px;color:#334155;max-width:calc(100% - 180px)}
-.pm-fs-count b{color:#1d4ed8}
-.pm-fs-recenter{position:absolute;right:12px;bottom:14px;z-index:11;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.14);font:inherit;font-size:13px;font-weight:700;color:#1e293b;cursor:pointer}
-.pm-fs-recenter svg{font-size:18px;color:#2563eb}
-.pm-fs-recenter:hover{background:#f8fafc}
-.pm-fs-toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:6px;max-width:min(560px,calc(100% - 24px));padding:8px 8px 8px 14px;border-radius:12px;background:rgba(15,23,42,.88);color:#fff;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.pm-fs-toast .MuiIconButton-root{color:#fff}
-.price-map-wrap.is-fullscreen .pm-map-loading{bottom:64px}
+.price-map-wrap.is-fullscreen .pm-toolbar {
+  top: 12px;
+  left: 12px;
+}
+.pm-fs-count {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  z-index: 11;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+  font-size: 13px;
+  color: #334155;
+  max-width: calc(100% - 180px);
+}
+.pm-fs-count b {
+  color: #1d4ed8;
+}
+.pm-fs-recenter {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+}
+.pm-fs-recenter svg {
+  font-size: 18px;
+  color: #2563eb;
+}
+.pm-fs-recenter:hover {
+  background: #f8fafc;
+}
+.pm-fs-toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.pm-fs-toast .MuiIconButton-root {
+  color: #fff;
+}
+.price-map-wrap.is-fullscreen .pm-map-loading {
+  bottom: 64px;
+}
 /* 옆 패널(PC): 지도를 줄여 패널이 지도·확대 단추를 가리지 않게 한다 */
-.pm-fs-panel{display:flex;flex-direction:column;width:400px;flex-shrink:0;border-left:1px solid #e2e8f0;background:#fff;min-height:0;z-index:15}
-.pm-fs-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 8px;border-bottom:1px solid #f1f5f9}
-.pm-fs-panel-head b{font-size:15px;font-weight:800}
-.pm-fs-panel-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 20px;overscroll-behavior:contain}
-.pm-fs-panel-body>.MuiPaper-root,.pm-fs-panel-body>*{margin-top:0}
+.pm-fs-panel {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  flex-shrink: 0;
+  border-left: 1px solid #e2e8f0;
+  background: #fff;
+  min-height: 0;
+  z-index: 15;
+}
+.pm-fs-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.pm-fs-panel-head b {
+  font-size: 15px;
+  font-weight: 800;
+}
+.pm-fs-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 20px;
+  overscroll-behavior: contain;
+}
+.pm-fs-panel-body > .MuiPaper-root,
+.pm-fs-panel-body > * {
+  margin-top: 0;
+}
 /* 모바일: 위쪽 막대는 두 줄(뒤로·이름·버튼 / 검색), 패널은 아래에서 올라오는 시트 */
-@media (max-width:760px){
-  .pm-fs-top{flex-wrap:wrap;gap:6px 8px;padding:6px 10px 8px}
-  .pm-fs-title{flex:1;max-width:none}
-  .pm-fs-search{order:3;flex-basis:100%;max-width:none;margin-left:0}
-  .pm-fs-actions .MuiButton-root{min-height:36px;padding:4px 10px}
-  .pm-fs-actions .MuiButton-startIcon{margin-right:4px}
-  .price-map-wrap.is-fullscreen .pm-fs-body>.pm-toolbar{position:absolute;top:10px;left:10px;right:52px;max-width:none;margin:0}
-  .price-map-wrap.is-fullscreen .pm-toolbar-buttons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .pm-fs-panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:58%;border-left:0;border-top:1px solid #e2e8f0;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);padding-bottom:env(safe-area-inset-bottom)}
-  .pm-fs-panel::before{content:"";display:block;width:40px;height:4px;margin:8px auto 0;border-radius:4px;background:#cbd5e1;flex-shrink:0}
-  .price-map-wrap.is-fullscreen.has-panel .pm-fs-count,.price-map-wrap.is-fullscreen.has-panel .pm-fs-recenter{display:none}
-  .pm-fs-count{max-width:calc(100% - 150px);font-size:12px}
-  .pm-fs-recenter{min-height:38px;padding:0 12px}
+@media (max-width: 760px) {
+  .pm-fs-top {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 10px 8px;
+  }
+  .pm-fs-title {
+    flex: 1;
+    max-width: none;
+  }
+  .pm-fs-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+  .pm-fs-actions .MuiButton-root {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  .pm-fs-actions .MuiButton-startIcon {
+    margin-right: 4px;
+  }
+  .price-map-wrap.is-fullscreen .pm-fs-body > .pm-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 52px;
+    max-width: none;
+    margin: 0;
+  }
+  .price-map-wrap.is-fullscreen .pm-toolbar-buttons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pm-fs-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 58%;
+    border-left: 0;
+    border-top: 1px solid #e2e8f0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pm-fs-panel::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: #cbd5e1;
+    flex-shrink: 0;
+  }
+  .price-map-wrap.is-fullscreen.has-panel .pm-fs-count,
+  .price-map-wrap.is-fullscreen.has-panel .pm-fs-recenter {
+    display: none;
+  }
+  .pm-fs-count {
+    max-width: calc(100% - 150px);
+    font-size: 12px;
+  }
+  .pm-fs-recenter {
+    min-height: 38px;
+    padding: 0 12px;
+  }
 }
 /* PC에서 옆 패널이 열리면 지도 위 표시를 지도 영역 안으로 옮긴다 */
-@media (min-width:761px){
-  .price-map-wrap.is-fullscreen.has-panel .pm-fs-recenter{right:412px}
-  .price-map-wrap.is-fullscreen.has-panel .pm-map-loading,.price-map-wrap.is-fullscreen.has-panel .pm-fs-toast{left:calc((100% - 400px) / 2)}
+@media (min-width: 761px) {
+  .price-map-wrap.is-fullscreen.has-panel .pm-fs-recenter {
+    right: 412px;
+  }
+  .price-map-wrap.is-fullscreen.has-panel .pm-map-loading,
+  .price-map-wrap.is-fullscreen.has-panel .pm-fs-toast {
+    left: calc((100% - 400px) / 2);
+  }
 }
 /* 모바일: 도구 줄은 가로로 밀리므로 '전체 화면'은 지도 오른쪽 아래에 떠 있는 단추로 늘 보이게 한다 */
-@media (max-width:600px){
-  .price-map-wrap:not(.is-fullscreen) .pm-toolbar-buttons>.pm-fs-open{position:absolute;right:10px;bottom:28px;z-index:12;min-height:38px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;box-shadow:0 2px 10px rgba(15,23,42,.18);font-weight:700;color:#1e293b}
+@media (max-width: 600px) {
+  .price-map-wrap:not(.is-fullscreen) .pm-toolbar-buttons > .pm-fs-open {
+    position: absolute;
+    right: 10px;
+    bottom: 28px;
+    z-index: 12;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+    font-weight: 700;
+    color: #1e293b;
+  }
 }
 
 /* 거리 재기·반경 결과: 지도 위 이름표의 ✕, 결과 카드의 지우기 */
-.pm-measure-label,.pm-radius-label{display:inline-flex;align-items:center;gap:4px}
-.pm-label-remove{display:inline-grid;place-items:center;width:18px;height:18px;margin:-1px -3px -1px 2px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.28);color:inherit;font-size:10px;font-weight:900;line-height:1;cursor:pointer}
-.pm-measure-label:not(.is-last) .pm-label-remove{background:#ffe4e6}
-.pm-label-remove:hover{background:rgba(255,255,255,.45)}
-.pm-label-remove:focus-visible{outline:2px solid #fff;outline-offset:1px}
-.pm-radius-label{padding:3px 8px;font-size:12px}
-.pm-radius-center{display:block;width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#2563eb;box-shadow:0 0 0 1px #2563eb}
-.pm-measure-card.is-compact{gap:6px;padding:4px 4px 4px 10px}
-.pm-measure-card.is-compact b.is-radius{color:#1d4ed8}
-.pm-card-icon{flex-shrink:0}
-.pm-card-icon.is-measure{color:#e11d48}
-.pm-card-icon.is-radius{color:#2563eb}
-.pm-card-clear.MuiButton-root{min-width:0;margin-left:4px;padding:2px 10px;border-radius:999px;border-color:#cbd5e1;font-size:12.5px;font-weight:700;text-transform:none;flex-shrink:0}
-.pm-card-clear .MuiButton-startIcon{margin-right:3px}
-.pm-card-clear .MuiButton-startIcon svg{font-size:15px}
-.pm-measure-card.is-draw{border:1px solid #bfdbfe}
-.price-map-canvas.is-drawing{cursor:crosshair}
-@media (max-width:600px){.pm-card-clear.MuiButton-root{min-height:32px}}
-/* 거리 재기: 마우스 위치까지 미리 보기 */
-.pm-measure-label.is-preview{background:rgba(255,255,255,.92);border-style:dashed;color:#be123c;pointer-events:none}
-/* 지도 검색 자동완성 */
-.pm-suggest-list .MuiAutocomplete-option{gap:10px;align-items:center;min-height:44px;padding:6px 12px}
-.pm-suggest-list .MuiListSubheader-root{line-height:30px;font-size:11.5px;font-weight:800;color:#64748b;background:#f8fafc}
-.pm-suggest-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border-radius:8px;background:#f1f5f9;color:#475569}
-.pm-suggest-icon.is-complex{background:#ecfdf5;color:#047857}
-.pm-suggest-icon.is-sale{background:#f5f3ff;color:#6d28d9}
-.pm-suggest-icon.is-dong{background:#eff6ff;color:#1d4ed8}
-.pm-suggest-icon.is-address,.pm-suggest-icon.is-place{background:#fff1f2;color:#be123c}
-.pm-suggest-text{display:flex;flex-direction:column;min-width:0}
-.pm-suggest-text b{font-size:14px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-suggest-text small{font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:600px){.pm-suggest-list{max-height:min(52vh,360px)}}
-/* 지도 오른쪽 세로 도구 막대: 확대·축소 / 거리·반경 */
-.pm-tool-rail{position:absolute;top:10px;right:10px;z-index:11;display:flex;flex-direction:column;gap:8px}
-.pm-rail-group{display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #dbe3ec;border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.14)}
-.pm-rail-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:44px;min-height:44px;padding:5px 0 4px;border:0;background:#fff;color:#334155;font:inherit;cursor:pointer;transition:background .15s,color .15s}
-.pm-rail-button+.pm-rail-button{border-top:1px solid #eef2f7}
-.pm-rail-button svg{font-size:20px}
-.pm-rail-button.is-zoom{min-height:40px}
-.pm-rail-button.is-zoom svg{font-size:22px}
-.pm-rail-button span{font-size:10.5px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
-.pm-rail-button:hover{background:#f1f5f9}
-.pm-rail-button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
-.pm-rail-button.is-on.is-measure{background:#e11d48;color:#fff}
-.pm-rail-button.is-on.is-radius{background:#2563eb;color:#fff}
-.price-map-wrap.is-fullscreen .pm-tool-rail{top:12px;right:12px}
-@media (min-width:761px){
-  .price-map-wrap.is-fullscreen.has-panel .pm-tool-rail{right:412px}
+.pm-measure-label,
+.pm-radius-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
-@media (max-width:760px){
-  .price-map-wrap.is-fullscreen .pm-fs-body>.pm-toolbar{right:62px}
+.pm-label-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: -1px -3px -1px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  color: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.pm-measure-label:not(.is-last) .pm-label-remove {
+  background: #ffe4e6;
+}
+.pm-label-remove:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+.pm-label-remove:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.pm-radius-label {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.pm-radius-center {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+.pm-measure-card.is-compact {
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+}
+.pm-measure-card.is-compact b.is-radius {
+  color: #1d4ed8;
+}
+.pm-card-icon {
+  flex-shrink: 0;
+}
+.pm-card-icon.is-measure {
+  color: #e11d48;
+}
+.pm-card-icon.is-radius {
+  color: #2563eb;
+}
+.pm-card-clear.MuiButton-root {
+  min-width: 0;
+  margin-left: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border-color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: none;
+  flex-shrink: 0;
+}
+.pm-card-clear .MuiButton-startIcon {
+  margin-right: 3px;
+}
+.pm-card-clear .MuiButton-startIcon svg {
+  font-size: 15px;
+}
+.pm-measure-card.is-draw {
+  border: 1px solid #bfdbfe;
+}
+.price-map-canvas.is-drawing {
+  cursor: crosshair;
+}
+@media (max-width: 600px) {
+  .pm-card-clear.MuiButton-root {
+    min-height: 32px;
+  }
+}
+/* 거리 재기: 마우스 위치까지 미리 보기 */
+.pm-measure-label.is-preview {
+  background: rgba(255, 255, 255, 0.92);
+  border-style: dashed;
+  color: #be123c;
+  pointer-events: none;
+}
+/* 지도 검색 자동완성 */
+.pm-suggest-list .MuiAutocomplete-option {
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.pm-suggest-list .MuiListSubheader-root {
+  line-height: 30px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748b;
+  background: #f8fafc;
+}
+.pm-suggest-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.pm-suggest-icon.is-complex {
+  background: #ecfdf5;
+  color: #047857;
+}
+.pm-suggest-icon.is-sale {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+.pm-suggest-icon.is-dong {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.pm-suggest-icon.is-address,
+.pm-suggest-icon.is-place {
+  background: #fff1f2;
+  color: #be123c;
+}
+.pm-suggest-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pm-suggest-text b {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-suggest-text small {
+  font-size: 12px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .pm-suggest-list {
+    max-height: min(52vh, 360px);
+  }
+}
+/* 지도 오른쪽 세로 도구 막대: 확대·축소 / 거리·반경 */
+.pm-tool-rail {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pm-rail-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dbe3ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+.pm-rail-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 44px;
+  min-height: 44px;
+  padding: 5px 0 4px;
+  border: 0;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.pm-rail-button + .pm-rail-button {
+  border-top: 1px solid #eef2f7;
+}
+.pm-rail-button svg {
+  font-size: 20px;
+}
+.pm-rail-button.is-zoom {
+  min-height: 40px;
+}
+.pm-rail-button.is-zoom svg {
+  font-size: 22px;
+}
+.pm-rail-button span {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.pm-rail-button:hover {
+  background: #f1f5f9;
+}
+.pm-rail-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+.pm-rail-button.is-on.is-measure {
+  background: #e11d48;
+  color: #fff;
+}
+.pm-rail-button.is-on.is-radius {
+  background: #2563eb;
+  color: #fff;
+}
+.price-map-wrap.is-fullscreen .pm-tool-rail {
+  top: 12px;
+  right: 12px;
+}
+@media (min-width: 761px) {
+  .price-map-wrap.is-fullscreen.has-panel .pm-tool-rail {
+    right: 412px;
+  }
+}
+@media (max-width: 760px) {
+  .price-map-wrap.is-fullscreen .pm-fs-body > .pm-toolbar {
+    right: 62px;
+  }
 }
 /* 모바일 기본 화면: 도구 줄이 지도 위에 따로 있으므로 막대는 지도 아래쪽('전체 화면' 단추 위)에 둔다 */
-@media (max-width:600px){
-  .price-map-wrap:not(.is-fullscreen) .pm-tool-rail{top:auto;bottom:76px}
+@media (max-width: 600px) {
+  .price-map-wrap:not(.is-fullscreen) .pm-tool-rail {
+    top: auto;
+    bottom: 76px;
+  }
 }
 /* 반경 결과: 원 안 시세 요약과 분양가 비교 */
-.pm-radius-card{width:300px;padding:6px 6px 8px 10px}
-.pm-radius-head{display:flex;align-items:center;gap:6px;font-size:13px;color:#334155}
-.pm-radius-head>span{flex:1;min-width:0}
-.pm-radius-head b.is-radius{color:#1d4ed8;font-size:15px}
-.pm-radius-line{margin:4px 0 0 28px !important;color:#334155;font-size:12.5px !important}
-.pm-radius-line b{color:#0f172a}
-.pm-radius-compare{margin:4px 0 0 28px !important;padding:4px 8px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:12px !important;font-weight:700 !important}
-.pm-radius-compare.is-up{background:#fef2f2;color:#b91c1c}
-.pm-radius-compare.is-down{background:#ecfdf5;color:#047857}
-@media (max-width:600px){.pm-radius-card{width:auto;max-width:100%}}
-/* 검색으로 다른 지역을 볼 때 계속 보이는 표시와 돌아가기 */
-.pm-viewing{position:absolute;left:10px;bottom:34px;z-index:11;display:flex;align-items:center;gap:6px;max-width:calc(100% - 150px);padding:4px 4px 4px 12px;border-radius:999px;background:#1e293b;color:#fff;font-size:12.5px;box-shadow:0 2px 10px rgba(15,23,42,.25)}
-.pm-viewing span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-viewing b{font-weight:800}
-.pm-viewing button{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;min-height:30px;padding:0 10px;border:0;border-radius:999px;background:#fff;color:#1e293b;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.pm-viewing button svg{font-size:15px;color:#2563eb}
-.price-map-wrap.is-fullscreen .pm-viewing{left:12px;bottom:58px}
-@media (max-width:760px){
-  /* 모바일 전체 화면: 안내 문구는 위쪽 도구 줄을 가리지 않게 아래(개수 표시 위)에 띄운다 */
-  .price-map-wrap.is-fullscreen .pm-fs-toast{top:auto;bottom:60px}
-  .price-map-wrap.is-fullscreen .pm-viewing~.pm-fs-toast{bottom:100px}
+.pm-radius-card {
+  width: 300px;
+  padding: 6px 6px 8px 10px;
 }
-.pm-map-loading.is-waiting{background:rgba(146,64,14,.9)}
-@media (max-width:600px){.pm-map-loading.is-waiting{white-space:normal;max-width:calc(100% - 24px);text-align:center;bottom:72px}}
+.pm-radius-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #334155;
+}
+.pm-radius-head > span {
+  flex: 1;
+  min-width: 0;
+}
+.pm-radius-head b.is-radius {
+  color: #1d4ed8;
+  font-size: 15px;
+}
+.pm-radius-line {
+  margin: 4px 0 0 28px !important;
+  color: #334155;
+  font-size: 12.5px !important;
+}
+.pm-radius-line b {
+  color: #0f172a;
+}
+.pm-radius-compare {
+  margin: 4px 0 0 28px !important;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+.pm-radius-compare.is-up {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.pm-radius-compare.is-down {
+  background: #ecfdf5;
+  color: #047857;
+}
+@media (max-width: 600px) {
+  .pm-radius-card {
+    width: auto;
+    max-width: 100%;
+  }
+}
+/* 검색으로 다른 지역을 볼 때 계속 보이는 표시와 돌아가기 */
+.pm-viewing {
+  position: absolute;
+  left: 10px;
+  bottom: 34px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 150px);
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #fff;
+  font-size: 12.5px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+}
+.pm-viewing span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-viewing b {
+  font-weight: 800;
+}
+.pm-viewing button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pm-viewing button svg {
+  font-size: 15px;
+  color: #2563eb;
+}
+.price-map-wrap.is-fullscreen .pm-viewing {
+  left: 12px;
+  bottom: 58px;
+}
+@media (max-width: 760px) {
+  /* 모바일 전체 화면: 안내 문구는 위쪽 도구 줄을 가리지 않게 아래(개수 표시 위)에 띄운다 */
+  .price-map-wrap.is-fullscreen .pm-fs-toast {
+    top: auto;
+    bottom: 60px;
+  }
+  .price-map-wrap.is-fullscreen .pm-viewing ~ .pm-fs-toast {
+    bottom: 100px;
+  }
+}
+.pm-map-loading.is-waiting {
+  background: rgba(146, 64, 14, 0.9);
+}
+@media (max-width: 600px) {
+  .pm-map-loading.is-waiting {
+    white-space: normal;
+    max-width: calc(100% - 24px);
+    text-align: center;
+    bottom: 72px;
+  }
+}

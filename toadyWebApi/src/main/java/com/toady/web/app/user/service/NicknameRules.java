@@ -8,11 +8,10 @@ import java.util.Locale;
  * 가입(UserService.regUser)과 닉네임 변경(AccountService.changeNickname)이 함께 쓴다. 예약어 목록은 여기 한곳에만 둔다.
  */
 public final class NicknameRules {
-    private NicknameRules() { }
+    private NicknameRules() {}
 
     /** 닉네임에 들어 있으면 거부하는 말(소문자). 공백·대소문자를 무시하고 포함 여부로 본다. */
-    static final List<String> RESERVED = List.of(
-            "운영자", "운영진", "운영팀", "관리자", "관리팀", "toady", "토디", "두껍아");
+    static final List<String> RESERVED = List.of("운영자", "운영진", "운영팀", "관리자", "관리팀", "toady", "토디", "두껍아");
     /** 일반 영단어 안에도 들어가는 말(badminton의 admin)이라 닉네임이 이 말로 시작하거나 끝날 때만 거부한다. */
     static final List<String> RESERVED_EDGE = List.of("admin", "administrator");
 

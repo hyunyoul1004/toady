@@ -1,7 +1,10 @@
 package com.toady.web.app.announcement.repository;
 
-import com.toady.web.app.announcement.entity.AnnouncementCommentEntity;
 import com.toady.web.app.announcement.dto.AnnouncementCommentResponse;
+import com.toady.web.app.announcement.entity.AnnouncementCommentEntity;
+import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,9 +12,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import jakarta.persistence.LockModeType;
-import java.time.LocalDateTime;
-import java.util.Optional;
 
 /**
  * 공고 댓글(공고 이야기, TB_LTTOT_PBLANC_COMMENT)을 저장하고 공개 대상 댓글을 페이지 단위로 조회합니다.
@@ -26,7 +26,8 @@ public interface AnnouncementCommentRepository extends JpaRepository<Announcemen
      * - beforeCommentSeq: 커서 방식 더보기. null이면 조건이 빠지고, 값이 있으면 그 번호보다 오래된 댓글만 본다.
      * - Page 반환: Spring Data가 같은 조건의 count 쿼리를 따로 만들어 전체 개수도 채운다.
      */
-    @Query("""
+    @Query(
+            """
             select new com.toady.web.app.announcement.dto.AnnouncementCommentResponse(
                 c.commentSeq, c.announcementType, c.houseManageNo, c.pblancNo,
                 c.parentCommentSeq, c.content, c.recommend, c.oppose, c.deleteYn,
@@ -46,8 +47,7 @@ public interface AnnouncementCommentRepository extends JpaRepository<Announcemen
             @Param("houseManageNo") String houseManageNo,
             @Param("pblancNo") String pblancNo,
             @Param("beforeCommentSeq") Long beforeCommentSeq,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     /** 답글을 달 때 부모 댓글을 잠근다(같은 순간의 부모 삭제와 겹쳐 삭제된 부모 아래 답글이 남지 않게). */
     // @Lock(PESSIMISTIC_WRITE): select … for update로 읽어, 트랜잭션이 끝날 때까지 다른 트랜잭션이 이 행을 못 바꾸게 한다.
@@ -60,11 +60,12 @@ public interface AnnouncementCommentRepository extends JpaRepository<Announcemen
     // flushAutomatically = true: 실행 전에 아직 DB에 안 간 변경(부모 댓글 삭제 표시)을 먼저 flush한다.
     // 반환값 int는 바뀐 행 수다.
     @Modifying(flushAutomatically = true)
-    @Query("update AnnouncementCommentEntity c set c.deleteYn = 'Y', c.updateDt = :now, c.updateUserSeq = :userSeq where c.parentCommentSeq = :parentSeq and c.deleteYn = 'N'")
-    int deleteReplies(@Param("parentSeq") Long parentSeq, @Param("userSeq") Long userSeq, @Param("now") LocalDateTime now);
+    @Query(
+            "update AnnouncementCommentEntity c set c.deleteYn = 'Y', c.updateDt = :now, c.updateUserSeq = :userSeq where c.parentCommentSeq = :parentSeq and c.deleteYn = 'N'")
+    int deleteReplies(
+            @Param("parentSeq") Long parentSeq, @Param("userSeq") Long userSeq, @Param("now") LocalDateTime now);
 
     /** 지정한 공고와 삭제 상태 코드에 해당하는 댓글 수를 집계합니다. countBy… 이름만으로 select count(*) 쿼리가 만들어진다. */
     long countByAnnouncementTypeAndHouseManageNoAndPblancNoAndDeleteYn(
-            String announcementType, String houseManageNo, String pblancNo, String deleteYn
-    );
+            String announcementType, String houseManageNo, String pblancNo, String deleteYn);
 }

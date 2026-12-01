@@ -7,16 +7,11 @@ import com.toady.web.app.announcement.dto.AnnouncementSuggestionResponse;
 import com.toady.web.app.announcement.entity.*;
 import com.toady.web.app.announcement.repository.*;
 import com.toady.web.app.planner.LivingAreas;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -24,12 +19,16 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 공고 목록·통합 목록·자동완성 검색을 맡는다.
@@ -65,7 +64,9 @@ public class AnnouncementSearchService {
         var hidden = overrides.hiddenOf(type.name());
         if (hidden.isEmpty()) return specification;
         Specification<T> notHidden = (root, query, builder) -> builder.and(hidden.stream()
-                .map(pair -> builder.not(builder.and(builder.equal(root.get("houseManageNo"), pair[0]), builder.equal(root.get("pblancNo"), pair[1]))))
+                .map(pair -> builder.not(builder.and(
+                        builder.equal(root.get("houseManageNo"), pair[0]),
+                        builder.equal(root.get("pblancNo"), pair[1]))))
                 .toArray(Predicate[]::new));
         return specification.and(notHidden);
     }
@@ -80,16 +81,18 @@ public class AnnouncementSearchService {
         if (((long) search.page() + 1) * search.size() > 10_000) {
             throw new IllegalArgumentException("공고 목록은 (page + 1) × size가 10000 이하인 범위에서 조회할 수 있습니다.");
         }
-        Pageable pageable = PageRequest.of(
-                search.page(),
-                search.size()
-        );
+        Pageable pageable = PageRequest.of(search.page(), search.size());
         return switch (type) {
             case APT -> aptRepository.findAll(visible(AnnouncementType.APT, searchSpecification(search)), pageable);
-            case URBAN -> urbanRepository.findAll(visible(AnnouncementType.URBAN, searchSpecification(search)), pageable);
-            case REMAINING -> remainingRepository.findAll(visible(AnnouncementType.REMAINING, searchSpecification(search)), pageable);
-            case PUBLIC_RENTAL -> publicRentalRepository.findAll(visible(AnnouncementType.PUBLIC_RENTAL, searchSpecification(search)), pageable);
-            case OPTIONAL -> optionalRepository.findAll(visible(AnnouncementType.OPTIONAL, searchSpecification(search)), pageable);
+            case URBAN ->
+                urbanRepository.findAll(visible(AnnouncementType.URBAN, searchSpecification(search)), pageable);
+            case REMAINING ->
+                remainingRepository.findAll(visible(AnnouncementType.REMAINING, searchSpecification(search)), pageable);
+            case PUBLIC_RENTAL ->
+                publicRentalRepository.findAll(
+                        visible(AnnouncementType.PUBLIC_RENTAL, searchSpecification(search)), pageable);
+            case OPTIONAL ->
+                optionalRepository.findAll(visible(AnnouncementType.OPTIONAL, searchSpecification(search)), pageable);
         };
     }
 
@@ -103,58 +106,96 @@ public class AnnouncementSearchService {
         String normalizedKeyword = keyword.trim().toLowerCase(Locale.ROOT);
         List<AnnouncementSuggestionResponse> suggestions = new ArrayList<>();
         suggestions.addAll(findSuggestions(
-                AnnouncementType.APT, aptRepository, "rceptBgnde", "hssplyAdres",
-                normalizedKeyword, limit,
+                AnnouncementType.APT,
+                aptRepository,
+                "rceptBgnde",
+                "hssplyAdres",
+                normalizedKeyword,
+                limit,
                 item -> new AnnouncementSuggestionResponse(
-                        AnnouncementType.APT.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                        item.getHouseNm(), item.getHouseSecdNm(), item.getSubscrptAreaCodeNm(),
-                        item.getHssplyAdres(), item.getRceptBgnde(), item.getRceptEndde()
-                )
-        ));
+                        AnnouncementType.APT.getPath(),
+                        item.getHouseManageNo(),
+                        item.getPblancNo(),
+                        item.getHouseNm(),
+                        item.getHouseSecdNm(),
+                        item.getSubscrptAreaCodeNm(),
+                        item.getHssplyAdres(),
+                        item.getRceptBgnde(),
+                        item.getRceptEndde())));
         suggestions.addAll(findSuggestions(
-                AnnouncementType.URBAN, urbanRepository, "subscrptRceptBgnde", "hssplyHshldco",
-                normalizedKeyword, limit,
+                AnnouncementType.URBAN,
+                urbanRepository,
+                "subscrptRceptBgnde",
+                "hssplyHshldco",
+                normalizedKeyword,
+                limit,
                 item -> new AnnouncementSuggestionResponse(
-                        AnnouncementType.URBAN.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                        item.getHouseNm(), item.getHouseSecdNm(), item.getSubscrptAreaCodeNm(),
-                        item.getHssplyHshldco(), item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde()
-                )
-        ));
+                        AnnouncementType.URBAN.getPath(),
+                        item.getHouseManageNo(),
+                        item.getPblancNo(),
+                        item.getHouseNm(),
+                        item.getHouseSecdNm(),
+                        item.getSubscrptAreaCodeNm(),
+                        item.getHssplyHshldco(),
+                        item.getSubscrptRceptBgnde(),
+                        item.getSubscrptRceptEndde())));
         suggestions.addAll(findSuggestions(
-                AnnouncementType.REMAINING, remainingRepository, "subscrptRceptBgnde", "hssplyAdres",
-                normalizedKeyword, limit,
+                AnnouncementType.REMAINING,
+                remainingRepository,
+                "subscrptRceptBgnde",
+                "hssplyAdres",
+                normalizedKeyword,
+                limit,
                 item -> new AnnouncementSuggestionResponse(
-                        AnnouncementType.REMAINING.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                        item.getHouseNm(), item.getHouseSecdNm(), item.getSubscrptAreaCodeNm(),
-                        item.getHssplyAdres(), item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde()
-                )
-        ));
+                        AnnouncementType.REMAINING.getPath(),
+                        item.getHouseManageNo(),
+                        item.getPblancNo(),
+                        item.getHouseNm(),
+                        item.getHouseSecdNm(),
+                        item.getSubscrptAreaCodeNm(),
+                        item.getHssplyAdres(),
+                        item.getSubscrptRceptBgnde(),
+                        item.getSubscrptRceptEndde())));
         suggestions.addAll(findSuggestions(
-                AnnouncementType.PUBLIC_RENTAL, publicRentalRepository, "subscrptRceptBgnde", "hssplyAdres",
-                normalizedKeyword, limit,
+                AnnouncementType.PUBLIC_RENTAL,
+                publicRentalRepository,
+                "subscrptRceptBgnde",
+                "hssplyAdres",
+                normalizedKeyword,
+                limit,
                 item -> new AnnouncementSuggestionResponse(
-                        AnnouncementType.PUBLIC_RENTAL.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                        item.getHouseNm(), item.getHouseSecdNm(), item.getSubscrptAreaCodeNm(),
-                        item.getHssplyAdres(), item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde()
-                )
-        ));
+                        AnnouncementType.PUBLIC_RENTAL.getPath(),
+                        item.getHouseManageNo(),
+                        item.getPblancNo(),
+                        item.getHouseNm(),
+                        item.getHouseSecdNm(),
+                        item.getSubscrptAreaCodeNm(),
+                        item.getHssplyAdres(),
+                        item.getSubscrptRceptBgnde(),
+                        item.getSubscrptRceptEndde())));
         suggestions.addAll(findSuggestions(
-                AnnouncementType.OPTIONAL, optionalRepository, "subscrptRceptBgnde", "hssplyAdres",
-                normalizedKeyword, limit,
+                AnnouncementType.OPTIONAL,
+                optionalRepository,
+                "subscrptRceptBgnde",
+                "hssplyAdres",
+                normalizedKeyword,
+                limit,
                 item -> new AnnouncementSuggestionResponse(
-                        AnnouncementType.OPTIONAL.getPath(), item.getHouseManageNo(), item.getPblancNo(),
-                        item.getHouseNm(), item.getHouseSecdNm(), item.getSubscrptAreaCodeNm(),
-                        item.getHssplyAdres(), item.getSubscrptRceptBgnde(), item.getSubscrptRceptEndde()
-                )
-        ));
+                        AnnouncementType.OPTIONAL.getPath(),
+                        item.getHouseManageNo(),
+                        item.getPblancNo(),
+                        item.getHouseNm(),
+                        item.getHouseSecdNm(),
+                        item.getSubscrptAreaCodeNm(),
+                        item.getHssplyAdres(),
+                        item.getSubscrptRceptBgnde(),
+                        item.getSubscrptRceptEndde())));
 
         // 숨긴 공고는 유형별 조회(findSuggestions → visible)에서 이미 뺐다.
         return suggestions.stream()
-                .sorted(Comparator
-                        .comparing(
+                .sorted(Comparator.comparing(
                                 (AnnouncementSuggestionResponse item) -> normalizedDate(item.rceptBgnde()),
-                                Comparator.nullsLast(Comparator.reverseOrder())
-                        )
+                                Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(AnnouncementSuggestionResponse::type)
                         .thenComparing(AnnouncementSuggestionResponse::houseManageNo)
                         .thenComparing(AnnouncementSuggestionResponse::pblancNo))
@@ -174,23 +215,31 @@ public class AnnouncementSearchService {
             String addressProperty,
             String keyword,
             int limit,
-            Function<T, AnnouncementSuggestionResponse> mapper
-    ) {
+            Function<T, AnnouncementSuggestionResponse> mapper) {
         Specification<T> specification = (root, query, builder) -> {
             var matches = new ArrayList<Predicate>();
             for (var matcher : LivingAreas.matchers(keyword)) {
                 matches.add(livingAreaPredicate(builder, root, addressProperty, matcher));
             }
-            var date = builder.function("replace", String.class,
-                    root.get(receptionStartDateProperty), builder.literal("-"), builder.literal(""));
+            var date = builder.function(
+                    "replace",
+                    String.class,
+                    root.get(receptionStartDateProperty),
+                    builder.literal("-"),
+                    builder.literal(""));
             query.orderBy(
-                    builder.asc(builder.<Integer>selectCase().when(builder.isNull(date), 1).otherwise(0)),
-                    builder.desc(date), builder.asc(root.get("houseManageNo")), builder.asc(root.get("pblancNo"))
-            );
+                    builder.asc(builder.<Integer>selectCase()
+                            .when(builder.isNull(date), 1)
+                            .otherwise(0)),
+                    builder.desc(date),
+                    builder.asc(root.get("houseManageNo")),
+                    builder.asc(root.get("pblancNo")));
             return builder.or(matches.toArray(Predicate[]::new));
         };
         // 숨긴 공고는 조회 조건에서 빼야 유형마다 limit개를 온전히 채운다(읽은 뒤 거르면 limit보다 적게 나온다).
-        return repository.findBy(visible(type, specification), query -> query.limit(limit).all())
+        return repository
+                .findBy(visible(type, specification), query -> query.limit(limit)
+                        .all())
                 .stream()
                 .map(mapper)
                 .toList();
@@ -219,32 +268,62 @@ public class AnnouncementSearchService {
         long totalElements = 0;
         for (AnnouncementType type : types) {
             Pageable pageable = candidatePage(requiredCount);
-            Page<AnnouncementListItem> page = switch (type) {
-                case APT -> aptRepository.findAll(
-                        visible(AnnouncementType.APT, AnnouncementSearchService.<AptAnnouncementEntity>searchSpecification(search)), pageable
-                ).map(AnnouncementListMapper::toListItem);
-                case URBAN -> urbanRepository.findAll(
-                        visible(AnnouncementType.URBAN, AnnouncementSearchService.<UrbanAnnouncementEntity>searchSpecification(search)), pageable
-                ).map(AnnouncementListMapper::toListItem);
-                case REMAINING -> remainingRepository.findAll(
-                        visible(AnnouncementType.REMAINING, AnnouncementSearchService.<RemainingAnnouncementEntity>searchSpecification(search)), pageable
-                ).map(AnnouncementListMapper::toListItem);
-                case PUBLIC_RENTAL -> publicRentalRepository.findAll(
-                        visible(AnnouncementType.PUBLIC_RENTAL, AnnouncementSearchService.<PublicRentalAnnouncementEntity>searchSpecification(search)), pageable
-                ).map(AnnouncementListMapper::toListItem);
-                case OPTIONAL -> optionalRepository.findAll(
-                        visible(AnnouncementType.OPTIONAL, AnnouncementSearchService.<OptionalAnnouncementEntity>searchSpecification(search)), pageable
-                ).map(AnnouncementListMapper::toListItem);
-            };
+            Page<AnnouncementListItem> page =
+                    switch (type) {
+                        case APT ->
+                            aptRepository
+                                    .findAll(
+                                            visible(
+                                                    AnnouncementType.APT,
+                                                    AnnouncementSearchService
+                                                            .<AptAnnouncementEntity>searchSpecification(search)),
+                                            pageable)
+                                    .map(AnnouncementListMapper::toListItem);
+                        case URBAN ->
+                            urbanRepository
+                                    .findAll(
+                                            visible(
+                                                    AnnouncementType.URBAN,
+                                                    AnnouncementSearchService
+                                                            .<UrbanAnnouncementEntity>searchSpecification(search)),
+                                            pageable)
+                                    .map(AnnouncementListMapper::toListItem);
+                        case REMAINING ->
+                            remainingRepository
+                                    .findAll(
+                                            visible(
+                                                    AnnouncementType.REMAINING,
+                                                    AnnouncementSearchService
+                                                            .<RemainingAnnouncementEntity>searchSpecification(search)),
+                                            pageable)
+                                    .map(AnnouncementListMapper::toListItem);
+                        case PUBLIC_RENTAL ->
+                            publicRentalRepository
+                                    .findAll(
+                                            visible(
+                                                    AnnouncementType.PUBLIC_RENTAL,
+                                                    AnnouncementSearchService
+                                                            .<PublicRentalAnnouncementEntity>searchSpecification(
+                                                                    search)),
+                                            pageable)
+                                    .map(AnnouncementListMapper::toListItem);
+                        case OPTIONAL ->
+                            optionalRepository
+                                    .findAll(
+                                            visible(
+                                                    AnnouncementType.OPTIONAL,
+                                                    AnnouncementSearchService
+                                                            .<OptionalAnnouncementEntity>searchSpecification(search)),
+                                            pageable)
+                                    .map(AnnouncementListMapper::toListItem);
+                    };
             totalElements += page.getTotalElements();
             candidates.addAll(page.getContent());
         }
 
-        candidates.sort(Comparator
-                .comparing(
+        candidates.sort(Comparator.comparing(
                         (AnnouncementListItem item) -> normalizedDate(item.rceptBgnde()),
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                )
+                        Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(AnnouncementListItem::type)
                 .thenComparing(AnnouncementListItem::houseManageNo)
                 .thenComparing(AnnouncementListItem::pblancNo));
@@ -259,15 +338,22 @@ public class AnnouncementSearchService {
 
     /** (단지명 또는 주소에 term) 그리고 scope가 있으면 (단지명 또는 주소에 scope 중 하나). LivingAreas.match와 같은 규칙이다. */
     // 대소문자 구분 없이 부분 일치(like %값%)로 찾는다. 검색어의 %, _, \ 는 글자 그대로 찾도록 이스케이프한다.
-    private static Predicate livingAreaPredicate(CriteriaBuilder builder,
-            Root<?> root, String addressProperty, LivingAreas.Matcher matcher) {
+    private static Predicate livingAreaPredicate(
+            CriteriaBuilder builder, Root<?> root, String addressProperty, LivingAreas.Matcher matcher) {
         Function<String, Predicate> contains = value -> {
-            String pattern = "%" + value.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-            return builder.or(builder.like(builder.lower(root.get("houseNm")), pattern, '\\'), builder.like(builder.lower(root.get(addressProperty)), pattern, '\\'));
+            String pattern = "%"
+                    + value.toLowerCase(Locale.ROOT)
+                            .replace("\\", "\\\\")
+                            .replace("%", "\\%")
+                            .replace("_", "\\_") + "%";
+            return builder.or(
+                    builder.like(builder.lower(root.get("houseNm")), pattern, '\\'),
+                    builder.like(builder.lower(root.get(addressProperty)), pattern, '\\'));
         };
         var term = contains.apply(matcher.term());
         if (matcher.scope().isEmpty()) return term;
-        return builder.and(term, builder.or(matcher.scope().stream().map(contains).toArray(Predicate[]::new)));
+        return builder.and(
+                term, builder.or(matcher.scope().stream().map(contains).toArray(Predicate[]::new)));
     }
 
     /**
@@ -297,82 +383,66 @@ public class AnnouncementSearchService {
             // 매달 조회돼 페이지·건수를 차지하지 않게 하고, 화면이 신청일로 펼치는 범위(같은 상수)와 맞춘다.
             if (search.overlap() && search.startDate() != null) {
                 String compactDate = search.startDate().format(DateTimeFormatter.BASIC_ISO_DATE);
-                String earliestStart = search.startDate().minusDays(com.toady.web.app.announcement.ApplyDays.MAX_PERIOD_DAYS)
+                String earliestStart = search.startDate()
+                        .minusDays(com.toady.web.app.announcement.ApplyDays.MAX_PERIOD_DAYS)
                         .format(DateTimeFormatter.BASIC_ISO_DATE);
                 var start = normalizedReceptionStartDate(root, builder);
                 var end = normalizedReceptionEndDate(root, builder);
                 predicates = builder.and(
                         predicates,
                         builder.greaterThanOrEqualTo(start, earliestStart),
-                        builder.greaterThanOrEqualTo(builder.coalesce(end, start), compactDate)
-                );
+                        builder.greaterThanOrEqualTo(builder.coalesce(end, start), compactDate));
             } else if (search.startDate() != null) {
                 String compactDate = search.startDate().format(DateTimeFormatter.BASIC_ISO_DATE);
                 predicates = builder.and(
                         predicates,
-                        builder.greaterThanOrEqualTo(normalizedReceptionStartDate(root, builder), compactDate)
-                );
+                        builder.greaterThanOrEqualTo(normalizedReceptionStartDate(root, builder), compactDate));
             }
             if (search.endDate() != null) {
                 String compactDate = search.endDate().format(DateTimeFormatter.BASIC_ISO_DATE);
                 predicates = builder.and(
                         predicates,
-                        builder.lessThanOrEqualTo(normalizedReceptionStartDate(root, builder), compactDate)
-                );
+                        builder.lessThanOrEqualTo(normalizedReceptionStartDate(root, builder), compactDate));
             }
             // 정렬은 후보를 잘라 읽기 전에 정해야 하고, 페이지 경계가 흔들리지 않게 번호로 끝까지 정렬한다.
             // 같은 Specification이 count 쿼리(결과 타입 Long)에도 쓰이는데, count에는 정렬을 붙이지 않는다.
             if (query.getResultType() != Long.class && query.getResultType() != long.class) {
                 var date = normalizedReceptionStartDate(root, builder);
                 query.orderBy(
-                        builder.asc(builder.<Integer>selectCase().when(builder.isNull(date), 1).otherwise(0)),
-                        builder.desc(date), builder.asc(root.get("houseManageNo")), builder.asc(root.get("pblancNo"))
-                );
+                        builder.asc(builder.<Integer>selectCase()
+                                .when(builder.isNull(date), 1)
+                                .otherwise(0)),
+                        builder.desc(date),
+                        builder.asc(root.get("houseManageNo")),
+                        builder.asc(root.get("pblancNo")));
             }
             return predicates;
         };
     }
 
     // 접수 시작일에서 '-'를 빼 "20261001" 꼴로 맞춘 SQL 식(replace 함수). 문자열 그대로 크기 비교·정렬할 수 있다.
-    private static <T> Expression<String> normalizedReceptionStartDate(
-            Root<T> root,
-            CriteriaBuilder builder
-    ) {
+    private static <T> Expression<String> normalizedReceptionStartDate(Root<T> root, CriteriaBuilder builder) {
         // APT와 나머지 유형의 컬럼명이 다르므로 엔티티 유형에 맞는 청약접수 시작일을 선택합니다.
-        String receptionStartDateField = root.getJavaType() == AptAnnouncementEntity.class
-                ? "rceptBgnde"
-                : "subscrptRceptBgnde";
+        String receptionStartDateField =
+                root.getJavaType() == AptAnnouncementEntity.class ? "rceptBgnde" : "subscrptRceptBgnde";
         return builder.function(
-                "replace",
-                String.class,
-                root.get(receptionStartDateField),
-                builder.literal("-"),
-                builder.literal("")
-        );
+                "replace", String.class, root.get(receptionStartDateField), builder.literal("-"), builder.literal(""));
     }
 
     // 접수 종료일을 "20261010" 꼴로 맞춘 SQL 식. 빈 문자열은 null로 바꿔(nullif) 시작일로 대신할 수 있게 한다.
-    private static <T> Expression<String> normalizedReceptionEndDate(
-            Root<T> root,
-            CriteriaBuilder builder
-    ) {
-        String receptionEndDateField = root.getJavaType() == AptAnnouncementEntity.class
-                ? "rceptEndde"
-                : "subscrptRceptEndde";
+    private static <T> Expression<String> normalizedReceptionEndDate(Root<T> root, CriteriaBuilder builder) {
+        String receptionEndDateField =
+                root.getJavaType() == AptAnnouncementEntity.class ? "rceptEndde" : "subscrptRceptEndde";
         Expression<String> digits = builder.function(
-                "replace",
-                String.class,
-                root.get(receptionEndDateField),
-                builder.literal("-"),
-                builder.literal("")
-        );
+                "replace", String.class, root.get(receptionEndDateField), builder.literal("-"), builder.literal(""));
         return builder.nullif(digits, "");
     }
 
     // 어노테이션으로는 못 거르는 필드 간 검사.
     private static void validateSearch(AnnouncementSearch search) {
         // 시작일이 종료일보다 뒤면 검색 전에 요청을 거부합니다.
-        if (search.startDate() != null && search.endDate() != null
+        if (search.startDate() != null
+                && search.endDate() != null
                 && search.startDate().isAfter(search.endDate())) {
             throw new IllegalArgumentException("시작일은 종료일보다 늦을 수 없습니다.");
         }

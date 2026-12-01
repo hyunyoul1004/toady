@@ -1,13 +1,5 @@
 package com.toady.web.retention;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -16,6 +8,13 @@ import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 /**
  * API가 쌓는 익명 로그·발송 이력·쪽지 중 보관 기간이 지난 행을 매일 나눠 지운다.
@@ -36,15 +35,21 @@ public class DataRetentionJob {
     public static final LocalDateTime PUSH_AREA_BASELINE = LocalDateTime.of(2000, 1, 1, 0, 0);
 
     /** 정리 대상 하나. where의 ?에는 params가 순서대로 들어간다. */
-    record Target(String table, String where, List<Object> params) { }
+    record Target(String table, String where, List<Object> params) {}
 
     private final JdbcTemplate jdbc;
     private final int batchSize;
 
     // 생성자가 두 개라 스프링이 쓸 쪽을 @Autowired로 지정한다. batchSize를 받는 생성자는 테스트용이다.
     @Autowired
-    public DataRetentionJob(JdbcTemplate jdbc) { this(jdbc, BATCH_SIZE); }
-    DataRetentionJob(JdbcTemplate jdbc, int batchSize) { this.jdbc = jdbc; this.batchSize = batchSize; }
+    public DataRetentionJob(JdbcTemplate jdbc) {
+        this(jdbc, BATCH_SIZE);
+    }
+
+    DataRetentionJob(JdbcTemplate jdbc, int batchSize) {
+        this.jdbc = jdbc;
+        this.batchSize = batchSize;
+    }
 
     /** 기본 04:40(한국시간). 수집(03:15·04:15)과 겹치지 않는 시각이며 DATA_RETENTION_CRON=- 이면 끈다. */
     // @Scheduled(cron): 설정 cron에 맞춰 호출된다. 값이 "-"이면 스프링이 이 일정을 등록하지 않는다.
@@ -67,29 +72,47 @@ public class DataRetentionJob {
                 // 없으면 이 테이블만 건너뛴다(경고 로그).
                 // LAST_SEEN_DT가 아직 없는 행(컬럼 추가 직후)은 기준 시각(2000-01-01) 행을 지우지 않는다. 기준 시각 행은 생활권 기록을
                 // 시작할 때 이미 접수 중이던 공고라, 지우면 다음 묶음 알림에서 '새 공고'로 대량 발송된다.
-                new Target("TB_PUSH_AREA_SEEN", "ANNOUNCEMENT_ID <> '*' AND ((LAST_SEEN_DT IS NOT NULL AND LAST_SEEN_DT < ?)"
-                        + " OR (LAST_SEEN_DT IS NULL AND FIRST_SEEN_DT > ? AND FIRST_SEEN_DT < ?))",
-                        List.of(Timestamp.valueOf(now.minusDays(365)), Timestamp.valueOf(PUSH_AREA_BASELINE), Timestamp.valueOf(now.minusDays(365)))),
+                new Target(
+                        "TB_PUSH_AREA_SEEN",
+                        "ANNOUNCEMENT_ID <> '*' AND ((LAST_SEEN_DT IS NOT NULL AND LAST_SEEN_DT < ?)"
+                                + " OR (LAST_SEEN_DT IS NULL AND FIRST_SEEN_DT > ? AND FIRST_SEEN_DT < ?))",
+                        List.of(
+                                Timestamp.valueOf(now.minusDays(365)),
+                                Timestamp.valueOf(PUSH_AREA_BASELINE),
+                                Timestamp.valueOf(now.minusDays(365)))),
                 // 쪽지는 180일 보관한다(개인정보처리방침). 마지막 쪽지가 180일 지난 대화방도 함께 지운다.
                 // 쪽지를 저장하지 못하고 남은 빈 대화방(LAST_MESSAGE_DT 없음)은 하루 뒤에 지운다. 테이블은 database.sql 25번.
                 // 처리를 기다리는 신고가 걸린 쪽지는 운영자가 확인할 때까지 남긴다(증거 보존).
-                new Target("TB_DM_MESSAGE", "REG_DT < ? AND NOT EXISTS (SELECT 1 FROM TB_USER_REPORT R WHERE R.TARGET_TYPE='MESSAGE'"
-                        + " AND R.TARGET_SEQ=TB_DM_MESSAGE.MESSAGE_SEQ AND R.STATUS='OPEN')", List.of(Timestamp.valueOf(now.minusDays(180)))),
+                new Target(
+                        "TB_DM_MESSAGE",
+                        "REG_DT < ? AND NOT EXISTS (SELECT 1 FROM TB_USER_REPORT R WHERE R.TARGET_TYPE='MESSAGE'"
+                                + " AND R.TARGET_SEQ=TB_DM_MESSAGE.MESSAGE_SEQ AND R.STATUS='OPEN')",
+                        List.of(Timestamp.valueOf(now.minusDays(180)))),
                 // 신고 때문에 남겨 둔 쪽지가 있는 대화방은 함께 남긴다(대화 상대·시작 시각이 증거 맥락이다).
-                new Target("TB_DM_THREAD", "((LAST_MESSAGE_DT IS NOT NULL AND LAST_MESSAGE_DT < ?) OR (LAST_MESSAGE_DT IS NULL AND REG_DT < ?))"
-                        + " AND NOT EXISTS (SELECT 1 FROM TB_DM_MESSAGE M WHERE M.THREAD_SEQ=TB_DM_THREAD.THREAD_SEQ)",
+                new Target(
+                        "TB_DM_THREAD",
+                        "((LAST_MESSAGE_DT IS NOT NULL AND LAST_MESSAGE_DT < ?) OR (LAST_MESSAGE_DT IS NULL AND REG_DT < ?))"
+                                + " AND NOT EXISTS (SELECT 1 FROM TB_DM_MESSAGE M WHERE M.THREAD_SEQ=TB_DM_THREAD.THREAD_SEQ)",
                         List.of(Timestamp.valueOf(now.minusDays(180)), Timestamp.valueOf(now.minusDays(1)))),
                 // 처리가 끝난 신고는 1년 보관한다(대기 중인 신고는 지우지 않는다).
-                new Target("TB_USER_REPORT", "STATUS <> 'OPEN' AND HANDLED_DT < ?", List.of(Timestamp.valueOf(now.minusDays(365)))),
+                new Target(
+                        "TB_USER_REPORT",
+                        "STATUS <> 'OPEN' AND HANDLED_DT < ?",
+                        List.of(Timestamp.valueOf(now.minusDays(365)))),
                 // 관리자 작업 기록·검색어 통계는 1년 보관한다(database.sql 26·27번, 개인정보처리방침 2번).
                 new Target("TB_ADMIN_AUDIT", "REG_DT < ?", List.of(Timestamp.valueOf(now.minusDays(365)))),
-                new Target("TB_SEARCH_STAT", "STAT_DATE < ?", List.of(java.sql.Date.valueOf(now.toLocalDate().minusDays(365)))),
+                new Target(
+                        "TB_SEARCH_STAT",
+                        "STAT_DATE < ?",
+                        List.of(java.sql.Date.valueOf(now.toLocalDate().minusDays(365)))),
                 // 결과 즉시 알림 발송 기록은 같은 결과를 두 번 보내지 않는 데만 쓴다. 결과 알림 대상(접수 마감 30일 안)보다 넉넉히 60일 둔다.
                 new Target("TB_PUSH_RESULT_SENT", "SENT_DT < ?", List.of(Timestamp.valueOf(now.minusDays(60)))),
                 // 회원 방문 일자는 30일 재방문 통계용이라 400일만 둔다(database.sql 29번, 개인정보처리방침 2번).
                 new Target("TB_MEMBER_VISIT_DAY", "VISIT_DATE < ?", List.of(Date.valueOf(today.minusDays(400)))),
                 // 일정 맞춤 수집은 하루 수십 번 돌아 실행 이력이 빠르게 쌓인다. 끝난 실행만 90일 보관한다(database.sql 28번 권한).
-                new Target("TB_SCHEDULER_ADMIN_JOB", "JOB_KIND = 'SCHEDULED_RESULTS' AND STATUS IN ('SUCCEEDED','FAILED','CANCELLED','INTERRUPTED') AND CREATED_AT < ?",
+                new Target(
+                        "TB_SCHEDULER_ADMIN_JOB",
+                        "JOB_KIND = 'SCHEDULED_RESULTS' AND STATUS IN ('SUCCEEDED','FAILED','CANCELLED','INTERRUPTED') AND CREATED_AT < ?",
                         List.of(Timestamp.valueOf(now.minusDays(90)))));
     }
 
@@ -118,7 +141,10 @@ public class DataRetentionJob {
             } catch (DataAccessException failure) {
                 // 테이블 미생성·권한 부족은 서비스에 영향이 없으므로 경고만 남긴다. 이미 지운 배치는 유지된다.
                 result.put(target.table(), -1L);
-                log.warn("Data retention skipped {} after {} row(s): {}", target.table(), total,
+                log.warn(
+                        "Data retention skipped {} after {} row(s): {}",
+                        target.table(),
+                        total,
                         failure.getMostSpecificCause().getMessage());
             }
         }

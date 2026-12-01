@@ -1,14 +1,13 @@
 package com.toady.web.core.security.service;
 
+import java.io.Serializable;
+import java.util.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.SpringSecurityCoreVersion;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.util.Assert;
-
-import java.io.Serializable;
-import java.util.*;
 
 /**
  * packageName    : com.toady.web.core.security.service
@@ -47,17 +46,21 @@ public class CustomUserDetails implements UserDetails {
     private Long userSeq;
     private String userNicName;
 
-
-
     /** 계정 상태 플래그를 모두 true로 두는 간단한 생성자. 상태 검사는 SimpleUserDetailsService·JwtProviderImpl이 먼저 한다. */
     public CustomUserDetails(String username, String password, Collection<? extends GrantedAuthority> authorities) {
         this(username, password, true, true, true, true, authorities);
     }
 
-    public CustomUserDetails(String username, String password, boolean enabled, boolean accountNonExpired,
-                boolean credentialsNonExpired, boolean accountNonLocked,
-                Collection<? extends GrantedAuthority> authorities) {
-        Assert.isTrue(username != null && !"".equals(username) && password != null,
+    public CustomUserDetails(
+            String username,
+            String password,
+            boolean enabled,
+            boolean accountNonExpired,
+            boolean credentialsNonExpired,
+            boolean accountNonLocked,
+            Collection<? extends GrantedAuthority> authorities) {
+        Assert.isTrue(
+                username != null && !"".equals(username) && password != null,
                 "Cannot pass null or empty values to constructor");
         this.username = username;
         this.password = password;
@@ -98,7 +101,6 @@ public class CustomUserDetails implements UserDetails {
             }
             return g1.getAuthority().compareTo(g2.getAuthority());
         }
-
     }
 
     @Override
@@ -135,7 +137,4 @@ public class CustomUserDetails implements UserDetails {
     public boolean isEnabled() {
         return enabled;
     }
-
-
-
 }

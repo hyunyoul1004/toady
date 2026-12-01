@@ -15,7 +15,8 @@ export function formatManwon(value, { compact = false, won = !compact, empty = '
     const eok = Math.round(amount / 1000) / 10;
     return `${eok.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억`;
   }
-  const eok = Math.floor(amount / 10000), rest = Math.round((amount - eok * 10000) * 100) / 100;
+  const eok = Math.floor(amount / 10000),
+    rest = Math.round((amount - eok * 10000) * 100) / 100;
   const restText = rest ? `${rest.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만` : '';
   if (!eok) return `${restText}${unit}`;
   return `${eok.toLocaleString('ko-KR')}억${restText ? ` ${restText}` : ''}${unit}`;

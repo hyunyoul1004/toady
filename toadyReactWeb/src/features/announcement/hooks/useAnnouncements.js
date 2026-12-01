@@ -26,12 +26,12 @@ export const announcementKeys = {
   all: ['announcements'],
   lists: ['announcements', 'list'],
   // 화면 조건 전체가 아니라 실제 서버 요청 파라미터로 키를 만든다(citys 등 화면 전용 조건 제외).
-  list: (params) => ['announcements', 'list', announcementListKeyParams(params, formatDate)],
-  detail: (id) => ['announcements', 'detail', id],
-  comments: (id) => ['announcements', 'comments', id],
-  competitionRates: (id) => ['announcements', 'competitionRates', id],
-  scores: (id) => ['announcements', 'scores', id],
-  specialSupplyStatus: (id) => ['announcements', 'specialSupplyStatus', id]
+  list: params => ['announcements', 'list', announcementListKeyParams(params, formatDate)],
+  detail: id => ['announcements', 'detail', id],
+  comments: id => ['announcements', 'comments', id],
+  competitionRates: id => ['announcements', 'competitionRates', id],
+  scores: id => ['announcements', 'scores', id],
+  specialSupplyStatus: id => ['announcements', 'specialSupplyStatus', id],
 };
 
 /**
@@ -47,7 +47,7 @@ export function useAnnouncementsQuery(params, enabled = true) {
     staleTime: 1000 * 60 * 3, // 3분간 캐시 유지
     // 월·조건을 바꾸는 동안 이전 결과를 유지해 달력이 비었다가 다시 그려지지 않게 한다.
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -72,7 +72,7 @@ export function useAnnouncementDetailQuery(subscriptId, enabled = true) {
     queryFn: () => announcementApi.getAnnouncementDetail({ type, houseManageNo, pblancNo }),
     enabled: enabled && isValid,
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -91,7 +91,7 @@ export function useCommentsQuery(subscriptId, enabled = true) {
     queryFn: () => announcementApi.getComments({ type, houseManageNo, pblancNo }),
     // staleTime을 두지 않아(기본 0) 댓글 칸을 다시 열 때마다 최신 댓글을 받아 온다.
     enabled: enabled && isValid,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -115,7 +115,7 @@ export function useAddCommentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (params) => announcementApi.addComment(params),
+    mutationFn: params => announcementApi.addComment(params),
     onError: refreshOnMissing(queryClient),
     onSuccess: (_, variables) => {
       const { type, houseManageNo, pblancNo } = parseSubscriptId(variables);
@@ -124,11 +124,9 @@ export function useAddCommentMutation() {
       queryClient.invalidateQueries({ queryKey: announcementKeys.comments(idKey) });
       queryClient.invalidateQueries({ queryKey: announcementKeys.detail(idKey) });
       queryClient.invalidateQueries({ queryKey: announcementKeys.lists });
-    }
+    },
   });
 }
-
-
 
 /**
  * 댓글 수정 Mutation 훅. 댓글 수는 그대로라 댓글 목록만 다시 불러온다.
@@ -137,13 +135,13 @@ export function useUpdateCommentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (params) => announcementApi.updateComment(params),
+    mutationFn: params => announcementApi.updateComment(params),
     onError: refreshOnMissing(queryClient),
     onSuccess: (_, variables) => {
       const { type, houseManageNo, pblancNo } = parseSubscriptId(variables);
       const idKey = `${type}/${houseManageNo}/${pblancNo}`;
       queryClient.invalidateQueries({ queryKey: announcementKeys.comments(idKey) });
-    }
+    },
   });
 }
 
@@ -154,7 +152,7 @@ export function useDeleteCommentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (params) => announcementApi.deleteComment(params),
+    mutationFn: params => announcementApi.deleteComment(params),
     onError: refreshOnMissing(queryClient),
     onSuccess: (_, variables) => {
       const { type, houseManageNo, pblancNo } = parseSubscriptId(variables);
@@ -162,7 +160,7 @@ export function useDeleteCommentMutation() {
       queryClient.invalidateQueries({ queryKey: announcementKeys.comments(idKey) });
       queryClient.invalidateQueries({ queryKey: announcementKeys.detail(idKey) });
       queryClient.invalidateQueries({ queryKey: announcementKeys.lists });
-    }
+    },
   });
 }
 
@@ -181,7 +179,7 @@ export function useCompetitionRatesQuery(subscriptId, enabled = true) {
     queryFn: () => announcementApi.getCompetitionRates({ type, houseManageNo, pblancNo }),
     enabled: enabled && isValid,
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -202,7 +200,7 @@ export function useAptScoresQuery(subscriptId, enabled = true) {
     queryFn: () => announcementApi.getAptScores({ houseManageNo, pblancNo }),
     enabled: enabled && isValid,
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -222,8 +220,6 @@ export function useAptSpecialSupplyStatusQuery(subscriptId, enabled = true) {
     queryFn: () => announcementApi.getAptSpecialSupplyStatus({ houseManageNo, pblancNo }),
     enabled: enabled && isValid,
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
-
-

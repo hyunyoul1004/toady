@@ -1,17 +1,74 @@
 /* 모바일 하단 탭(MobileTabBar.jsx). 899.95px는 MUI md(900px) 미만, 즉 사이드바가 숨는 폭과 맞춘 값이다.
    env(safe-area-inset-bottom)은 아이폰 홈 표시줄 높이만큼 아래 여백을 더한다. */
-.mobile-tabbar{display:none}
-@media (max-width:899.95px){
-  .mobile-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e2e8f0;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-  .mobile-tabbar button{font:inherit;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:48px;color:#64748b;font-size:11px;font-weight:700;cursor:pointer;border-radius:10px}
-  .mobile-tabbar button svg{font-size:22px}
-  .mobile-tabbar button.is-active{color:#2563eb}
-  .mobile-tabbar button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+.mobile-tabbar {
+  display: none;
+}
+@media (max-width: 899.95px) {
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1100;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #e2e8f0;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  }
+  .mobile-tabbar button {
+    font: inherit;
+    background: none;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    min-height: 48px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+  .mobile-tabbar button svg {
+    font-size: 22px;
+  }
+  .mobile-tabbar button.is-active {
+    color: #2563eb;
+  }
+  .mobile-tabbar button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+  }
 }
 /* 하단 탭과 겹치지 않게 알림 토스트를 위로 올린다 */
-@media (max-width:899.95px){.MuiSnackbar-anchorOriginBottomCenter{bottom:calc(76px + env(safe-area-inset-bottom)) !important}}
+@media (max-width: 899.95px) {
+  .MuiSnackbar-anchorOriginBottomCenter {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}
 /* 아이폰 가로 모드: 노치 쪽 탭이 가려지지 않게 좌우 안전 영역만큼 띄운다 */
-@media (max-width:899.95px){.mobile-tabbar{padding-left:max(4px, env(safe-area-inset-left));padding-right:max(4px, env(safe-area-inset-right))}}
+@media (max-width: 899.95px) {
+  .mobile-tabbar {
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
+}
 /* 알림이 꺼져 있고 설정을 아직 안 열어 본 사람에게 '더보기'에 점을 찍는다 */
-.mobile-tabbar-icon{position:relative;display:inline-flex}
-.mobile-tabbar-dot{position:absolute;top:-1px;right:-4px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff}
+.mobile-tabbar-icon {
+  position: relative;
+  display: inline-flex;
+}
+.mobile-tabbar-dot {
+  position: absolute;
+  top: -1px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #fff;
+}

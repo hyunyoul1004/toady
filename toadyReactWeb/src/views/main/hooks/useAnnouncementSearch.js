@@ -21,7 +21,11 @@ import { trackSearch } from '@/features/analytics/trackSearch';
  */
 export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegions) {
   // queryKey가 Main.jsx의 생활권 조회와 같아서 한 번만 받아 함께 쓴다. staleTime 1시간 동안은 다시 받지 않는다.
-  const { data: livingAreas = [] } = useQuery({ queryKey:['livingAreas'], queryFn:() => apiClient.get('/api/v1/living-areas'), staleTime:3600000 });
+  const { data: livingAreas = [] } = useQuery({
+    queryKey: ['livingAreas'],
+    queryFn: () => apiClient.get('/api/v1/living-areas'),
+    staleTime: 3600000,
+  });
   // 검색창 입력 텍스트 및 전체 기간 공고 자동완성 목록
   const [searchInputValue, setSearchInputValue] = useState('');
   const [globalSuggestions, setGlobalSuggestions] = useState([]);
@@ -45,7 +49,9 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
         if (active) {
           setGlobalSuggestions(res.data || []);
           // 입력을 2초 더 멈추면 확정된 검색어로 보고 통계에 센다(결과 0건 검색어는 생활권·데이터 보강 근거).
-          settleTimer = setTimeout(() => { if (active) trackSearch(keyword, (res.data || []).length); }, 2000);
+          settleTimer = setTimeout(() => {
+            if (active) trackSearch(keyword, (res.data || []).length);
+          }, 2000);
         }
       } catch (err) {
         if (active) setGlobalSuggestions([]);
@@ -64,7 +70,7 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
   // useMemo: 의존성(목록·자동완성·생활권)이 바뀔 때만 다시 계산한다. 검색창에 글자만 쳐서 렌더될 때는 이전 결과를 재사용한다.
   const allSearchOptions = useMemo(() => {
     // 1. 백엔드 전체 기간 검색 결과 (다른 년/월 아파트 포함)
-    const globalOptions = (globalSuggestions || []).map((item) => {
+    const globalOptions = (globalSuggestions || []).map(item => {
       const type = item.type || 'apt';
       const houseManageNo = item.houseManageNo;
       const pblancNo = item.pblancNo || item.houseManageNo;
@@ -82,13 +88,13 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
         subscriptSeq,
         rceptBgnde: item.rceptBgnde,
         item,
-        searchText: `${item.houseNm} ${addressLabel} ${rceptYearMonth}`
+        searchText: `${item.houseNm} ${addressLabel} ${rceptYearMonth}`,
       };
     });
 
     // 2. 현재 월에 조회된 공고들의 아파트 단지명
     const currentMonthApts = new Map();
-    rawSubscriptList.forEach((item) => {
+    rawSubscriptList.forEach(item => {
       const houseNm = item.houseNm ? item.houseNm.trim() : '';
       if (houseNm && !currentMonthApts.has(houseNm)) {
         const subAddress = item.hssplyAdres || item.supplyLocation || '';
@@ -100,7 +106,7 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
           houseNm,
           cityName: '',
           districtName: '',
-          searchText: `${houseNm} ${subAddress}`
+          searchText: `${houseNm} ${subAddress}`,
         });
       }
     });
@@ -110,10 +116,16 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
     // 2순위: 현재 월에 표시되는 아파트
     // 3순위: 과거 및 전체 기간 공고 (해당 월로 이동)
     return [
-      ...livingAreas.map(area => ({ ...area, key:`area_${area.label}`, type:'living_area', subText:area.description, searchText:[...area.aliases,...area.terms].join(' ') })),
+      ...livingAreas.map(area => ({
+        ...area,
+        key: `area_${area.label}`,
+        type: 'living_area',
+        subText: area.description,
+        searchText: [...area.aliases, ...area.terms].join(' '),
+      })),
       ...FLAT_CITY_OPTIONS,
       ...Array.from(currentMonthApts.values()),
-      ...globalOptions
+      ...globalOptions,
     ];
   }, [rawSubscriptList, globalSuggestions, livingAreas]);
 
@@ -121,11 +133,11 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
   // 검색 대상(citys)이 여러 개면 그중 하나라도 맞으면 남긴다(OR).
   const subscriptList = useMemo(() => {
     if (!rawSubscriptList || rawSubscriptList.length === 0) return [];
-    let list = rawSubscriptList.filter((item) => paramInfo[`rceptSe${item.rceptSe}`] === 'Y');
+    let list = rawSubscriptList.filter(item => paramInfo[`rceptSe${item.rceptSe}`] === 'Y');
 
     // 1. 공급지역 체크박스 필터링 (전체 선택이 아닌 일부 선택일 때만 필터 적용)
     if (selectedRegions.length > 0 && selectedRegions.length < ALL_REGIONS.length) {
-      list = list.filter((item) => matchesRegions(item, selectedRegions));
+      list = list.filter(item => matchesRegions(item, selectedRegions));
     } else if (selectedRegions.length === 0) {
       // 아무것도 선택 안 된 경우 목록 비움
       list = [];
@@ -133,8 +145,8 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
 
     // 2. 검색창(Autocomplete) citys 필터링 (시/도, 구/군, 아파트명(houseNm), 공급주소(hssplyAdres) 매칭)
     if (paramInfo.citys && paramInfo.citys.length > 0) {
-      list = list.filter((item) =>
-        paramInfo.citys.some((target) => {
+      list = list.filter(item =>
+        paramInfo.citys.some(target => {
           const supplyLoc = item.supplyLocation || '';
           const houseNm = item.houseNm || '';
           const hssplyAdres = item.hssplyAdres || '';
@@ -146,7 +158,8 @@ export function useAnnouncementSearch(rawSubscriptList, paramInfo, selectedRegio
             return matchesArea(`${houseNm} ${supplyLoc} ${hssplyAdres}`, target, livingAreas);
           }
 
-          if (target.type === 'living_area') return matchesArea(`${houseNm} ${supplyLoc} ${hssplyAdres}`, target, livingAreas);
+          if (target.type === 'living_area')
+            return matchesArea(`${houseNm} ${supplyLoc} ${hssplyAdres}`, target, livingAreas);
 
           // B. 아파트 단지명(apartment) 옵션을 선택한 경우
           if (target.type === 'apartment') {

@@ -35,10 +35,20 @@ const DesktopFullCalendar = lazy(() => import('./DesktopFullCalendar'));
 /** 데스크톱 달력 파일을 받는 동안: 요일 머리글 + 5주 칸 뼈대로 자리를 잡아 화면이 밀리지 않게 한다. */
 function DesktopCalendarSkeleton() {
   return (
-    <Box className="subscription-calendar-wrapper" role="status" aria-label="달력을 불러오는 중" aria-busy="true" sx={{ p: 1.5 }}>
+    <Box
+      className="subscription-calendar-wrapper"
+      role="status"
+      aria-label="달력을 불러오는 중"
+      aria-busy="true"
+      sx={{ p: 1.5 }}
+    >
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 0.75 }}>
-        {Array.from({ length: 5 }, (_, index) => <Skeleton key={`h${index}`} variant="rounded" height={34} sx={{ bgcolor: '#f1f5f9' }} />)}
-        {Array.from({ length: 25 }, (_, index) => <Skeleton key={index} variant="rounded" height={112} sx={{ bgcolor: '#f8fafc' }} />)}
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={`h${index}`} variant="rounded" height={34} sx={{ bgcolor: '#f1f5f9' }} />
+        ))}
+        {Array.from({ length: 25 }, (_, index) => (
+          <Skeleton key={index} variant="rounded" height={112} sx={{ bgcolor: '#f8fafc' }} />
+        ))}
       </Box>
     </Box>
   );
@@ -55,7 +65,9 @@ export function SubscriptionCalendar(props) {
   const calendarRef = useRef(null);
   const [currentTitle, setCurrentTitle] = useState(() => props.initialMonth || koreaToday().slice(0, 7));
   // 정오(12:00)로 만들어 두면 시간대 차이로 날짜가 하루 밀려도 같은 달 안에 머문다.
-  const [currentDate, setCurrentDate] = useState(() => new Date(`${props.initialMonth || koreaToday().slice(0, 7)}-01T12:00:00`));
+  const [currentDate, setCurrentDate] = useState(
+    () => new Date(`${props.initialMonth || koreaToday().slice(0, 7)}-01T12:00:00`)
+  );
 
   // 조회 기간(startStr/endStr)은 Main이 onMonthChange로 받은 월에서 monthRange로 한 곳에서만 계산한다.
 
@@ -67,37 +79,45 @@ export function SubscriptionCalendar(props) {
 
   // '접수 기간 중' 줄(시작일 다음 날부터)은 흰 바탕·옅은 글자로 그려 시작일·순위 접수 줄과 구분한다.
   // 줄을 접지 않고 하루 일정을 모두 보여 준다(사용자 요청: 칸마다 접힘 여부가 달라 헷갈림).
-  const events = useMemo(() => groups.map((group) => {
-    const meta = rceptSeMeta(group.primaryRceptSe);
-    return {
-      id: group.key,
-      title: group.houseNm,
-      start: group.date,
-      allDay: true,
-      backgroundColor: group.ongoing ? '#ffffff' : meta.tint,
-      borderColor: group.ongoing ? '#e2e8f0' : meta.tint,
-      textColor: group.ongoing ? '#475569' : meta.text,
-      classNames: group.ongoing ? ['tc-ongoing'] : [],
-      extendedProps: { group, order: group.order }
-    };
-  }), [groups]);
+  const events = useMemo(
+    () =>
+      groups.map(group => {
+        const meta = rceptSeMeta(group.primaryRceptSe);
+        return {
+          id: group.key,
+          title: group.houseNm,
+          start: group.date,
+          allDay: true,
+          backgroundColor: group.ongoing ? '#ffffff' : meta.tint,
+          borderColor: group.ongoing ? '#e2e8f0' : meta.tint,
+          textColor: group.ongoing ? '#475569' : meta.text,
+          classNames: group.ongoing ? ['tc-ongoing'] : [],
+          extendedProps: { group, order: group.order },
+        };
+      }),
+    [groups]
+  );
 
   // 예전 버전의 날짜별 '더보기' 목록(히스토리 레이어 'calendar-day')은 없앴다. 하루 일정을 모두 펼쳐 보여 주므로 쓰지 않는다.
   // 그 시절 방문 기록으로 돌아와 레이어가 복원되면, 보이지 않는 레이어가 남아 뒤로가기·상세 닫기 칸 수가 어긋나지 않게
   // 지금 기록에서 조용히 지운다(replace라 뒤로가기 횟수가 늘지 않는다).
-  const location = useLocation(), navigate = useNavigate();
-  const hasLegacyDayLayer = (location.state?.overlayLayers || []).some((layer) => layer?.id === LEGACY_DAY_OVERLAY_ID);
+  const location = useLocation(),
+    navigate = useNavigate();
+  const hasLegacyDayLayer = (location.state?.overlayLayers || []).some(layer => layer?.id === LEGACY_DAY_OVERLAY_ID);
   useEffect(() => {
     if (!hasLegacyDayLayer) return;
-    const layers = (location.state?.overlayLayers || []).filter((layer) => layer?.id !== LEGACY_DAY_OVERLAY_ID);
-    navigate(location.pathname + location.search + location.hash, { replace: true, state: { ...location.state, overlayLayers: layers } });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    const layers = (location.state?.overlayLayers || []).filter(layer => layer?.id !== LEGACY_DAY_OVERLAY_ID);
+    navigate(location.pathname + location.search + location.hash, {
+      replace: true,
+      state: { ...location.state, overlayLayers: layers },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasLegacyDayLayer]);
 
   // 월 이동 공통 핸들러 (모바일 & 데스크톱 공통 API 조회 파라미터 갱신)
   // useCallback: 의존성(onMonthChange)이 그대로면 같은 함수를 돌려줘, 이 함수를 의존성으로 쓰는 아래 effect가 괜히 다시 돌지 않게 한다.
   const changeMonth = useCallback(
-    (targetDate) => {
+    targetDate => {
       const d = dayjs(targetDate);
       const newDate = d.toDate();
       setCurrentDate(newDate);
@@ -126,7 +146,7 @@ export function SubscriptionCalendar(props) {
 
   // 2. FullCalendar 날짜 범위 변경 시 부모 컴포넌트(Main)에 조회 파라미터 전달
   const handleDatesSet = useCallback(
-    (dateInfo) => {
+    dateInfo => {
       const api = calendarRef.current?.getApi();
       if (api) {
         const viewDate = api.getDate();
@@ -154,14 +174,14 @@ export function SubscriptionCalendar(props) {
     changeMonth(new Date(`${koreaToday()}T12:00:00`));
   };
 
-  const moveDate = (date) => {
+  const moveDate = date => {
     if (date) {
       changeMonth(date);
     }
   };
 
   // 4. 일정 클릭 시 상세 열기
-  const openDetail = (subscriptSeq) => {
+  const openDetail = subscriptSeq => {
     if (subscriptSeq && typeof props.handleOpen === 'function') {
       props.handleOpen(subscriptSeq);
     }
@@ -184,7 +204,7 @@ export function SubscriptionCalendar(props) {
           bgcolor: '#ffffff',
           borderRadius: 2,
           border: '1px solid #e2e8f0',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+          boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
         }}
       >
         {/* 좌측: 타이틀 (+ 모바일일 때 청약일정 옆에 이번달 버튼 나란히 배치) */}
@@ -193,7 +213,7 @@ export function SubscriptionCalendar(props) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: { xs: 'center', md: 'flex-start' },
-            width: { xs: '100%', md: 'auto' }
+            width: { xs: '100%', md: 'auto' },
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -205,10 +225,13 @@ export function SubscriptionCalendar(props) {
                 color: '#1e293b',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 0.8
+                gap: 0.8,
               }}
             >
-              <CalendarMonthOutlinedIcon sx={{ fontSize: { xs: '1.25rem', md: '1.4rem' }, color: '#2563eb' }} aria-hidden="true" />
+              <CalendarMonthOutlinedIcon
+                sx={{ fontSize: { xs: '1.25rem', md: '1.4rem' }, color: '#2563eb' }}
+                aria-hidden="true"
+              />
               청약일정
             </Typography>
 
@@ -233,8 +256,8 @@ export function SubscriptionCalendar(props) {
                 '&:hover': {
                   bgcolor: '#2563eb',
                   color: '#ffffff',
-                  borderColor: '#2563eb'
-                }
+                  borderColor: '#2563eb',
+                },
               }}
             >
               이번달
@@ -259,18 +282,15 @@ export function SubscriptionCalendar(props) {
                   bgcolor: '#eff6ff',
                   borderColor: '#93c5fd',
                   color: '#2563eb',
-                  transform: 'translateX(-2px)'
-                }
+                  transform: 'translateX(-2px)',
+                },
               }}
             >
               <ChevronLeftIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
-          <MonthDatePicker
-            selected={currentTitle || currentDate}
-            moveDate={moveDate}
-          />
+          <MonthDatePicker selected={currentTitle || currentDate} moveDate={moveDate} />
 
           <Tooltip title="다음달">
             <IconButton
@@ -287,8 +307,8 @@ export function SubscriptionCalendar(props) {
                   bgcolor: '#eff6ff',
                   borderColor: '#93c5fd',
                   color: '#2563eb',
-                  transform: 'translateX(2px)'
-                }
+                  transform: 'translateX(2px)',
+                },
               }}
             >
               <ChevronRightIcon fontSize="small" />
@@ -314,8 +334,8 @@ export function SubscriptionCalendar(props) {
               '&:hover': {
                 bgcolor: '#2563eb',
                 color: '#ffffff',
-                borderColor: '#2563eb'
-              }
+                borderColor: '#2563eb',
+              },
             }}
           >
             이번달

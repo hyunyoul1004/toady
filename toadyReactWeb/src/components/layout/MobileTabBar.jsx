@@ -8,7 +8,12 @@ import { MAIN_NAV, isMoreActive, isNavActive, retapAction } from './navItems';
 import { usePushAttention } from '@/features/push/usePushAttention';
 import './mobileTabBar.css';
 
-const ICONS = { calendar: <CalendarMonthOutlined />, match: <FactCheckOutlined />, score: <CalculateOutlined />, my: <BookmarkBorderRounded /> };
+const ICONS = {
+  calendar: <CalendarMonthOutlined />,
+  match: <FactCheckOutlined />,
+  score: <CalculateOutlined />,
+  my: <BookmarkBorderRounded />,
+};
 
 /**
  * 모바일(사이드바가 숨는 폭) 하단 탭. 재방문 기능(맞춤 청약·가점·나의 청약)이 햄버거 메뉴 속에 묻히지 않게 한다.
@@ -18,7 +23,8 @@ const ICONS = { calendar: <CalendarMonthOutlined />, match: <FactCheckOutlined /
  * pushDot: 알림을 아직 안 켰으면 '더보기'에 빨간 점(usePushAttention).
  */
 export default function MobileTabBar({ onOpenMenu, menuOpen = false }) {
-  const location = useLocation(), navigate = useNavigate();
+  const location = useLocation(),
+    navigate = useNavigate();
   const more = isMoreActive(location.pathname);
   const pushDot = usePushAttention();
   /**
@@ -38,13 +44,37 @@ export default function MobileTabBar({ onOpenMenu, menuOpen = false }) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
-  return <nav className="mobile-tabbar" aria-label="주요 메뉴">
-    {MAIN_NAV.map(tab => {
-      const active = isNavActive(tab.path, location.pathname);
-      return <button type="button" key={tab.key} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={() => open(tab.path)}>
-        {ICONS[tab.key]}<span>{tab.short}</span>
-      </button>;
-    })}
-    <button type="button" className={more || menuOpen ? 'is-active' : ''} onClick={onOpenMenu} aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={pushDot ? '더보기, 알림이 꺼져 있어요' : undefined}><span className="mobile-tabbar-icon"><MoreHorizRounded />{pushDot && <i className="mobile-tabbar-dot" aria-hidden="true" />}</span><span>더보기</span></button>
-  </nav>;
+  return (
+    <nav className="mobile-tabbar" aria-label="주요 메뉴">
+      {MAIN_NAV.map(tab => {
+        const active = isNavActive(tab.path, location.pathname);
+        return (
+          <button
+            type="button"
+            key={tab.key}
+            className={active ? 'is-active' : ''}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => open(tab.path)}
+          >
+            {ICONS[tab.key]}
+            <span>{tab.short}</span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className={more || menuOpen ? 'is-active' : ''}
+        onClick={onOpenMenu}
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        aria-label={pushDot ? '더보기, 알림이 꺼져 있어요' : undefined}
+      >
+        <span className="mobile-tabbar-icon">
+          <MoreHorizRounded />
+          {pushDot && <i className="mobile-tabbar-dot" aria-hidden="true" />}
+        </span>
+        <span>더보기</span>
+      </button>
+    </nav>
+  );
 }

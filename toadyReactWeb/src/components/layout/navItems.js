@@ -6,7 +6,7 @@ export const MAIN_NAV = [
   { key: 'calendar', path: '/', label: '청약 캘린더', short: '캘린더' },
   { key: 'match', path: '/match', label: '맞춤 청약', short: '맞춤 청약' },
   { key: 'score', path: '/score', label: '가점 계산기', short: '가점 계산' },
-  { key: 'my', path: '/my', label: '나의 청약', short: '나의 청약' }
+  { key: 'my', path: '/my', label: '나의 청약', short: '나의 청약' },
 ];
 
 /**
@@ -17,12 +17,13 @@ export const MORE_NAV = [
   { key: 'weekly', path: '/this-week', label: '이번 주 청약' },
   { key: 'areas', path: '/regions', label: '지역별 청약' },
   { key: 'faq', path: '/faq', label: '자주 묻는 질문' },
-  { key: 'push', path: '/my', label: '알림 설정', overlay: 'push-settings' }
+  { key: 'push', path: '/my', label: '알림 설정', overlay: 'push-settings' },
 ];
 
 /** 지금 주소가 이 메뉴에 속하는지. 공고 상세 주소(/announcements/…, /showSubscriptDetail)는 캘린더로 본다. */
 export function isNavActive(path, pathname) {
-  if (path === '/') return pathname === '/' || pathname.startsWith('/announcements/') || pathname === '/showSubscriptDetail';
+  if (path === '/')
+    return pathname === '/' || pathname.startsWith('/announcements/') || pathname === '/showSubscriptDetail';
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 

@@ -3,12 +3,12 @@ package com.toady.web.app.announcement.service;
 import com.toady.web.app.announcement.AnnouncementType;
 import com.toady.web.app.announcement.dto.AnnouncementListItem;
 import jakarta.persistence.EntityManager;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 반환할 페이지의 정확한 공고 키만 묶어 댓글 수를 한 번에 집계한다. 공고별 추가 쿼리를 만들지 않는다.
@@ -22,16 +22,21 @@ import java.util.Map;
 public class AnnouncementCommentCountService {
     // EntityManager: JPA의 기본 도구. 여러 키 조합 조건을 저장소 메서드로 표현하기 어려워 JPQL을 직접 실행한다.
     private final EntityManager entityManager;
-    public AnnouncementCommentCountService(EntityManager entityManager) { this.entityManager = entityManager; }
+
+    public AnnouncementCommentCountService(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
 
     /** 한 번에 묻는 공고 수. 모자라면 마지막 키를 반복해 채워, 쿼리 문자열이 항상 같은 모양(실행 계획 캐시 1개)이 되게 한다. */
     static final int CHUNK = 50;
     /** CHUNK개 조건을 or로 이은 고정 JPQL. 결과 크기와 상관없이 같은 문자열이라 Hibernate 쿼리 계획 캐시에 한 번만 올라간다. */
     private static final String QUERY = buildQuery();
+
     private static String buildQuery() {
         List<String> clauses = new ArrayList<>();
         for (int index = 0; index < CHUNK; index++) {
-            clauses.add("(c.announcementType = :type" + index + " and c.houseManageNo = :house" + index + " and c.pblancNo = :notice" + index + ")");
+            clauses.add("(c.announcementType = :type" + index + " and c.houseManageNo = :house" + index
+                    + " and c.pblancNo = :notice" + index + ")");
         }
         return "select c.announcementType, c.houseManageNo, c.pblancNo, count(c) "
                 + "from AnnouncementCommentEntity c where c.deleteYn = 'N' and (" + String.join(" or ", clauses)
@@ -54,14 +59,17 @@ public class AnnouncementCommentCountService {
             var query = entityManager.createQuery(QUERY, Object[].class);
             for (int index = 0; index < CHUNK; index++) {
                 Key key = chunk.get(Math.min(index, chunk.size() - 1));
-                query.setParameter("type" + index, key.type()).setParameter("house" + index, key.house())
+                query.setParameter("type" + index, key.type())
+                        .setParameter("house" + index, key.house())
                         .setParameter("notice" + index, key.notice());
             }
             for (Object[] row : query.getResultList()) {
                 counts.put(new Key((String) row[0], (String) row[1], (String) row[2]), ((Number) row[3]).longValue());
             }
         }
-        return items.stream().map(item -> item.withCommentCount(counts.getOrDefault(Key.of(item), 0L))).toList();
+        return items.stream()
+                .map(item -> item.withCommentCount(counts.getOrDefault(Key.of(item), 0L)))
+                .toList();
     }
     // 공고를 구분하는 키. 댓글 테이블에는 유형이 name()(APT …)으로 저장되어 있어 경로값을 바꿔 맞춘다.
     private record Key(String type, String house, String notice) {

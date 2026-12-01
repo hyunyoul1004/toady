@@ -1,12 +1,11 @@
 package com.toady.web.app.certify.entity;
 
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
 import org.hibernate.annotations.CreationTimestamp;
-
-import jakarta.persistence.*;
-import java.time.LocalDateTime;
 
 /**
  * packageName    : com.toady.web.app.certify.entity
@@ -30,9 +29,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Getter
 @Setter
-@Table(
-        name = "TB_CERTIFY"
-)
+@Table(name = "TB_CERTIFY")
 public class CertifyEntity {
 
     // @Id + @GeneratedValue(IDENTITY): AUTO_INCREMENT 기본 키
@@ -80,5 +77,4 @@ public class CertifyEntity {
 
     @Comment("수정일시")
     private LocalDateTime updateDt;
-
 }

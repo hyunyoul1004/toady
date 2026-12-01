@@ -7,7 +7,8 @@ public final class StrUtils {
     private static final SecureRandom RANDOM = new SecureRandom();
     // 혼동하기 쉬운 0/O, 1/I를 제외한다.
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private StrUtils() { }
+
+    private StrUtils() {}
 
     /**
      * XXXXXXXX-XXXXXXXX-XXXXXXXX 형태(24글자 + 하이픈 2개)의 코드를 만든다.

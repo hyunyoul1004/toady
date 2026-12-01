@@ -7,14 +7,6 @@ import com.toady.web.app.user.repository.UserRepository;
 import com.toady.web.core.constants.ResultCode;
 import com.toady.web.core.security.service.CustomUserDetails;
 import com.toady.web.core.security.service.SimpleUserDetailsService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,6 +14,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 로그인한 회원의 '내 정보': 계정 요약, 닉네임·비밀번호 변경, 탈퇴.
@@ -38,14 +37,20 @@ import java.util.regex.Pattern;
 public class AccountService {
     /** 가입과 같은 규칙: 닉네임은 한글·영문·숫자 2~15자, 비밀번호는 6~20자이며 영문과 숫자 또는 특수문자를 함께 쓴다. */
     static final Pattern NICKNAME = Pattern.compile("^[0-9a-zA-Zㄱ-ㅎ가-힣]{2,15}$");
+
     static final Pattern PASSWORD = Pattern.compile("^(?=.*[A-Za-z])((?=.*\\d)|(?=.*\\W)).{6,20}$");
     /** 탈퇴를 실수로 누르지 않게 그대로 입력받는 확인 문구. */
     public static final String WITHDRAW_PHRASE = "탈퇴합니다";
 
     /** 결과: 성공이면 새 토큰(탈퇴는 null), 실패면 화면에 보여 줄 코드·문구. */
     public record Outcome(boolean ok, String code, String message, String accessToken) {
-        static Outcome fail(ResultCode code, String message) { return new Outcome(false, code.getCode(), message, null); }
-        static Outcome done(String message, String token) { return new Outcome(true, ResultCode.SUCCESS.getCode(), message, token); }
+        static Outcome fail(ResultCode code, String message) {
+            return new Outcome(false, code.getCode(), message, null);
+        }
+
+        static Outcome done(String message, String token) {
+            return new Outcome(true, ResultCode.SUCCESS.getCode(), message, token);
+        }
     }
 
     private final UserRepository users;
@@ -57,9 +62,23 @@ public class AccountService {
     private final WithdrawnSanctions withdrawnSanctions;
     private final Community community;
 
-    public AccountService(UserRepository users, UserService userService, SimpleUserDetailsService details, PasswordEncoder encoder, JdbcTemplate jdbc, ProfileIcons profileIcons, WithdrawnSanctions withdrawnSanctions, Community community) {
-        this.users = users; this.userService = userService; this.details = details; this.encoder = encoder; this.jdbc = jdbc; this.profileIcons = profileIcons;
-        this.withdrawnSanctions = withdrawnSanctions; this.community = community;
+    public AccountService(
+            UserRepository users,
+            UserService userService,
+            SimpleUserDetailsService details,
+            PasswordEncoder encoder,
+            JdbcTemplate jdbc,
+            ProfileIcons profileIcons,
+            WithdrawnSanctions withdrawnSanctions,
+            Community community) {
+        this.users = users;
+        this.userService = userService;
+        this.details = details;
+        this.encoder = encoder;
+        this.jdbc = jdbc;
+        this.profileIcons = profileIcons;
+        this.withdrawnSanctions = withdrawnSanctions;
+        this.community = community;
     }
 
     /**
@@ -68,7 +87,9 @@ public class AccountService {
      * 차단 테이블(database.sql 25번)이 없으면 빈 조건을 돌려준다. column은 답글 작성자 컬럼, 자리표시자(?) 하나에 내 회원 번호를 넣는다.
      */
     private String notBlockedAuthor(String column) {
-        return community.ready() ? " AND " + column + " NOT IN (SELECT BLOCKED_USER_SEQ FROM TB_USER_BLOCK WHERE USER_SEQ=?)" : "";
+        return community.ready()
+                ? " AND " + column + " NOT IN (SELECT BLOCKED_USER_SEQ FROM TB_USER_BLOCK WHERE USER_SEQ=?)"
+                : "";
     }
 
     /** 운영자가 숨긴 공고. 관심 공고 수, 내 이야기 수·목록, 받은 답글(목록·새 답글 수)에서 뺀다. 빈이 없으면 숨김 없이 동작한다. */
@@ -77,22 +98,30 @@ public class AccountService {
     HiddenAnnouncements hidden;
     /** 댓글 테이블(유형 이름 'APT' 형식) 컬럼 기준 숨김 제외 조건. prefix는 테이블 별칭('c.' 등, 없으면 ""). */
     private HiddenAnnouncements.SqlFilter notHiddenComment(String prefix) {
-        return hidden == null ? HiddenAnnouncements.SqlFilter.NONE
-                : hidden.notHiddenSql(prefix + "ANNOUNCEMENT_TYPE", prefix + "HOUSE_MANAGE_NO", prefix + "PBLANC_NO", HiddenAnnouncements.TypeFormat.NAME);
+        return hidden == null
+                ? HiddenAnnouncements.SqlFilter.NONE
+                : hidden.notHiddenSql(
+                        prefix + "ANNOUNCEMENT_TYPE",
+                        prefix + "HOUSE_MANAGE_NO",
+                        prefix + "PBLANC_NO",
+                        HiddenAnnouncements.TypeFormat.NAME);
     }
     /** 관심 공고 테이블(유형 경로값 'apt' 형식) 기준 숨김 제외 조건. */
     private HiddenAnnouncements.SqlFilter notHiddenFavorite() {
-        return hidden == null ? HiddenAnnouncements.SqlFilter.NONE
-                : hidden.notHiddenSql("ANNOUNCEMENT_TYPE", "HOUSE_MANAGE_NO", "PBLANC_NO", HiddenAnnouncements.TypeFormat.PATH);
+        return hidden == null
+                ? HiddenAnnouncements.SqlFilter.NONE
+                : hidden.notHiddenSql(
+                        "ANNOUNCEMENT_TYPE", "HOUSE_MANAGE_NO", "PBLANC_NO", HiddenAnnouncements.TypeFormat.PATH);
     }
 
     /** 공고 유형(댓글 테이블의 enum 이름) → 화면 주소의 유형과 상세 테이블 */
     private static final Map<String, String[]> TYPES = Map.of(
-            "APT", new String[]{"apt", "TB_APT_LTTOT_PBLANC_DETAIL"},
-            "URBAN", new String[]{"urban", "TB_URBTY_OFCTL_LTTOT_PBLANC_DETAIL"},
-            "REMAINING", new String[]{"remaining", "TB_REMNDR_LTTOT_PBLANC_DETAIL"},
-            "PUBLIC_RENTAL", new String[]{"public-rental", "TB_PBL_PVT_RENT_LTTOT_PBLANC_DETAIL"},
-            "OPTIONAL", new String[]{"optional", "TB_OPT_LTTOT_PBLANC_DETAIL"});
+            "APT", new String[] {"apt", "TB_APT_LTTOT_PBLANC_DETAIL"},
+            "URBAN", new String[] {"urban", "TB_URBTY_OFCTL_LTTOT_PBLANC_DETAIL"},
+            "REMAINING", new String[] {"remaining", "TB_REMNDR_LTTOT_PBLANC_DETAIL"},
+            "PUBLIC_RENTAL", new String[] {"public-rental", "TB_PBL_PVT_RENT_LTTOT_PBLANC_DETAIL"},
+            "OPTIONAL", new String[] {"optional", "TB_OPT_LTTOT_PBLANC_DETAIL"});
+
     static final int MY_COMMENTS_PAGE = 10;
 
     /**
@@ -100,25 +129,38 @@ public class AccountService {
      * 비밀번호 변경·탈퇴의 비밀번호 확인을 회원 기준으로도 막는다. 서버 여러 대로 늘리면 공용 저장소로 옮긴다.
      */
     static final int MAX_PASSWORD_GUESSES = 5;
+
     static final String TOO_MANY_GUESSES = "비밀번호를 여러 번 틀려서 잠시 막아 두었어요. 15분 뒤에 다시 시도하거나 비밀번호 찾기를 이용해 주세요.";
     // 메모리(Guava Cache)에만 둔다. 마지막으로 틀린 뒤 15분이 지나면 자동으로 사라지고, 재시작하면 초기화된다
     private final com.google.common.cache.Cache<Long, java.util.concurrent.atomic.AtomicInteger> passwordGuesses =
-            com.google.common.cache.CacheBuilder.newBuilder().maximumSize(10_000).expireAfterWrite(java.time.Duration.ofMinutes(15)).build();
+            com.google.common.cache.CacheBuilder.newBuilder()
+                    .maximumSize(10_000)
+                    .expireAfterWrite(java.time.Duration.ofMinutes(15))
+                    .build();
+
     private boolean passwordGuessBlocked(long userSeq) {
         var count = passwordGuesses.getIfPresent(userSeq);
         return count != null && count.get() >= MAX_PASSWORD_GUESSES;
     }
+
     private Outcome wrongPassword(long userSeq, String message) {
-        try { passwordGuesses.get(userSeq, java.util.concurrent.atomic.AtomicInteger::new).incrementAndGet(); }
-        catch (java.util.concurrent.ExecutionException impossible) { /* 기본값 생성은 실패하지 않는다 */ }
+        try {
+            passwordGuesses
+                    .get(userSeq, java.util.concurrent.atomic.AtomicInteger::new)
+                    .incrementAndGet();
+        } catch (java.util.concurrent.ExecutionException impossible) {
+            /* 기본값 생성은 실패하지 않는다 */
+        }
         return Outcome.fail(ResultCode.BAD_CREDENTIALS_ERROR, message);
     }
 
     /** 프로필 캐릭터를 바꾼다(null이면 닉네임 첫 글자로 되돌림). */
     public Outcome changeProfileIcon(long userSeq, String icon) {
         String key = icon == null || icon.isBlank() ? null : icon.trim();
-        if (key != null && !ProfileIcons.KEYS.contains(key)) return Outcome.fail(ResultCode.VALID_ERROR, "고를 수 없는 캐릭터예요.");
-        if (!profileIcons.set(userSeq, key)) return Outcome.fail(ResultCode.SYSTEM_ERROR, "프로필 캐릭터 기능을 준비하고 있어요. 잠시 뒤에 다시 시도해 주세요.");
+        if (key != null && !ProfileIcons.KEYS.contains(key))
+            return Outcome.fail(ResultCode.VALID_ERROR, "고를 수 없는 캐릭터예요.");
+        if (!profileIcons.set(userSeq, key))
+            return Outcome.fail(ResultCode.SYSTEM_ERROR, "프로필 캐릭터 기능을 준비하고 있어요. 잠시 뒤에 다시 시도해 주세요.");
         return Outcome.done(key == null ? "프로필을 닉네임 첫 글자로 되돌렸어요." : "프로필 캐릭터를 바꿨어요. 내가 쓴 이야기에도 함께 보여요.", null);
     }
 
@@ -131,34 +173,58 @@ public class AccountService {
     public Map<String, Object> myComments(long userSeq, int page) {
         int safePage = Math.max(0, Math.min(page, 1000));
         var notHidden = notHiddenComment("");
-        Long total = count("SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'" + notHidden.sql(), notHidden.with(userSeq));
+        Long total = count(
+                "SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'"
+                        + notHidden.sql(),
+                notHidden.with(userSeq));
         List<Map<String, Object>> items = new ArrayList<>();
         if (total != null && total > 0) {
             // LIMIT ? OFFSET ?: page번째 10개. 테이블 이름은 TYPES의 고정 값만 쓰므로 문자열로 붙여도 SQL 주입 걱정이 없다
-            jdbc.query("SELECT COMMENT_SEQ, ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, PARENT_COMMENT_SEQ, CONTENT, REG_DT, UPDATE_DT"
-                            + " FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'" + notHidden.sql() + " ORDER BY COMMENT_SEQ DESC LIMIT ? OFFSET ?",
+            jdbc.query(
+                    "SELECT COMMENT_SEQ, ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, PARENT_COMMENT_SEQ, CONTENT, REG_DT, UPDATE_DT"
+                            + " FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'"
+                            + notHidden.sql() + " ORDER BY COMMENT_SEQ DESC LIMIT ? OFFSET ?",
                     rs -> {
                         String[] type = TYPES.get(rs.getString("ANNOUNCEMENT_TYPE"));
                         if (type == null) return;
                         String content = rs.getString("CONTENT");
                         Map<String, Object> item = new LinkedHashMap<>();
                         item.put("commentSeq", rs.getLong("COMMENT_SEQ"));
-                        item.put("announcementId", type[0] + "/" + rs.getString("HOUSE_MANAGE_NO") + "/" + rs.getString("PBLANC_NO"));
+                        item.put(
+                                "announcementId",
+                                type[0] + "/" + rs.getString("HOUSE_MANAGE_NO") + "/" + rs.getString("PBLANC_NO"));
                         item.put("reply", rs.getObject("PARENT_COMMENT_SEQ") != null);
-                        item.put("content", content == null ? "" : content.length() > 300 ? content.substring(0, 300) + "…" : content);
-                        item.put("regDt", rs.getTimestamp("REG_DT") == null ? null : rs.getTimestamp("REG_DT").toLocalDateTime());
+                        item.put(
+                                "content",
+                                content == null
+                                        ? ""
+                                        : content.length() > 300 ? content.substring(0, 300) + "…" : content);
+                        item.put(
+                                "regDt",
+                                rs.getTimestamp("REG_DT") == null
+                                        ? null
+                                        : rs.getTimestamp("REG_DT").toLocalDateTime());
                         item.put("edited", rs.getTimestamp("UPDATE_DT") != null);
                         item.put("detailTable", type[1]);
                         items.add(item);
-                    }, with(with(notHidden.with(userSeq), MY_COMMENTS_PAGE), safePage * MY_COMMENTS_PAGE));
+                    },
+                    with(with(notHidden.with(userSeq), MY_COMMENTS_PAGE), safePage * MY_COMMENTS_PAGE));
             // 공고 이름은 유형별 상세 테이블에서 한 번씩 읽는다(공고가 지워졌으면 이름 없이 둔다).
             for (Map<String, Object> item : items) {
                 String table = (String) item.remove("detailTable");
                 String[] id = ((String) item.get("announcementId")).split("/");
                 try {
-                    item.put("houseNm", jdbc.query("SELECT HOUSE_NM FROM " + table + " WHERE HOUSE_MANAGE_NO=? AND PBLANC_NO=? LIMIT 1",
-                            rs -> rs.next() ? rs.getString(1) : null, id[1], id[2]));
-                } catch (DataAccessException missing) { item.put("houseNm", null); }
+                    item.put(
+                            "houseNm",
+                            jdbc.query(
+                                    "SELECT HOUSE_NM FROM " + table
+                                            + " WHERE HOUSE_MANAGE_NO=? AND PBLANC_NO=? LIMIT 1",
+                                    rs -> rs.next() ? rs.getString(1) : null,
+                                    id[1],
+                                    id[2]));
+                } catch (DataAccessException missing) {
+                    item.put("houseNm", null);
+                }
             }
         }
         attachReplyCounts(userSeq, items);
@@ -177,8 +243,14 @@ public class AccountService {
      * lastReplySeq는 '새 답글' 표시에만 쓰므로 내 답글과 내가 차단한 회원의 답글은 빼고 고른다(받은 답글 목록과 같은 기준).
      */
     private void attachReplyCounts(long userSeq, List<Map<String, Object>> items) {
-        List<Object> seqs = items.stream().filter(item -> !Boolean.TRUE.equals(item.get("reply"))).map(item -> item.get("commentSeq")).collect(java.util.stream.Collectors.toList());
-        items.forEach(item -> { item.put("replyCount", 0L); item.put("lastReplySeq", null); });
+        List<Object> seqs = items.stream()
+                .filter(item -> !Boolean.TRUE.equals(item.get("reply")))
+                .map(item -> item.get("commentSeq"))
+                .collect(java.util.stream.Collectors.toList());
+        items.forEach(item -> {
+            item.put("replyCount", 0L);
+            item.put("lastReplySeq", null);
+        });
         if (seqs.isEmpty()) return;
         Map<Long, Object[]> counts = new java.util.HashMap<>();
         String marks = String.join(",", java.util.Collections.nCopies(seqs.size(), "?"));
@@ -188,13 +260,25 @@ public class AccountService {
         if (!notBlocked.isEmpty()) args.add(userSeq);
         args.addAll(seqs);
         try {
-            jdbc.query("SELECT PARENT_COMMENT_SEQ, COUNT(*), MAX(CASE WHEN CREATE_USER_SEQ<>?" + notBlocked + " THEN COMMENT_SEQ END)"
-                    + " FROM TB_LTTOT_PBLANC_COMMENT WHERE PARENT_COMMENT_SEQ IN (" + marks + ") AND DELETE_YN='N' GROUP BY PARENT_COMMENT_SEQ",
-                    rs -> { long last = rs.getLong(3); Long lastSeq = rs.wasNull() ? null : last; counts.put(rs.getLong(1), new Object[]{rs.getLong(2), lastSeq}); }, args.toArray());
-        } catch (DataAccessException missing) { return; }
+            jdbc.query(
+                    "SELECT PARENT_COMMENT_SEQ, COUNT(*), MAX(CASE WHEN CREATE_USER_SEQ<>?" + notBlocked
+                            + " THEN COMMENT_SEQ END)" + " FROM TB_LTTOT_PBLANC_COMMENT WHERE PARENT_COMMENT_SEQ IN ("
+                            + marks + ") AND DELETE_YN='N' GROUP BY PARENT_COMMENT_SEQ",
+                    rs -> {
+                        long last = rs.getLong(3);
+                        Long lastSeq = rs.wasNull() ? null : last;
+                        counts.put(rs.getLong(1), new Object[] {rs.getLong(2), lastSeq});
+                    },
+                    args.toArray());
+        } catch (DataAccessException missing) {
+            return;
+        }
         items.forEach(item -> {
             Object[] found = counts.get((Long) item.get("commentSeq"));
-            if (found != null) { item.put("replyCount", found[0]); item.put("lastReplySeq", found[1]); }
+            if (found != null) {
+                item.put("replyCount", found[0]);
+                item.put("lastReplySeq", found[1]);
+            }
         });
     }
 
@@ -207,7 +291,8 @@ public class AccountService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> replies(long userSeq, Long afterSeq) {
-        LocalDateTime weekAgo = LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(7);
+        LocalDateTime weekAgo =
+                LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(7);
         List<Map<String, Object>> items = new ArrayList<>();
         List<Long> authors = new ArrayList<>();
         long unread = 0;
@@ -215,33 +300,46 @@ public class AccountService {
             // 내가 차단한 회원의 답글은 목록과 새 답글 수(배지) 모두에서 뺀다(같은 from을 써서 두 숫자가 어긋나지 않게).
             String notBlocked = notBlockedAuthor("c.CREATE_USER_SEQ");
             var notHidden = notHiddenComment("p.");
-            Object[] base = notHidden.with(notBlocked.isEmpty() ? new Object[]{userSeq, userSeq} : new Object[]{userSeq, userSeq, userSeq});
-            String from = " FROM TB_LTTOT_PBLANC_COMMENT c JOIN TB_LTTOT_PBLANC_COMMENT p ON p.COMMENT_SEQ=c.PARENT_COMMENT_SEQ"
-                    + " WHERE p.CREATE_USER_SEQ=? AND p.DELETE_YN='N' AND c.DELETE_YN='N' AND c.CREATE_USER_SEQ<>?" + notBlocked + notHidden.sql();
+            Object[] base = notHidden.with(
+                    notBlocked.isEmpty() ? new Object[] {userSeq, userSeq} : new Object[] {userSeq, userSeq, userSeq});
+            String from =
+                    " FROM TB_LTTOT_PBLANC_COMMENT c JOIN TB_LTTOT_PBLANC_COMMENT p ON p.COMMENT_SEQ=c.PARENT_COMMENT_SEQ"
+                            + " WHERE p.CREATE_USER_SEQ=? AND p.DELETE_YN='N' AND c.DELETE_YN='N' AND c.CREATE_USER_SEQ<>?"
+                            + notBlocked + notHidden.sql();
             Long counted = afterSeq != null
-                    ? jdbc.queryForObject("SELECT COUNT(*)" + from + " AND c.COMMENT_SEQ>?", Long.class, with(base, afterSeq))
-                    : jdbc.queryForObject("SELECT COUNT(*)" + from + " AND c.REG_DT>=?", Long.class, with(base, weekAgo));
+                    ? jdbc.queryForObject(
+                            "SELECT COUNT(*)" + from + " AND c.COMMENT_SEQ>?", Long.class, with(base, afterSeq))
+                    : jdbc.queryForObject(
+                            "SELECT COUNT(*)" + from + " AND c.REG_DT>=?", Long.class, with(base, weekAgo));
             unread = counted == null ? 0 : counted;
-            jdbc.query("SELECT c.COMMENT_SEQ, c.PARENT_COMMENT_SEQ, c.ANNOUNCEMENT_TYPE, c.HOUSE_MANAGE_NO, c.PBLANC_NO, c.CONTENT, c.REG_DT, c.CREATE_USER_SEQ, u.USER_NIC_NAME, p.CONTENT AS PARENT_CONTENT"
-                            + from.replaceFirst(" WHERE", " LEFT JOIN TB_USER u ON u.USER_SEQ=c.CREATE_USER_SEQ WHERE") + " ORDER BY c.COMMENT_SEQ DESC LIMIT ?",
+            jdbc.query(
+                    "SELECT c.COMMENT_SEQ, c.PARENT_COMMENT_SEQ, c.ANNOUNCEMENT_TYPE, c.HOUSE_MANAGE_NO, c.PBLANC_NO, c.CONTENT, c.REG_DT, c.CREATE_USER_SEQ, u.USER_NIC_NAME, p.CONTENT AS PARENT_CONTENT"
+                            + from.replaceFirst(" WHERE", " LEFT JOIN TB_USER u ON u.USER_SEQ=c.CREATE_USER_SEQ WHERE")
+                            + " ORDER BY c.COMMENT_SEQ DESC LIMIT ?",
                     rs -> {
                         String[] type = TYPES.get(rs.getString("ANNOUNCEMENT_TYPE"));
                         if (type == null) return;
                         long seq = rs.getLong("COMMENT_SEQ");
-                        LocalDateTime regDt = rs.getTimestamp("REG_DT") == null ? null : rs.getTimestamp("REG_DT").toLocalDateTime();
+                        LocalDateTime regDt = rs.getTimestamp("REG_DT") == null
+                                ? null
+                                : rs.getTimestamp("REG_DT").toLocalDateTime();
                         Map<String, Object> item = new LinkedHashMap<>();
                         item.put("commentSeq", seq);
                         item.put("parentSeq", rs.getLong("PARENT_COMMENT_SEQ"));
-                        item.put("announcementId", type[0] + "/" + rs.getString("HOUSE_MANAGE_NO") + "/" + rs.getString("PBLANC_NO"));
+                        item.put(
+                                "announcementId",
+                                type[0] + "/" + rs.getString("HOUSE_MANAGE_NO") + "/" + rs.getString("PBLANC_NO"));
                         item.put("nickname", rs.getString("USER_NIC_NAME"));
                         item.put("content", clip(rs.getString("CONTENT"), 120));
                         item.put("parentContent", clip(rs.getString("PARENT_CONTENT"), 60));
                         item.put("regDt", regDt);
-                        item.put("isNew", afterSeq != null ? seq > afterSeq : regDt != null && !regDt.isBefore(weekAgo));
+                        item.put(
+                                "isNew", afterSeq != null ? seq > afterSeq : regDt != null && !regDt.isBefore(weekAgo));
                         item.put("detailTable", type[1]);
                         authors.add(rs.getLong("CREATE_USER_SEQ"));
                         items.add(item);
-                    }, with(base, REPLY_LIMIT));
+                    },
+                    with(base, REPLY_LIMIT));
         } catch (DataAccessException missing) {
             log.warn("받은 답글을 읽지 못함: {}", missing.getMostSpecificCause().getMessage());
         }
@@ -252,9 +350,16 @@ public class AccountService {
             String table = (String) item.remove("detailTable");
             String[] id = ((String) item.get("announcementId")).split("/");
             try {
-                item.put("houseNm", jdbc.query("SELECT HOUSE_NM FROM " + table + " WHERE HOUSE_MANAGE_NO=? AND PBLANC_NO=? LIMIT 1",
-                        rs -> rs.next() ? rs.getString(1) : null, id[1], id[2]));
-            } catch (DataAccessException missing) { item.put("houseNm", null); }
+                item.put(
+                        "houseNm",
+                        jdbc.query(
+                                "SELECT HOUSE_NM FROM " + table + " WHERE HOUSE_MANAGE_NO=? AND PBLANC_NO=? LIMIT 1",
+                                rs -> rs.next() ? rs.getString(1) : null,
+                                id[1],
+                                id[2]));
+            } catch (DataAccessException missing) {
+                item.put("houseNm", null);
+            }
         }
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("unread", unread);
@@ -287,16 +392,26 @@ public class AccountService {
         view.put("createdAt", user.getCreateDt());
         var favorite = notHiddenFavorite();
         var comment = notHiddenComment("");
-        view.put("favorites", count("SELECT COUNT(*) FROM TB_FAVORITE WHERE USER_SEQ=?" + favorite.sql(), favorite.with(userSeq)));
-        view.put("emailAlerts", count("SELECT COUNT(*) FROM TB_FAVORITE WHERE USER_SEQ=? AND EMAIL_ENABLED=TRUE" + favorite.sql(), favorite.with(userSeq)));
-        view.put("comments", count("SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'" + comment.sql(), comment.with(userSeq)));
+        view.put(
+                "favorites",
+                count("SELECT COUNT(*) FROM TB_FAVORITE WHERE USER_SEQ=?" + favorite.sql(), favorite.with(userSeq)));
+        view.put(
+                "emailAlerts",
+                count(
+                        "SELECT COUNT(*) FROM TB_FAVORITE WHERE USER_SEQ=? AND EMAIL_ENABLED=TRUE" + favorite.sql(),
+                        favorite.with(userSeq)));
+        view.put(
+                "comments",
+                count(
+                        "SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N'"
+                                + comment.sql(),
+                        comment.with(userSeq)));
         view.put("pushDevices", count("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE USER_SEQ=?", userSeq));
         view.put("calendarFeed", count("SELECT COUNT(*) FROM TB_CALENDAR_FEED WHERE USER_SEQ=?", userSeq));
         view.put("profileIcon", profileIcons.of(userSeq));
         view.put("withdrawPhrase", WITHDRAW_PHRASE);
         return view;
     }
-
 
     /**
      * 닉네임 변경. 새 토큰은 지금 토큰의 최초 로그인 시각을 이어받는다(request가 있을 때).
@@ -309,7 +424,8 @@ public class AccountService {
             return Outcome.fail(ResultCode.VALID_ERROR, "닉네임은 한글·영문·숫자로 2~15자까지 쓸 수 있어요(공백·특수문자 제외).");
         }
         // 운영자·서비스 이름을 흉내 내는 닉네임은 막는다(가입과 같은 규칙, NicknameRules)
-        if (NicknameRules.reserved(nickname)) return Outcome.fail(ResultCode.VALID_ERROR, NicknameRules.RESERVED_MESSAGE);
+        if (NicknameRules.reserved(nickname))
+            return Outcome.fail(ResultCode.VALID_ERROR, NicknameRules.RESERVED_MESSAGE);
         UserEntity user = lockedUser(userSeq);
         if (user == null) return gone();
         if (nickname.equals(user.getUserNicName())) return Outcome.fail(ResultCode.VALID_ERROR, "지금 쓰고 있는 닉네임이에요.");
@@ -324,7 +440,8 @@ public class AccountService {
         } catch (DataIntegrityViolationException raced) {
             // 같은 닉네임을 동시에 고른 경우 유니크 제약이 먼저 막는다. 트랜잭션은 이미 롤백 표시가 됐으므로
             // 정상 응답으로 끝내도 커밋 단계에서 오류(500)가 나지 않게 롤백만 하도록 알린다.
-            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
+                    .setRollbackOnly();
             return Outcome.fail(ResultCode.ALREADY_NIC_NAME, ResultCode.ALREADY_NIC_NAME.getMessage());
         }
         log.info("닉네임 변경: userSeq={}", userSeq);
@@ -346,16 +463,21 @@ public class AccountService {
             return wrongPassword(userSeq, "현재 비밀번호가 맞지 않아요.");
         }
         passwordGuesses.invalidate(userSeq);
-        if (next == null || !next.equals(confirm)) return Outcome.fail(ResultCode.PASSWORD_MISMATCH_ERROR, "새 비밀번호와 확인이 서로 달라요.");
+        if (next == null || !next.equals(confirm))
+            return Outcome.fail(ResultCode.PASSWORD_MISMATCH_ERROR, "새 비밀번호와 확인이 서로 달라요.");
         if (!PASSWORD.matcher(next).matches()) {
             return Outcome.fail(ResultCode.PASSWORD_PATTERN_VALID1_ERROR, "새 비밀번호는 6~20자로, 영문과 숫자 또는 특수문자를 함께 써 주세요.");
         }
-        if (encoder.matches(next, user.getUserPassword())) return Outcome.fail(ResultCode.VALID_ERROR, "지금 비밀번호와 다른 비밀번호를 써 주세요.");
+        if (encoder.matches(next, user.getUserPassword()))
+            return Outcome.fail(ResultCode.VALID_ERROR, "지금 비밀번호와 다른 비밀번호를 써 주세요.");
         user.setUserPassword(encoder.encode(next));
         user.setUpdateDt(LocalDateTime.now());
         users.saveAndFlush(user);
         // 아직 쓰지 않은 비밀번호 재설정 코드는 폐기한다(바뀐 비밀번호를 예전 메일의 코드로 다시 바꾸지 못하게).
-        tryUpdate("UPDATE TB_CERTIFY SET CERTIFY_YN='Y', UPDATE_DT=? WHERE CREATE_USER_SEQ=? AND CERTIFY_TYPE='FIND_PW' AND CERTIFY_YN='N'", LocalDateTime.now(), userSeq);
+        tryUpdate(
+                "UPDATE TB_CERTIFY SET CERTIFY_YN='Y', UPDATE_DT=? WHERE CREATE_USER_SEQ=? AND CERTIFY_TYPE='FIND_PW' AND CERTIFY_YN='N'",
+                LocalDateTime.now(),
+                userSeq);
         log.info("비밀번호 변경: userSeq={}", userSeq);
         return Outcome.done("비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.", token(user));
     }
@@ -415,7 +537,10 @@ public class AccountService {
         tryUpdate("DELETE FROM TB_MEMBER_MEMO WHERE USER_SEQ=?", userSeq);
         // 회원 방문 일자(재방문 통계)도 지운다(database.sql 29번).
         tryUpdate("DELETE FROM TB_MEMBER_VISIT_DAY WHERE USER_SEQ=?", userSeq);
-        tryUpdate("UPDATE TB_CERTIFY SET CERTIFY_YN='Y', UPDATE_DT=? WHERE CREATE_USER_SEQ=? AND CERTIFY_YN='N'", now, userSeq);
+        tryUpdate(
+                "UPDATE TB_CERTIFY SET CERTIFY_YN='Y', UPDATE_DT=? WHERE CREATE_USER_SEQ=? AND CERTIFY_YN='N'",
+                now,
+                userSeq);
         log.info("{}: userSeq={}", reason, userSeq);
         return Outcome.done("탈퇴했어요. 그동안 TOADY를 이용해 주셔서 고마워요.", null);
     }
@@ -426,7 +551,8 @@ public class AccountService {
      * 그래서 이메일만 JDBC로 읽고, 엔티티는 잠금 조회로 처음 읽는다.
      */
     private UserEntity lockedUser(long userSeq) {
-        String email = jdbc.query("SELECT USER_EMAIL FROM TB_USER WHERE USER_SEQ=?", rs -> rs.next() ? rs.getString(1) : null, userSeq);
+        String email = jdbc.query(
+                "SELECT USER_EMAIL FROM TB_USER WHERE USER_SEQ=?", rs -> rs.next() ? rs.getString(1) : null, userSeq);
         // 잠금을 기다리는 동안 다른 요청이 탈퇴시켜 이메일이 바뀌었으면 찾지 못한다(null). 호출하는 쪽이 안내로 돌려준다.
         return email == null ? null : users.findByEmailForUpdate(email);
     }
@@ -449,8 +575,11 @@ public class AccountService {
 
     // 개수 하나를 읽는다. 테이블이 없는 등 오류면 null(화면에는 '—')
     private Long count(String sql, Object... args) {
-        try { return jdbc.queryForObject(sql, Long.class, args); }
-        catch (DataAccessException missing) { return null; }
+        try {
+            return jdbc.queryForObject(sql, Long.class, args);
+        } catch (DataAccessException missing) {
+            return null;
+        }
     }
 
     /**
@@ -459,8 +588,9 @@ public class AccountService {
      * (정리하지 못했는데 '탈퇴했어요'로 끝나거나, 예전 재설정 코드가 살아 있는 채 비밀번호가 바뀌지 않게).
      */
     private void tryUpdate(String sql, Object... args) {
-        try { jdbc.update(sql, args); }
-        catch (DataAccessException failure) {
+        try {
+            jdbc.update(sql, args);
+        } catch (DataAccessException failure) {
             if (!missingTable(failure)) throw failure;
             log.warn("계정 정리 중 없는 테이블 건너뜀: {}", failure.getMostSpecificCause().getMessage());
         }

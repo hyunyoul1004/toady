@@ -5,14 +5,13 @@ import io.lettuce.core.RedisURI;
 import io.lettuce.core.api.StatefulRedisConnection;
 import io.lettuce.core.api.sync.RedisCommands;
 import jakarta.annotation.PreDestroy;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.util.Optional;
-import java.util.function.Function;
 
 /**
  * Redis 연결. 호스트가 비어 있으면 꺼진 상태로, 모든 호출이 빈 결과를 돌려 호출하는 쪽이 메모리로 처리한다.
@@ -40,28 +39,37 @@ public class RedisStore {
     /** 설정 값(REDIS_HOST 등)으로 클라이언트만 만든다. 실제 연결은 첫 명령 때 connect()에서 한다. */
     // @Autowired: 이 생성자로 빈을 만들라는 표시. @Value로 toady.redis.* 설정 값을 받는다(콜론 뒤는 기본값)
     @Autowired
-    public RedisStore(@Value("${toady.redis.host:}") String host, @Value("${toady.redis.port:6379}") int port,
-                      @Value("${toady.redis.password:}") String password) {
+    public RedisStore(
+            @Value("${toady.redis.host:}") String host,
+            @Value("${toady.redis.port:6379}") int port,
+            @Value("${toady.redis.password:}") String password) {
         if (host == null || host.isBlank()) {
             client = null;
             log.info("Redis is not configured (REDIS_HOST empty); rate limits and caches stay in memory");
             return;
         }
-        RedisURI.Builder uri = RedisURI.builder().withHost(host.trim()).withPort(port).withTimeout(COMMAND_TIMEOUT);
+        RedisURI.Builder uri =
+                RedisURI.builder().withHost(host.trim()).withPort(port).withTimeout(COMMAND_TIMEOUT);
         if (password != null && !password.isBlank()) uri.withPassword(password.toCharArray());
         client = RedisClient.create(uri.build());
         client.setOptions(io.lettuce.core.ClientOptions.builder()
-                .socketOptions(io.lettuce.core.SocketOptions.builder().connectTimeout(Duration.ofSeconds(1)).build())
+                .socketOptions(io.lettuce.core.SocketOptions.builder()
+                        .connectTimeout(Duration.ofSeconds(1))
+                        .build())
                 // 끊긴 동안 명령을 쌓아 두지 않는다(쌓이면 다시 붙을 때 오래된 요청 제한 기록이 한꺼번에 들어간다).
                 .disconnectedBehavior(io.lettuce.core.ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
                 .build());
     }
 
     /** 테스트용: Redis 없이 메모리로만 동작한다. */
-    public static RedisStore disabled() { return new RedisStore("", 6379, ""); }
+    public static RedisStore disabled() {
+        return new RedisStore("", 6379, "");
+    }
 
     /** REDIS_HOST가 설정돼 있는지(지금 연결되는지와는 별개). */
-    public boolean configured() { return client != null; }
+    public boolean configured() {
+        return client != null;
+    }
 
     /** 상태 확인용: OFF(설정 없음) · UP · DOWN. */
     public String status() {
@@ -77,20 +85,28 @@ public class RedisStore {
         if (!available()) return Optional.empty();
         try {
             T result = command.apply(connect().sync());
-            if (downLogged) { downLogged = false; log.info("Redis is reachable again"); }
+            if (downLogged) {
+                downLogged = false;
+                log.info("Redis is reachable again");
+            }
             return Optional.ofNullable(result);
         } catch (RuntimeException failure) {
             pausedUntil = System.currentTimeMillis() + PAUSE_AFTER_FAILURE.toMillis();
             if (!downLogged) {
                 downLogged = true;
-                log.warn("Redis call failed; using in-memory fallback for {}s: {}", PAUSE_AFTER_FAILURE.toSeconds(), failure.getClass().getSimpleName());
+                log.warn(
+                        "Redis call failed; using in-memory fallback for {}s: {}",
+                        PAUSE_AFTER_FAILURE.toSeconds(),
+                        failure.getClass().getSimpleName());
             }
             return Optional.empty();
         }
     }
 
     /** 설정돼 있고 최근 실패로 쉬는 중이 아닌지. */
-    public boolean available() { return client != null && System.currentTimeMillis() >= pausedUntil; }
+    public boolean available() {
+        return client != null && System.currentTimeMillis() >= pausedUntil;
+    }
 
     /**
      * 처음 한 번만 연결하고, 끊긴 뒤의 재연결은 Lettuce에 맡긴다(끊긴 동안 명령은 REJECT_COMMANDS로 바로 실패한다).

@@ -1,4 +1,5 @@
 plugins {
+	id("com.diffplug.spotless") version "7.2.1"
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
 	id("org.springframework.boot") version "3.5.16"
@@ -47,5 +48,34 @@ tasks.withType<Test> {
 	testLogging {
 		events("passed", "skipped", "failed")
 		exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+	}
+}
+
+// 코드 모양(들여쓰기·띄어쓰기·줄바꿈)을 한 가지로 맞춘다. 정리는 ./gradlew spotlessApply, 확인은 ./gradlew spotlessCheck.
+// 빌드·테스트(check)에는 묶지 않는다(모양 차이로 배포가 멈추지 않게).
+spotless {
+	isEnforceCheck = false
+	kotlin {
+		target("src/*/kotlin/**/*.kt")
+		ktlint().editorConfigOverride(
+			mapOf(
+				"ktlint_code_style" to "ktlint_official",
+				"max_line_length" to "140",
+				"ktlint_experimental" to "enabled",
+				"ktlint_standard_no-wildcard-imports" to "disabled",
+				"ktlint_standard_filename" to "disabled",
+				"ktlint_standard_kdoc" to "disabled",
+				"ktlint_standard_try-catch-finally-spacing" to "disabled",
+				"ktlint_standard_no-consecutive-comments" to "disabled",
+				"ktlint_standard_comment-wrapping" to "disabled",
+				"ktlint_standard_discouraged-comment-location" to "disabled",
+				"ktlint_standard_property-naming" to "disabled",
+				"ktlint_standard_function-naming" to "disabled",
+			),
+		)
+		// 한국어 KDoc과 긴 SQL 문자열은 사람이 나눈 줄바꿈을 그대로 둔다(줄 길이 경고만 끈다).
+		suppressLintsFor { shortCode = "standard:max-line-length" }
+		trimTrailingWhitespace()
+		endWithNewline()
 	}
 }

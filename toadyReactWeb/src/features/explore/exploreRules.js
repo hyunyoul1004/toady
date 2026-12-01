@@ -8,7 +8,7 @@ export const TYPE_NAME = {
   urban: RCEPT_SE_META['05'].label,
   remaining: RCEPT_SE_META['06'].label,
   'public-rental': RCEPT_SE_META['04'].label,
-  optional: RCEPT_SE_META['07'].label
+  optional: RCEPT_SE_META['07'].label,
 };
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
@@ -30,9 +30,14 @@ export const STATUS_TEXT = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOS
  * 반환: { key: CSS 이름(is-…), text: 뱃지 문구, note: 보조 문구(없으면 '') }
  */
 export function weeklyStatus(item = {}) {
-  if (item.status !== 'OPEN') return { key: String(item.status || '').toLowerCase(), text: STATUS_TEXT[item.status] || '', note: '' };
+  if (item.status !== 'OPEN')
+    return { key: String(item.status || '').toLowerCase(), text: STATUS_TEXT[item.status] || '', note: '' };
   if (appliesToday(item)) return { key: 'open', text: '오늘 신청', note: '' };
-  return { key: 'between', text: '접수 기간 중', note: item.nextApplyDay ? `다음 신청일 ${dayLabel(item.nextApplyDay)}` : '오늘은 신청일이 아니에요' };
+  return {
+    key: 'between',
+    text: '접수 기간 중',
+    note: item.nextApplyDay ? `다음 신청일 ${dayLabel(item.nextApplyDay)}` : '오늘은 신청일이 아니에요',
+  };
 }
 /** 이번 주 접수 목록 나누기: 오늘 신청 → 접수 기간 중 → 예정 → 이번 주 마감 순. */
 export function byStatus(items = []) {
@@ -51,8 +56,10 @@ export function weekCounts(data) {
   if (counts && Number.isFinite(counts.total)) return { ...counts, active: counts.open + counts.upcoming };
   const items = data?.current || [];
   const count = status => items.filter(item => item.status === status).length;
-  const open = count('OPEN'), upcoming = count('UPCOMING');
+  const open = count('OPEN'),
+    upcoming = count('UPCOMING');
   return { total: items.length, open, upcoming, closed: items.length - open - upcoming, active: open + upcoming };
 }
 /** '이번 주 일정 25건 · 접수 중 6 · 예정 2 · 마감 17'(서버 WeekStatus.breakdown과 같은 문구). */
-export const weekBreakdown = counts => `이번 주 일정 ${counts.total}건 · 접수 중 ${counts.open} · 예정 ${counts.upcoming} · 마감 ${counts.closed}`;
+export const weekBreakdown = counts =>
+  `이번 주 일정 ${counts.total}건 · 접수 중 ${counts.open} · 예정 ${counts.upcoming} · 마감 ${counts.closed}`;

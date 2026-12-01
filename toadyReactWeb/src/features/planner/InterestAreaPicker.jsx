@@ -19,7 +19,12 @@ const dismissedStore = createLocalStore('toady.interestAreaPicker.dismissed', va
 export default function InterestAreaPicker({ savedCount, searchTargets, onApply }) {
   // createLocalStore는 useSyncExternalStore로 localStorage 값을 구독한다. 다른 탭에서 바꿔도 화면이 맞춰진다.
   const dismissed = dismissedStore.useValue() === true;
-  const areas = useQuery({ queryKey: ['livingAreas'], queryFn: () => apiClient.get('/api/v1/living-areas'), staleTime: 3600000, enabled: Boolean(onApply) && !dismissed });
+  const areas = useQuery({
+    queryKey: ['livingAreas'],
+    queryFn: () => apiClient.get('/api/v1/living-areas'),
+    staleTime: 3600000,
+    enabled: Boolean(onApply) && !dismissed,
+  });
   const list = Array.isArray(areas.data) ? areas.data : [];
   const [selected, setSelected] = useState([]);
   const [limitHint, setLimitHint] = useState(false);
@@ -38,20 +43,46 @@ export default function InterestAreaPicker({ savedCount, searchTargets, onApply 
     // 한 번 고른 사람에게는 검색 조건을 비운 뒤에도 다시 묻지 않는다.
     dismissedStore.save(true);
   };
-  return <section className="interest-picker" aria-labelledby="interest-picker-title">
-    <div className="interest-picker-head">
-      <h2 id="interest-picker-title"><PlaceOutlined fontSize="inherit" />관심 지역 고르기 <span>최대 {MAX_INTEREST_AREAS}곳</span></h2>
-      <IconButton size="small" aria-label="관심 지역 고르기 닫기" onClick={() => dismissedStore.save(true)}><CloseRounded fontSize="small" /></IconButton>
-    </div>
-    <div className="interest-picker-row">
-      <div className="interest-picker-chips" role="group" aria-label="생활권">
-        {list.map(area => {
-          const on = selected.includes(area.label);
-          return <button key={area.slug || area.label} type="button" aria-pressed={on} className={`interest-chip ${on ? 'is-on' : ''}`} title={area.description || undefined} onClick={() => toggle(area.label)}>{area.label}</button>;
-        })}
+  return (
+    <section className="interest-picker" aria-labelledby="interest-picker-title">
+      <div className="interest-picker-head">
+        <h2 id="interest-picker-title">
+          <PlaceOutlined fontSize="inherit" />
+          관심 지역 고르기 <span>최대 {MAX_INTEREST_AREAS}곳</span>
+        </h2>
+        <IconButton size="small" aria-label="관심 지역 고르기 닫기" onClick={() => dismissedStore.save(true)}>
+          <CloseRounded fontSize="small" />
+        </IconButton>
       </div>
-      {selected.length > 0 && <Button size="small" variant="contained" disableElevation className="interest-picker-apply" onClick={apply}>{selected.length}곳 달력에 보기</Button>}
-    </div>
-    <p className="interest-picker-hint" aria-live="polite">{limitHint ? `관심 지역은 ${MAX_INTEREST_AREAS}곳까지 고를 수 있어요.` : '고른 지역의 공고만 달력에 보여 드려요. 검색창에서 언제든 바꿀 수 있어요.'}</p>
-  </section>;
+      <div className="interest-picker-row">
+        <div className="interest-picker-chips" role="group" aria-label="생활권">
+          {list.map(area => {
+            const on = selected.includes(area.label);
+            return (
+              <button
+                key={area.slug || area.label}
+                type="button"
+                aria-pressed={on}
+                className={`interest-chip ${on ? 'is-on' : ''}`}
+                title={area.description || undefined}
+                onClick={() => toggle(area.label)}
+              >
+                {area.label}
+              </button>
+            );
+          })}
+        </div>
+        {selected.length > 0 && (
+          <Button size="small" variant="contained" disableElevation className="interest-picker-apply" onClick={apply}>
+            {selected.length}곳 달력에 보기
+          </Button>
+        )}
+      </div>
+      <p className="interest-picker-hint" aria-live="polite">
+        {limitHint
+          ? `관심 지역은 ${MAX_INTEREST_AREAS}곳까지 고를 수 있어요.`
+          : '고른 지역의 공고만 달력에 보여 드려요. 검색창에서 언제든 바꿀 수 있어요.'}
+      </p>
+    </section>
+  );
 }

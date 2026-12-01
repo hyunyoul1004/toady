@@ -18,7 +18,7 @@ export function summaryNumbers({ items = [], ranked = [], weekly = null } = {}) 
     zupzup: zupzup.length,
     zupzupOpen: zupzup.filter(item => item.status === 'OPEN').length,
     possible: possible.length,
-    possibleOpen: possible.filter(({ item }) => item.status === 'OPEN').length
+    possibleOpen: possible.filter(({ item }) => item.status === 'OPEN').length,
   };
 }
 
@@ -54,9 +54,13 @@ export function openTodayText(iso) {
  * 요약 숫자(전국)가 필터된 달력 칸 건수와 다른 이유를 알린다. 공급유형은 rceptSe01~08 값이 'Y'인지로 본다.
  */
 export function browseFiltered({ paramInfo = {}, selectedRegionCount, totalRegionCount } = {}) {
-  const supplyNarrowed = Array.from({ length: 8 }, (_, index) => `rceptSe${String(index + 1).padStart(2, '0')}`)
-    .some((key) => paramInfo[key] != null && paramInfo[key] !== 'Y');
-  const regionNarrowed = Number.isFinite(selectedRegionCount) && Number.isFinite(totalRegionCount) && selectedRegionCount !== totalRegionCount;
+  const supplyNarrowed = Array.from({ length: 8 }, (_, index) => `rceptSe${String(index + 1).padStart(2, '0')}`).some(
+    key => paramInfo[key] != null && paramInfo[key] !== 'Y'
+  );
+  const regionNarrowed =
+    Number.isFinite(selectedRegionCount) &&
+    Number.isFinite(totalRegionCount) &&
+    selectedRegionCount !== totalRegionCount;
   const searching = Array.isArray(paramInfo.citys) && paramInfo.citys.length > 0;
   return supplyNarrowed || regionNarrowed || searching;
 }

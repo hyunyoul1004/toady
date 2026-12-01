@@ -8,9 +8,16 @@ document.addEventListener('submit', event => {
 // 마지막 입력 뒤 10분이 지나면 멈춘다. 자동 요청이 관리자 세션(30분 미사용 만료)을 계속 연장해 자리를 비운 화면이 로그인된 채 남지 않게 한다.
 if (document.getElementById('history')) {
   const IDLE_LIMIT = 10 * 60 * 1000;
-  let refreshing = false, lastInput = Date.now();
+  let refreshing = false,
+    lastInput = Date.now();
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
-    document.addEventListener(type, () => { lastInput = Date.now(); }, { passive: true });
+    document.addEventListener(
+      type,
+      () => {
+        lastInput = Date.now();
+      },
+      { passive: true }
+    );
   }
   const refresh = async () => {
     if (document.hidden || refreshing || Date.now() - lastInput > IDLE_LIMIT) return;
@@ -21,14 +28,21 @@ if (document.getElementById('history')) {
       if (!response.ok || response.redirected) return;
       const next = new DOMParser().parseFromString(await response.text(), 'text/html');
       for (const id of ['execution-state', 'history']) {
-        const current = document.getElementById(id), replacement = next.getElementById(id);
+        const current = document.getElementById(id),
+          replacement = next.getElementById(id);
         if (current && replacement) current.replaceWith(replacement);
       }
-      const run = document.getElementById('run-button'), nextRun = next.getElementById('run-button');
-      if (run && nextRun) { run.disabled = nextRun.disabled; run.innerHTML = nextRun.innerHTML; }
+      const run = document.getElementById('run-button'),
+        nextRun = next.getElementById('run-button');
+      if (run && nextRun) {
+        run.disabled = nextRun.disabled;
+        run.innerHTML = nextRun.innerHTML;
+      }
     } catch {
       // 일시적인 통신 실패는 마지막 상태를 유지하고 다음 주기에 다시 조회한다.
-    } finally { refreshing = false; }
+    } finally {
+      refreshing = false;
+    }
   };
   setInterval(refresh, 5000);
 }
@@ -87,19 +101,30 @@ if (document.getElementById('history')) {
     if (open) panel?.querySelector('a[aria-current="page"], a')?.focus();
   });
   backdrop?.addEventListener('click', () => set(false));
-  panel?.addEventListener('click', event => { if (event.target.closest('a')) set(false); });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) { set(false); toggle.focus(); }
+  panel?.addEventListener('click', event => {
+    if (event.target.closest('a')) set(false);
   });
-  window.matchMedia('(min-width: 921px)').addEventListener('change', event => { if (event.matches) set(false); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      set(false);
+      toggle.focus();
+    }
+  });
+  window.matchMedia('(min-width: 921px)').addEventListener('change', event => {
+    if (event.matches) set(false);
+  });
   // 뒤로가기로 돌아온 화면(bfcache)에 펼친 메뉴가 남지 않게 한다.
   window.addEventListener('pageshow', () => set(false));
 })();
 
 // 회원 제재 양식: 기간은 '이야기 쓰기 정지'에만 쓰므로 다른 종류를 고르면 숨긴다.
 document.querySelectorAll('form[action$="/sanctions"]').forEach(function (form) {
-  var kind = form.querySelector('select[name="kind"]'), days = form.querySelector('.sanction-days');
+  var kind = form.querySelector('select[name="kind"]'),
+    days = form.querySelector('.sanction-days');
   if (!kind || !days) return;
-  var sync = function () { days.hidden = kind.value !== 'STORY_BAN'; };
-  kind.addEventListener('change', sync); sync();
+  var sync = function () {
+    days.hidden = kind.value !== 'STORY_BAN';
+  };
+  kind.addEventListener('change', sync);
+  sync();
 });

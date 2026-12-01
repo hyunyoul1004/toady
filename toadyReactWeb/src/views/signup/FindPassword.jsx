@@ -28,14 +28,14 @@ import { authApi } from '@/features/auth/api/authApi';
 import { isEmail } from '@/utils/text.util';
 import { PASSWORD_RULE_TEXT, normalizeEmail, passwordProblem, resendWaitLeft } from '@/features/auth/passwordRule';
 
-export const FindPassword = (props) => {
+export const FindPassword = props => {
   // 01: 이메일 입력 단계, 02: 인증코드 및 새 비밀번호 입력 단계
   const [step, setStep] = useState('01');
   const [userEmail, setUserEmail] = useState('');
   const [inputData, setInputData] = useState({
     certifyCode: '',
     userPassword: '',
-    userPasswordConfirm: ''
+    userPasswordConfirm: '',
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -78,7 +78,7 @@ export const FindPassword = (props) => {
   useEffect(() => () => clearTimeout(loginTimerRef.current), []);
 
   // 1단계: 인증코드 전송 요청
-  const handleRequestCertify = async (e) => {
+  const handleRequestCertify = async e => {
     e.preventDefault();
     if (isLoading || waitLeft > 0) return;
     if (!userEmail) {
@@ -98,9 +98,15 @@ export const FindPassword = (props) => {
       const res = await authApi.requestPasswordReset({ userEmail });
 
       if (res?.resultCode === 'SUCCESS') {
-        setStatusMessage({ severity: 'success', text: res?.resultMessage || '가입된 이메일이면 인증코드를 보냈습니다. 메일이 오지 않으면 스팸함을 확인하고 4분 뒤 다시 요청해 주세요.' });
+        setStatusMessage({
+          severity: 'success',
+          text:
+            res?.resultMessage ||
+            '가입된 이메일이면 인증코드를 보냈습니다. 메일이 오지 않으면 스팸함을 확인하고 4분 뒤 다시 요청해 주세요.',
+        });
         const at = Date.now();
-        setSent({ email: normalizeEmail(userEmail), at }); setNow(at);
+        setSent({ email: normalizeEmail(userEmail), at });
+        setNow(at);
         setStep('02');
       } else {
         setStatusMessage({ severity: 'error', text: res?.resultMessage || '인증코드 발송에 실패했습니다.' });
@@ -113,7 +119,7 @@ export const FindPassword = (props) => {
   };
 
   // 2단계: 인증코드 검증 및 비밀번호 변경
-  const handlePasswordChange = async (e) => {
+  const handlePasswordChange = async e => {
     e.preventDefault();
     if (isLoading || changed) return;
     const { certifyCode, userPassword, userPasswordConfirm } = inputData;
@@ -147,13 +153,18 @@ export const FindPassword = (props) => {
       const res = await authApi.confirmPasswordChange({
         userEmail,
         // 메일에서 복사할 때 섞이는 공백·줄바꿈·하이픈을 빼고 대문자로 맞춘다(코드는 영문 대문자·숫자).
-        certifyCode: String(certifyCode || '').replace(/[\s-]/g, '').toUpperCase(),
+        certifyCode: String(certifyCode || '')
+          .replace(/[\s-]/g, '')
+          .toUpperCase(),
         userPassword,
-        userPasswordConfirm
+        userPasswordConfirm,
       });
 
       if (res?.resultCode === 'SUCCESS') {
-        setStatusMessage({ severity: 'success', text: '비밀번호가 성공적으로 변경되었습니다. 변경된 비밀번호로 로그인해 주세요.' });
+        setStatusMessage({
+          severity: 'success',
+          text: '비밀번호가 성공적으로 변경되었습니다. 변경된 비밀번호로 로그인해 주세요.',
+        });
         setChanged(true);
         // 안내를 잠시 보여준 뒤 같은 'layout' 레이어를 로그인으로 교체한다(닫기 후 열기는 비동기 이동이 겹쳐 로그인 창이 사라짐).
         clearTimeout(loginTimerRef.current);
@@ -186,7 +197,7 @@ export const FindPassword = (props) => {
             p: 0.5,
             bgcolor: '#eff6ff',
             boxShadow: '0 2px 8px rgba(37, 99, 235, 0.1)',
-            mb: 1.2
+            mb: 1.2,
           }}
         />
         <Typography
@@ -196,7 +207,7 @@ export const FindPassword = (props) => {
             color: '#0f172a',
             fontSize: '1.35rem',
             letterSpacing: '-0.02em',
-            mb: 0.5
+            mb: 0.5,
           }}
         >
           비밀번호 재설정
@@ -219,7 +230,11 @@ export const FindPassword = (props) => {
       {step === '01' ? (
         <Box component="form" onSubmit={handleRequestCertify} noValidate>
           <Box sx={{ mb: 2 }}>
-            <Typography component="label" htmlFor="reset-email" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}>
+            <Typography
+              component="label"
+              htmlFor="reset-email"
+              sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}
+            >
               이메일 아이디
             </Typography>
             <TextField
@@ -230,7 +245,7 @@ export const FindPassword = (props) => {
               inputProps={{ inputMode: 'email', autoCapitalize: 'none', spellCheck: false }}
               placeholder="가입 시 등록한 이메일"
               value={userEmail}
-              onChange={(e) => {
+              onChange={e => {
                 setUserEmail(e.target.value);
                 setNow(Date.now());
                 setValidationInfo({});
@@ -243,7 +258,7 @@ export const FindPassword = (props) => {
                   <InputAdornment position="start">
                     <MailOutlineIcon sx={{ color: '#94a3b8', fontSize: '1.2rem' }} />
                   </InputAdornment>
-                )
+                ),
               }}
               sx={{
                 '& .MuiOutlinedInput-root': {
@@ -252,8 +267,8 @@ export const FindPassword = (props) => {
                   fontSize: '0.9rem',
                   '& fieldset': { borderColor: '#e2e8f0' },
                   '&:hover fieldset': { borderColor: '#cbd5e1' },
-                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } }
-                }
+                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } },
+                },
               }}
             />
           </Box>
@@ -272,10 +287,16 @@ export const FindPassword = (props) => {
               borderRadius: 2,
               bgcolor: '#2563eb',
               boxShadow: '0 4px 14px rgba(37, 99, 235, 0.28)',
-              '&:hover': { bgcolor: '#1d4ed8' }
+              '&:hover': { bgcolor: '#1d4ed8' },
             }}
           >
-            {isLoading ? <CircularProgress size={24} color="inherit" /> : waitLeft > 0 ? `${waitText} 뒤에 다시 받을 수 있어요` : '인증코드 받기'}
+            {isLoading ? (
+              <CircularProgress size={24} color="inherit" />
+            ) : waitLeft > 0 ? (
+              `${waitText} 뒤에 다시 받을 수 있어요`
+            ) : (
+              '인증코드 받기'
+            )}
           </Button>
 
           <Box sx={{ textAlign: 'center', pt: 1, borderTop: '1px solid #f1f5f9' }}>
@@ -289,7 +310,7 @@ export const FindPassword = (props) => {
                 fontWeight: 700,
                 color: '#64748b',
                 fontSize: '0.82rem',
-                '&:hover': { color: '#0f172a', bgcolor: 'transparent' }
+                '&:hover': { color: '#0f172a', bgcolor: 'transparent' },
               }}
             >
               로그인 화면으로 돌아가기
@@ -300,7 +321,11 @@ export const FindPassword = (props) => {
         /* 3. 2단계: 인증코드 및 새 비밀번호 입력 폼 */
         <Box component="form" onSubmit={handlePasswordChange} noValidate>
           <Box sx={{ mb: 1.8 }}>
-            <Typography component="label" htmlFor="reset-code" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}>
+            <Typography
+              component="label"
+              htmlFor="reset-code"
+              sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}
+            >
               인증코드 (이메일 수신)
             </Typography>
             <TextField
@@ -311,7 +336,7 @@ export const FindPassword = (props) => {
               inputProps={{ autoCapitalize: 'characters', spellCheck: false }}
               placeholder="메일로 받은 인증코드 붙여넣기"
               value={inputData.certifyCode}
-              onChange={(e) => setInputData((prev) => ({ ...prev, certifyCode: e.target.value }))}
+              onChange={e => setInputData(prev => ({ ...prev, certifyCode: e.target.value }))}
               inputRef={codeRef}
               error={Boolean(validationInfo.certifyCodeMsg)}
               helperText={validationInfo.certifyCodeMsg}
@@ -320,7 +345,7 @@ export const FindPassword = (props) => {
                   <InputAdornment position="start">
                     <KeyIcon sx={{ color: '#94a3b8', fontSize: '1.2rem' }} />
                   </InputAdornment>
-                )
+                ),
               }}
               sx={{
                 '& .MuiOutlinedInput-root': {
@@ -328,14 +353,18 @@ export const FindPassword = (props) => {
                   borderRadius: 2,
                   fontSize: '0.9rem',
                   '& fieldset': { borderColor: '#e2e8f0' },
-                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } }
-                }
+                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } },
+                },
               }}
             />
           </Box>
 
           <Box sx={{ mb: 1.8 }}>
-            <Typography component="label" htmlFor="reset-password" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}>
+            <Typography
+              component="label"
+              htmlFor="reset-password"
+              sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}
+            >
               새 비밀번호
             </Typography>
             <TextField
@@ -346,7 +375,7 @@ export const FindPassword = (props) => {
               autoComplete="new-password"
               placeholder={PASSWORD_RULE_TEXT}
               value={inputData.userPassword}
-              onChange={(e) => setInputData((prev) => ({ ...prev, userPassword: e.target.value }))}
+              onChange={e => setInputData(prev => ({ ...prev, userPassword: e.target.value }))}
               inputRef={pwRef}
               error={Boolean(validationInfo.userPasswordMsg)}
               helperText={validationInfo.userPasswordMsg || PASSWORD_RULE_TEXT}
@@ -358,11 +387,16 @@ export const FindPassword = (props) => {
                 ),
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'} onClick={() => setShowPassword((prev) => !prev)} edge="end" size="small">
+                    <IconButton
+                      aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                      onClick={() => setShowPassword(prev => !prev)}
+                      edge="end"
+                      size="small"
+                    >
                       {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
                     </IconButton>
                   </InputAdornment>
-                )
+                ),
               }}
               sx={{
                 '& .MuiOutlinedInput-root': {
@@ -370,14 +404,18 @@ export const FindPassword = (props) => {
                   borderRadius: 2,
                   fontSize: '0.9rem',
                   '& fieldset': { borderColor: '#e2e8f0' },
-                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } }
-                }
+                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } },
+                },
               }}
             />
           </Box>
 
           <Box sx={{ mb: 2 }}>
-            <Typography component="label" htmlFor="reset-password-confirm" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}>
+            <Typography
+              component="label"
+              htmlFor="reset-password-confirm"
+              sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.5 }}
+            >
               새 비밀번호 확인
             </Typography>
             <TextField
@@ -388,7 +426,7 @@ export const FindPassword = (props) => {
               autoComplete="new-password"
               placeholder="새 비밀번호 확인"
               value={inputData.userPasswordConfirm}
-              onChange={(e) => setInputData((prev) => ({ ...prev, userPasswordConfirm: e.target.value }))}
+              onChange={e => setInputData(prev => ({ ...prev, userPasswordConfirm: e.target.value }))}
               inputRef={pwConfirmRef}
               error={Boolean(validationInfo.userPasswordConfirmMsg)}
               helperText={validationInfo.userPasswordConfirmMsg}
@@ -397,7 +435,7 @@ export const FindPassword = (props) => {
                   <InputAdornment position="start">
                     <LockOutlinedIcon sx={{ color: '#94a3b8', fontSize: '1.2rem' }} />
                   </InputAdornment>
-                )
+                ),
               }}
               sx={{
                 '& .MuiOutlinedInput-root': {
@@ -405,8 +443,8 @@ export const FindPassword = (props) => {
                   borderRadius: 2,
                   fontSize: '0.9rem',
                   '& fieldset': { borderColor: '#e2e8f0' },
-                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } }
-                }
+                  '&.Mui-focused': { bgcolor: '#fff', '& fieldset': { borderColor: '#2563eb' } },
+                },
               }}
             />
           </Box>
@@ -425,17 +463,27 @@ export const FindPassword = (props) => {
               borderRadius: 2,
               bgcolor: '#2563eb',
               boxShadow: '0 4px 14px rgba(37, 99, 235, 0.28)',
-              '&:hover': { bgcolor: '#1d4ed8' }
+              '&:hover': { bgcolor: '#1d4ed8' },
             }}
           >
-            {isLoading ? <CircularProgress size={24} color="inherit" /> : changed ? '변경했어요 · 로그인 창으로 이동 중' : '비밀번호 변경 완료'}
+            {isLoading ? (
+              <CircularProgress size={24} color="inherit" />
+            ) : changed ? (
+              '변경했어요 · 로그인 창으로 이동 중'
+            ) : (
+              '비밀번호 변경 완료'
+            )}
           </Button>
 
           <Box sx={{ textAlign: 'center' }}>
             <Button
               variant="text"
               disabled={isLoading || changed}
-              onClick={() => { setStep('01'); setStatusMessage(null); setValidationInfo({}); }}
+              onClick={() => {
+                setStep('01');
+                setStatusMessage(null);
+                setValidationInfo({});
+              }}
               sx={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b' }}
             >
               이메일 다시 입력하기

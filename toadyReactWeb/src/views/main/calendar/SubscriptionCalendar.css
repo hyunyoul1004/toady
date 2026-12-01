@@ -73,7 +73,9 @@
   cursor: pointer;
   overflow: hidden;
   border-width: 1px !important;
-  transition: box-shadow 0.12s ease, filter 0.12s ease;
+  transition:
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
 }
 
 .subscription-calendar-wrapper .fc-daygrid-event:hover,
@@ -189,7 +191,6 @@
   font-size: 11px;
 }
 
-
 /* 날짜 칸(셀) 최소 높이 확보 */
 .subscription-calendar-wrapper .fc-daygrid-day-frame {
   min-height: 112px;
@@ -239,4 +240,3 @@
   border-radius: 3px;
   background: #ffffff;
 }
-

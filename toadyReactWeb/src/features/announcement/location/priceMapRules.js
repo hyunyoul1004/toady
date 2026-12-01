@@ -15,29 +15,37 @@ const PYEONG = 3.305785;
  */
 export const SUPPLY_RATIO = 1.33;
 /** 전용면적(㎡) → 추정 공급 평형(정수). */
-export const supplyPyeong = area => Math.round(Number(area) * SUPPLY_RATIO / PYEONG);
+export const supplyPyeong = area => Math.round((Number(area) * SUPPLY_RATIO) / PYEONG);
 /** 추정 공급 평형 → 전용면적(㎡, 정수). 저장된 옛 '전용 평' 필터를 옮길 때 쓴다. */
-export const areaForSupplyPyeong = pyeong => Math.round(Number(pyeong) * PYEONG / SUPPLY_RATIO);
+export const areaForSupplyPyeong = pyeong => Math.round((Number(pyeong) * PYEONG) / SUPPLY_RATIO);
 
 /** 전용면적 구간(㎡, 반올림 값 기준). */
 export const AREA_BANDS = [
   { value: 'all', label: '전체 면적', test: () => true },
   { value: 'small', label: '60㎡ 이하', test: area => area <= 60 },
   { value: 'mid', label: '60~85㎡', test: area => area > 60 && area <= 85 },
-  { value: 'large', label: '85㎡ 초과', test: area => area > 85 }
+  { value: 'large', label: '85㎡ 초과', test: area => area > 85 },
 ];
 export const AGE_BANDS = [
   { value: 'all', label: '전체', years: null },
   { value: '5', label: '5년 이내(신축)', years: 5 },
   { value: '10', label: '10년 이내', years: 10 },
-  { value: '20', label: '20년 이내', years: 20 }
+  { value: '20', label: '20년 이내', years: 20 },
 ];
-export const PRICE_MODES = [{ value: 'latest', label: '거래가' }, { value: 'pyeong', label: '평당가' }];
+export const PRICE_MODES = [
+  { value: 'latest', label: '거래가' },
+  { value: 'pyeong', label: '평당가' },
+];
 /** 면적 표시 단위. 평은 전용면적에서 추정한 공급 평형(분양 광고의 '34평형'과 같은 기준)이다. 필터 값 자체는 항상 전용 ㎡로 저장한다. */
-const AREA_UNITS = [{ value: 'm2', label: '전용 ㎡' }, { value: 'pyeong', label: '평형(공급 추정)' }];
+const AREA_UNITS = [
+  { value: 'm2', label: '전용 ㎡' },
+  { value: 'pyeong', label: '평형(공급 추정)' },
+];
 export const SORTS = [
-  { value: 'distance', label: '가까운 순' }, { value: 'price', label: '높은 가격 순' },
-  { value: 'recent', label: '최근 거래 순' }, { value: 'count', label: '거래 많은 순' }
+  { value: 'distance', label: '가까운 순' },
+  { value: 'price', label: '높은 가격 순' },
+  { value: 'recent', label: '최근 거래 순' },
+  { value: 'count', label: '거래 많은 순' },
 ];
 /** 면적 범위 슬라이더(전용 ㎡). 양 끝(0·165)은 '최소'·'최대'로 제한 없음. */
 export const AREA_RANGE = { min: 0, max: 165, marks: [0, 33, 66, 99, 132, 165] };
@@ -45,20 +53,42 @@ export const AREA_RANGE = { min: 0, max: 165, marks: [0, 33, 66, 99, 132, 165] }
 export const AREA_MARKS_PYEONG = [0, ...[20, 30, 40, 50].map(areaForSupplyPyeong), 165];
 /** 매매가 범위 슬라이더(만원, 500만 단위). 양 끝(0·40억)은 '최소'·'최대'로 제한 없음. */
 export const PRICE_RANGE = { min: 0, max: 400000, step: 500, marks: [0, 100000, 200000, 300000, 400000] };
-export const DEFAULT_FILTERS = { months: 12, areaMin: 0, areaMax: 165, priceMin: 0, priceMax: 400000, age: 'all', mode: 'latest', unit: 'm2', sort: 'distance', query: '' };
+export const DEFAULT_FILTERS = {
+  months: 12,
+  areaMin: 0,
+  areaMax: 165,
+  priceMin: 0,
+  priceMax: 400000,
+  age: 'all',
+  mode: 'latest',
+  unit: 'm2',
+  sort: 'distance',
+  query: '',
+};
 
 // 목록에서 value가 같은 항목, 없으면 첫 항목(기본값). 저장된 옛 값·잘못된 값을 기본값으로 되돌릴 때 쓴다.
 const pick = (list, value) => list.find(item => item.value === value) || list[0];
 /** 면적 범위를 0~165 안의 정수로 맞추고, 최소가 최대보다 크면 바꾼다. */
 function areaRange(min, max) {
-  const clamp = (value, fallback) => (Number.isFinite(Number(value)) ? Math.min(AREA_RANGE.max, Math.max(AREA_RANGE.min, Math.round(Number(value)))) : fallback);
-  const low = clamp(min, AREA_RANGE.min), high = clamp(max, AREA_RANGE.max);
+  const clamp = (value, fallback) =>
+    Number.isFinite(Number(value))
+      ? Math.min(AREA_RANGE.max, Math.max(AREA_RANGE.min, Math.round(Number(value))))
+      : fallback;
+  const low = clamp(min, AREA_RANGE.min),
+    high = clamp(max, AREA_RANGE.max);
   return low <= high ? { areaMin: low, areaMax: high } : { areaMin: high, areaMax: low };
 }
 /** 매매가 범위를 0~40억 안의 500만 단위로 맞춘다. */
 function priceRange(min, max) {
-  const clamp = (value, fallback) => (Number.isFinite(Number(value)) ? Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, Math.round(Number(value) / PRICE_RANGE.step) * PRICE_RANGE.step)) : fallback);
-  const low = clamp(min, PRICE_RANGE.min), high = clamp(max, PRICE_RANGE.max);
+  const clamp = (value, fallback) =>
+    Number.isFinite(Number(value))
+      ? Math.min(
+          PRICE_RANGE.max,
+          Math.max(PRICE_RANGE.min, Math.round(Number(value) / PRICE_RANGE.step) * PRICE_RANGE.step)
+        )
+      : fallback;
+  const low = clamp(min, PRICE_RANGE.min),
+    high = clamp(max, PRICE_RANGE.max);
   return low <= high ? { priceMin: low, priceMax: high } : { priceMin: high, priceMax: low };
 }
 /** 슬라이더용 금액 글자(원 없이): 290,000 → '29억', 29,000 → '2억 9,000만', 0 → '0'. */
@@ -68,12 +98,14 @@ export function rangePrice(manwon) {
 /** 매매가 범위 글자(네이버 방식): '전체', '~2억 9,000만', '5억~', '5억~10억'. */
 export function priceRangeText(filters) {
   const { priceMin, priceMax } = priceRange(filters?.priceMin, filters?.priceMax);
-  const low = priceMin > PRICE_RANGE.min, high = priceMax < PRICE_RANGE.max;
+  const low = priceMin > PRICE_RANGE.min,
+    high = priceMax < PRICE_RANGE.max;
   if (!low && !high) return '전체';
   return `${low ? rangePrice(priceMin) : ''}~${high ? rangePrice(priceMax) : ''}`;
 }
 /** 가격 범위가 양 끝(제한 없음)이 아니면 true. 필터 단추를 강조할 때 쓴다. */
-export const isPriceFiltered = filters => !(Number(filters?.priceMin) <= PRICE_RANGE.min && Number(filters?.priceMax) >= PRICE_RANGE.max);
+export const isPriceFiltered = filters =>
+  !(Number(filters?.priceMin) <= PRICE_RANGE.min && Number(filters?.priceMax) >= PRICE_RANGE.max);
 /** 면적 조건: 'all'·'small' 같은 구간 이름 또는 { areaMin, areaMax } 범위. */
 function areaMatcher(spec) {
   if (spec && typeof spec === 'object') {
@@ -88,10 +120,12 @@ export function areaRangeText(filters, unit = 'm2') {
   if (areaMin <= AREA_RANGE.min && areaMax >= AREA_RANGE.max) return '전체';
   if (unit === 'pyeong') {
     // 추정 공급 평형: '32~50평형', '최소~25평형', '20평형~최대'.
-    const low = areaMin <= AREA_RANGE.min ? '최소' : String(supplyPyeong(areaMin)), high = areaMax >= AREA_RANGE.max ? '최대' : `${supplyPyeong(areaMax)}평형`;
+    const low = areaMin <= AREA_RANGE.min ? '최소' : String(supplyPyeong(areaMin)),
+      high = areaMax >= AREA_RANGE.max ? '최대' : `${supplyPyeong(areaMax)}평형`;
     return `${low}${high === '최대' && low !== '최소' ? '평형' : ''}~${high}`;
   }
-  const low = areaMin <= AREA_RANGE.min ? '최소' : areaText(areaMin, unit), high = areaMax >= AREA_RANGE.max ? '최대' : areaText(areaMax, unit);
+  const low = areaMin <= AREA_RANGE.min ? '최소' : areaText(areaMin, unit),
+    high = areaMax >= AREA_RANGE.max ? '최대' : areaText(areaMax, unit);
   return `${low}~${high}`;
 }
 /** 평형 단위 면적 필터에서 보여 주는 안내. */
@@ -102,12 +136,20 @@ export const PYEONG_HINT = `평형은 전용면적×${SUPPLY_RATIO}로 추정한
  */
 export function migrateStoredFilters(raw) {
   if (!raw || typeof raw !== 'object' || raw.areaBasis === 'supply' || raw.unit !== 'pyeong') return raw;
-  const move = (value, edge) => (!Number.isFinite(Number(value)) || Number(value) <= AREA_RANGE.min || Number(value) >= AREA_RANGE.max ? value
-    : Math.max(AREA_RANGE.min, Math.min(edge, areaForSupplyPyeong(Math.round(Number(value) / PYEONG)))));
-  return { ...raw, areaMin: move(raw.areaMin, AREA_RANGE.max), areaMax: move(raw.areaMax, AREA_RANGE.max), areaBasis: 'supply' };
+  const move = (value, edge) =>
+    !Number.isFinite(Number(value)) || Number(value) <= AREA_RANGE.min || Number(value) >= AREA_RANGE.max
+      ? value
+      : Math.max(AREA_RANGE.min, Math.min(edge, areaForSupplyPyeong(Math.round(Number(value) / PYEONG))));
+  return {
+    ...raw,
+    areaMin: move(raw.areaMin, AREA_RANGE.max),
+    areaMax: move(raw.areaMax, AREA_RANGE.max),
+    areaBasis: 'supply',
+  };
 }
 /** 면적 범위가 양 끝(제한 없음)이 아니면 true. */
-export const isAreaFiltered = filters => !(Number(filters?.areaMin) <= AREA_RANGE.min && Number(filters?.areaMax) >= AREA_RANGE.max);
+export const isAreaFiltered = filters =>
+  !(Number(filters?.areaMin) <= AREA_RANGE.min && Number(filters?.areaMax) >= AREA_RANGE.max);
 /** 저장해 둔 필터를 지금 규칙에 맞는 값만 남겨 복원한다(옛 값·잘못된 값은 기본값). */
 export function normalizeFilters(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
@@ -120,7 +162,7 @@ export function normalizeFilters(raw) {
     mode: pick(PRICE_MODES, value.mode).value,
     unit: pick(AREA_UNITS, value.unit).value,
     sort: pick(SORTS, value.sort).value,
-    query: typeof value.query === 'string' ? value.query.slice(0, 30) : ''
+    query: typeof value.query === 'string' ? value.query.slice(0, 30) : '',
   };
 }
 
@@ -145,7 +187,7 @@ export function areaBandLabel(band, unit = 'm2') {
 }
 /** 3.3㎡(1평)당 가격(만원, 반올림). */
 export function perPyeong(manwon, area) {
-  return area > 0 ? Math.round(manwon / area * PYEONG) : 0;
+  return area > 0 ? Math.round((manwon / area) * PYEONG) : 0;
 }
 
 /**
@@ -156,11 +198,20 @@ export function representative(complex, areaSpec = 'all') {
   const test = areaMatcher(areaSpec);
   const areas = (complex?.areas || []).filter(item => test(item.area));
   if (!areas.length) return null;
-  const best = [...areas].sort((a, b) => b.count - a.count || String(b.latestDate).localeCompare(String(a.latestDate)) || b.area - a.area)[0];
+  const best = [...areas].sort(
+    (a, b) => b.count - a.count || String(b.latestDate).localeCompare(String(a.latestDate)) || b.area - a.area
+  )[0];
   // 대표 금액은 그 면적의 '마지막 거래가 있었던 달'의 평균이다(서버 monthAvg). 옛 응답이면 마지막 거래가로 대신한다.
   const price = monthPrice(best);
-  return { ...best, lastTrade: best.latest, latest: price, pyeong: perPyeong(price, best.area), month: best.month || String(best.latestDate || '').slice(0, 7),
-    monthCount: best.monthCount || 1, count: areas.reduce((sum, item) => sum + item.count, 0) };
+  return {
+    ...best,
+    lastTrade: best.latest,
+    latest: price,
+    pyeong: perPyeong(price, best.area),
+    month: best.month || String(best.latestDate || '').slice(0, 7),
+    monthCount: best.monthCount || 1,
+    count: areas.reduce((sum, item) => sum + item.count, 0),
+  };
 }
 
 /** 면적별 대표 금액: 마지막 거래월 평균(없으면 마지막 거래가). */
@@ -169,20 +220,29 @@ export function monthPrice(item) {
 }
 /** 마지막 거래월이 1년보다 오래됐는지(지도에서 흐리게 표시). today: 'YYYY-MM-DD'. */
 export function isStaleMonth(month, today) {
-  const [y, m] = String(month || '').split('-').map(Number), [ty, tm] = String(today || '').split('-').map(Number);
+  const [y, m] = String(month || '')
+      .split('-')
+      .map(Number),
+    [ty, tm] = String(today || '')
+      .split('-')
+      .map(Number);
   if (!y || !m || !ty || !tm) return false;
-  return (ty * 12 + tm) - (y * 12 + m) >= 12;
+  return ty * 12 + tm - (y * 12 + m) >= 12;
 }
 /** '2026-11' → '11월', 다른 해면 '25년 12월'. */
 export function monthLabel(month, year = new Date().getFullYear()) {
-  const [y, m] = String(month || '').split('-').map(Number);
+  const [y, m] = String(month || '')
+    .split('-')
+    .map(Number);
   if (!y || !m) return '';
   return y === year ? `${m}월` : `${String(y).slice(2)}년 ${m}월`;
 }
 /** 두 좌표 사이 거리(m). 지구를 반지름 6,371km 구로 보는 하버사인 공식(직선거리). 좌표가 없으면 Infinity. */
 export function distanceMeters(a, b) {
   if (![a?.lat, a?.lng, b?.lat, b?.lng].every(Number.isFinite)) return Infinity;
-  const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const rad = Math.PI / 180,
+    dLat = (b.lat - a.lat) * rad,
+    dLng = (b.lng - a.lng) * rad;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
@@ -193,7 +253,10 @@ export function distanceText(meters) {
 }
 
 // 검색 비교용: 공백을 빼고 소문자로.
-const compact = value => String(value || '').replace(/\s+/g, '').toLowerCase();
+const compact = value =>
+  String(value || '')
+    .replace(/\s+/g, '')
+    .toLowerCase();
 
 /**
  * 필터를 적용한 단지 목록. 각 항목에 rep(대표 거래)·distance(공고 위치에서의 거리)를 붙여 정렬한다.
@@ -208,22 +271,32 @@ export function filterComplexes(complexes = [], filters = DEFAULT_FILTERS, optio
  * outside 항목의 reason: 'area'(고른 면적의 거래 없음) · 'age'(연식 조건 밖) · 'price'(가격 조건 밖).
  * 지도는 조건 밖 단지를 작은 회색 점으로 보여 '거래가 없는 것'과 '위치를 찾지 못한 것'을 구분한다.
  */
-export function splitComplexes(complexes = [], filters = DEFAULT_FILTERS, { origin = null, year = new Date().getFullYear() } = {}) {
+export function splitComplexes(
+  complexes = [],
+  filters = DEFAULT_FILTERS,
+  { origin = null, year = new Date().getFullYear() } = {}
+) {
   const f = normalizeFilters(filters);
-  const age = pick(AGE_BANDS, f.age), query = compact(f.query);
-  const priceOk = value => (f.priceMin <= PRICE_RANGE.min || value >= f.priceMin) && (f.priceMax >= PRICE_RANGE.max || value <= f.priceMax);
+  const age = pick(AGE_BANDS, f.age),
+    query = compact(f.query);
+  const priceOk = value =>
+    (f.priceMin <= PRICE_RANGE.min || value >= f.priceMin) && (f.priceMax >= PRICE_RANGE.max || value <= f.priceMax);
   const ageOk = row => !age.years || (/^\d{4}$/.test(row.buildYear || '') && year - Number(row.buildYear) <= age.years);
-  const rows = [], outside = [];
-  complexes.filter(complex => !query || compact(complex.name).includes(query) || compact(complex.dong).includes(query)).forEach(complex => {
-    const row = { ...complex, rep: representative(complex, f), distance: distanceMeters(origin, complex) };
-    const reason = !row.rep ? 'area' : !ageOk(row) ? 'age' : !priceOk(row.rep.latest) ? 'price' : null;
-    if (reason) outside.push({ ...row, rep: null, reason }); else rows.push(row);
-  });
+  const rows = [],
+    outside = [];
+  complexes
+    .filter(complex => !query || compact(complex.name).includes(query) || compact(complex.dong).includes(query))
+    .forEach(complex => {
+      const row = { ...complex, rep: representative(complex, f), distance: distanceMeters(origin, complex) };
+      const reason = !row.rep ? 'area' : !ageOk(row) ? 'age' : !priceOk(row.rep.latest) ? 'price' : null;
+      if (reason) outside.push({ ...row, rep: null, reason });
+      else rows.push(row);
+    });
   const sorters = {
     distance: (a, b) => a.distance - b.distance || b.rep.count - a.rep.count,
     price: (a, b) => (f.mode === 'pyeong' ? b.rep.pyeong - a.rep.pyeong : b.rep.latest - a.rep.latest),
     recent: (a, b) => String(b.rep.latestDate).localeCompare(String(a.rep.latestDate)),
-    count: (a, b) => b.rep.count - a.rep.count
+    count: (a, b) => b.rep.count - a.rep.count,
   };
   rows.sort(sorters[f.sort] || sorters.distance);
   outside.sort((a, b) => a.distance - b.distance);
@@ -233,7 +306,9 @@ export function splitComplexes(complexes = [], filters = DEFAULT_FILTERS, { orig
 const OUTSIDE_TEXT = { area: '고른 면적의 거래 없음', age: '준공 연식 조건 밖', price: '매매가 조건 밖' };
 /** 조건 밖 단지 설명: '고른 면적의 거래 없음 · 거래 면적 59·84㎡'. */
 export function outsideText(row, unit = 'm2') {
-  const areas = [...new Set((row?.areas || []).map(item => (unit === 'pyeong' ? supplyPyeong(item.area) : Math.round(item.area))))].sort((a, b) => a - b);
+  const areas = [
+    ...new Set((row?.areas || []).map(item => (unit === 'pyeong' ? supplyPyeong(item.area) : Math.round(item.area)))),
+  ].sort((a, b) => a - b);
   const traded = areas.length ? ` · 거래 면적 ${areas.join('·')}${unit === 'pyeong' ? '평형' : '㎡'}` : '';
   return `${OUTSIDE_TEXT[row?.reason] || '조건에 맞는 거래 없음'}${row?.reason === 'area' ? traded : ''}`;
 }
@@ -244,16 +319,26 @@ export function outsideText(row, unit = 'm2') {
  */
 export function mapSummary(rows = [], outside = []) {
   const placed = rows.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lng)).length;
-  return { matched: rows.length, placed, unplaced: rows.length - placed, outside: outside.length,
-    outsidePlaced: outside.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lng)).length };
+  return {
+    matched: rows.length,
+    placed,
+    unplaced: rows.length - placed,
+    outside: outside.length,
+    outsidePlaced: outside.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lng)).length,
+  };
 }
 
 /** 말풍선 글자: 가격과 보조 문구(면적 또는 '평당'). */
 export function bubbleText(row, mode = 'latest', unit = 'm2', today = '') {
   if (!row?.rep) return { price: '—', sub: '' };
   // 1년 넘게 거래가 없던 단지는 언제 값인지 함께 적는다(예: '25.3월').
-  const when = today && isStaleMonth(row.rep.month, today) ? ` · ${String(row.rep.month).slice(2, 4)}.${Number(String(row.rep.month).slice(5, 7))}월` : '';
-  return mode === 'pyeong' ? { price: shortPrice(row.rep.pyeong), sub: (unit === 'pyeong' ? '평당' : '3.3㎡당') + when } : { price: shortPrice(row.rep.latest), sub: areaText(row.rep.area, unit) + when };
+  const when =
+    today && isStaleMonth(row.rep.month, today)
+      ? ` · ${String(row.rep.month).slice(2, 4)}.${Number(String(row.rep.month).slice(5, 7))}월`
+      : '';
+  return mode === 'pyeong'
+    ? { price: shortPrice(row.rep.pyeong), sub: (unit === 'pyeong' ? '평당' : '3.3㎡당') + when }
+    : { price: shortPrice(row.rep.latest), sub: areaText(row.rep.area, unit) + when };
 }
 /** 준공 연차에 따른 말풍선 색 구분: new(5년 이내) · mid(10년 이내) · old · unknown. */
 export function ageTone(buildYear, year = new Date().getFullYear()) {
@@ -265,17 +350,29 @@ export function ageTone(buildYear, year = new Date().getFullYear()) {
 /** 공고의 같은 면적 구간 최고 공급금액(분양가) — 지도에서 주변 거래가와 나란히 보여 준다. */
 export function supplyForBand(unitPrices = [], areaSpec = 'all') {
   const test = areaMatcher(areaSpec);
-  const units = unitPrices.filter(unit => Number.isFinite(unit.amountManwon) && unit.amountManwon > 0 && unit.area >= 10 && test(Math.round(unit.area)));
+  const units = unitPrices.filter(
+    unit =>
+      Number.isFinite(unit.amountManwon) && unit.amountManwon > 0 && unit.area >= 10 && test(Math.round(unit.area))
+  );
   if (!units.length) return null;
   // 국민평형(84㎡)에 가장 가까운 주택형을 대표로 쓴다.
-  const best = [...units].sort((a, b) => Math.abs(a.area - 84) - Math.abs(b.area - 84) || b.amountManwon - a.amountManwon)[0];
-  return { area: Math.round(best.area), amount: best.amountManwon, pyeong: perPyeong(best.amountManwon, best.area),
-    supplyArea: Number(best.supplyArea) >= 10 ? Number(best.supplyArea) : null, type: best.type || '' };
+  const best = [...units].sort(
+    (a, b) => Math.abs(a.area - 84) - Math.abs(b.area - 84) || b.amountManwon - a.amountManwon
+  )[0];
+  return {
+    area: Math.round(best.area),
+    amount: best.amountManwon,
+    pyeong: perPyeong(best.amountManwon, best.area),
+    supplyArea: Number(best.supplyArea) >= 10 ? Number(best.supplyArea) : null,
+    type: best.type || '',
+  };
 }
 /** 분양 말풍선의 면적 글자: 평 단위면 실제 공급면적의 평형(없으면 추정), ㎡ 단위면 전용 ㎡. */
 export function saleAreaText(supply, unit = 'm2') {
   if (!supply) return '';
-  return unit === 'pyeong' && supply.supplyArea ? `${Math.round(supply.supplyArea / PYEONG)}평형` : areaText(supply.area, unit);
+  return unit === 'pyeong' && supply.supplyArea
+    ? `${Math.round(supply.supplyArea / PYEONG)}평형`
+    : areaText(supply.area, unit);
 }
 
 /** 걷기 약 4km/h(분당 67m), 자전거 약 16km/h(분당 267m) 기준의 대략적인 이동 시간(분, 최소 1분). */
@@ -305,7 +402,6 @@ export function isAddressLike(text) {
   return /(동|리|가|로|길)\s*(산\s*)?\d+(-\d+)?(\s|$)/.test(String(text || '').trim());
 }
 
-
 /**
  * 지도 분양 말풍선의 상태 이름. 앱의 다른 화면(관심 공고·준비 패널)과 같은 '접수 중·접수 예정·접수 종료'를 쓴다.
  * DONE은 접수를 마쳤고 아직 입주 전인 공고다('분양 완료'는 '다 팔림'으로 읽힐 수 있어 쓰지 않는다).
@@ -323,7 +419,9 @@ export function saleStatusOf(start, end, today) {
 }
 /** '2029-03' → '29.3 입주 예정', 없으면 ''. */
 export function moveInText(moveIn) {
-  const [y, m] = String(moveIn || '').split('-').map(Number);
+  const [y, m] = String(moveIn || '')
+    .split('-')
+    .map(Number);
   return y && m ? `${String(y).slice(2)}.${m} 입주 예정` : '';
 }
 /**
@@ -331,9 +429,18 @@ export function moveInText(moveIn) {
  * unlocated(지번으로 위치를 확정하지 못한 공고)도 같은 방식으로 합치되, 지도에 놓인 공고는 뺀다.
  */
 export function mergeSales(responses = [], currentId = '') {
-  const sales = new Map(), unlocated = new Map();
-  responses.forEach(data => (data?.sales || []).forEach(sale => { if (sale.id !== currentId && !sales.has(sale.id)) sales.set(sale.id, sale); }));
-  responses.forEach(data => (data?.unlocated || []).forEach(item => { if (item.id !== currentId && !sales.has(item.id) && !unlocated.has(item.id)) unlocated.set(item.id, item); }));
+  const sales = new Map(),
+    unlocated = new Map();
+  responses.forEach(data =>
+    (data?.sales || []).forEach(sale => {
+      if (sale.id !== currentId && !sales.has(sale.id)) sales.set(sale.id, sale);
+    })
+  );
+  responses.forEach(data =>
+    (data?.unlocated || []).forEach(item => {
+      if (item.id !== currentId && !sales.has(item.id) && !unlocated.has(item.id)) unlocated.set(item.id, item);
+    })
+  );
   return { sales: [...sales.values()], unlocated: [...unlocated.values()] };
 }
 
@@ -347,13 +454,21 @@ export function groupTier(level) {
 }
 /** 화면 범위(view: {swLat, swLng, neLat, neLng}) 안에 있는지. pad: 범위 바깥으로 더 볼 비율(옮길 때 빈 곳이 안 보이게). */
 export function inView(point, view, pad = 0.3) {
-  if (!view || !Number.isFinite(point?.lat) || !Number.isFinite(point?.lng)) return Boolean(!view && Number.isFinite(point?.lat));
-  const dLat = (view.neLat - view.swLat) * pad, dLng = (view.neLng - view.swLng) * pad;
-  return point.lat >= view.swLat - dLat && point.lat <= view.neLat + dLat && point.lng >= view.swLng - dLng && point.lng <= view.neLng + dLng;
+  if (!view || !Number.isFinite(point?.lat) || !Number.isFinite(point?.lng))
+    return Boolean(!view && Number.isFinite(point?.lat));
+  const dLat = (view.neLat - view.swLat) * pad,
+    dLng = (view.neLng - view.swLng) * pad;
+  return (
+    point.lat >= view.swLat - dLat &&
+    point.lat <= view.neLat + dLat &&
+    point.lng >= view.swLng - dLng &&
+    point.lng <= view.neLng + dLng
+  );
 }
 // 중간값(짝수 개면 가운데 두 값의 평균을 반올림). 평균보다 튀는 거래에 덜 흔들린다.
 const median = values => {
-  const sorted = [...values].sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
+  const sorted = [...values].sort((a, b) => a - b),
+    middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 };
 /**
@@ -363,22 +478,40 @@ const median = values => {
  */
 export function groupRows(rows = [], tier = 'dong', { mode = 'latest', names = {} } = {}) {
   const groups = new Map();
-  rows.filter(row => row.rep && Number.isFinite(row.lat) && Number.isFinite(row.lng)).forEach(row => {
-    const [lawd5 = '', dong = ''] = String(row.key || '').split('|');
-    const key = tier === 'district' ? lawd5 : `${lawd5}|${dong || row.dong}`;
-    const label = tier === 'district' ? (names[lawd5] || '시·군·구') : String(dong || row.dong || '').split(' ').pop();
-    if (!groups.has(key)) groups.set(key, { key, label, members: [] });
-    groups.get(key).members.push(row);
-  });
-  return [...groups.values()].map(({ key, label, members }) => {
-    const lats = members.map(row => row.lat), lngs = members.map(row => row.lng);
-    return {
-      key, label, count: members.length,
-      price: median(members.map(row => (mode === 'pyeong' ? row.rep.pyeong : row.rep.latest))),
-      lat: lats.reduce((a, b) => a + b, 0) / lats.length, lng: lngs.reduce((a, b) => a + b, 0) / lngs.length,
-      bounds: { swLat: Math.min(...lats), swLng: Math.min(...lngs), neLat: Math.max(...lats), neLng: Math.max(...lngs) }
-    };
-  }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  rows
+    .filter(row => row.rep && Number.isFinite(row.lat) && Number.isFinite(row.lng))
+    .forEach(row => {
+      const [lawd5 = '', dong = ''] = String(row.key || '').split('|');
+      const key = tier === 'district' ? lawd5 : `${lawd5}|${dong || row.dong}`;
+      const label =
+        tier === 'district'
+          ? names[lawd5] || '시·군·구'
+          : String(dong || row.dong || '')
+              .split(' ')
+              .pop();
+      if (!groups.has(key)) groups.set(key, { key, label, members: [] });
+      groups.get(key).members.push(row);
+    });
+  return [...groups.values()]
+    .map(({ key, label, members }) => {
+      const lats = members.map(row => row.lat),
+        lngs = members.map(row => row.lng);
+      return {
+        key,
+        label,
+        count: members.length,
+        price: median(members.map(row => (mode === 'pyeong' ? row.rep.pyeong : row.rep.latest))),
+        lat: lats.reduce((a, b) => a + b, 0) / lats.length,
+        lng: lngs.reduce((a, b) => a + b, 0) / lngs.length,
+        bounds: {
+          swLat: Math.min(...lats),
+          swLng: Math.min(...lngs),
+          neLat: Math.max(...lats),
+          neLng: Math.max(...lngs),
+        },
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
 /**
@@ -387,15 +520,36 @@ export function groupRows(rows = [], tier = 'dong', { mode = 'latest', names = {
  * areaUnit: 'm2'면 전용 ㎡가 앞, 'pyeong'이면 평형이 앞.
  */
 export function unitAreaLabel(unit = {}, areaUnit = 'm2') {
-  const area = Number(unit.area), supply = Number(unit.supplyArea);
-  const letter = String(unit.type || '').trim().match(/[A-Za-z]+$/)?.[0] || '';
-  const exclusive = Number.isFinite(area) && area > 0 ? `${area.toFixed(2).replace(/\.?0+$/, '')}㎡${letter ? ` ${letter}` : ''}` : (unit.label || '주택형');
-  const pyeong = Number.isFinite(supply) && supply >= 10 ? `${Math.round(supply / PYEONG)}평형` : Number.isFinite(area) && area > 0 ? `약 ${supplyPyeong(area)}평형(추정)` : '';
-  return areaUnit === 'pyeong' ? { main: pyeong || exclusive, sub: pyeong ? `전용 ${exclusive}` : '' } : { main: `전용 ${exclusive}`, sub: pyeong };
+  const area = Number(unit.area),
+    supply = Number(unit.supplyArea);
+  const letter =
+    String(unit.type || '')
+      .trim()
+      .match(/[A-Za-z]+$/)?.[0] || '';
+  const exclusive =
+    Number.isFinite(area) && area > 0
+      ? `${area.toFixed(2).replace(/\.?0+$/, '')}㎡${letter ? ` ${letter}` : ''}`
+      : unit.label || '주택형';
+  const pyeong =
+    Number.isFinite(supply) && supply >= 10
+      ? `${Math.round(supply / PYEONG)}평형`
+      : Number.isFinite(area) && area > 0
+        ? `약 ${supplyPyeong(area)}평형(추정)`
+        : '';
+  return areaUnit === 'pyeong'
+    ? { main: pyeong || exclusive, sub: pyeong ? `전용 ${exclusive}` : '' }
+    : { main: `전용 ${exclusive}`, sub: pyeong };
 }
 
-const lastWord = value => String(value || '').trim().split(/\s+/).pop();
-const parcelOf = value => String(value || '').replace(/\s+/g, '').replace(/번지$/, '');
+const lastWord = value =>
+  String(value || '')
+    .trim()
+    .split(/\s+/)
+    .pop();
+const parcelOf = value =>
+  String(value || '')
+    .replace(/\s+/g, '')
+    .replace(/번지$/, '');
 /**
  * 실거래 단지가 공고와 같은 필지인지: 법정동(마지막 단어)과 지번(본번-부번, 산 여부)이 같을 때만.
  * 무순위·잔여세대처럼 이미 지어진 단지의 공고에서 '이 단지 최근 거래'를 함께 보여 줄 때 쓴다. 근처라는 이유로 같다고 보지 않는다.
@@ -408,7 +562,11 @@ export function sameParcel(complex, location) {
   let jibun = words.pop();
   if (words[words.length - 1] === '산') jibun = words.pop() + jibun;
   const dong = words.pop();
-  return /^(산)?\d+(-\d+)?$/.test(parcelOf(jibun)) && parcelOf(jibun) === parcelOf(complex.jibun) && lastWord(dong) === lastWord(complex.dong);
+  return (
+    /^(산)?\d+(-\d+)?$/.test(parcelOf(jibun)) &&
+    parcelOf(jibun) === parcelOf(complex.jibun) &&
+    lastWord(dong) === lastWord(complex.dong)
+  );
 }
 
 /** 단지별 단계에서 화면에 이만큼 넘게 보이면 법정동으로 묶는다(밀집 도시). 레벨 4 이하로 확대하면 늘 단지별. */
@@ -430,17 +588,30 @@ export function displayTier(level, rows = [], view = null) {
 export function defaultAreaRange(units = []) {
   const areas = (units || []).map(unit => Number(unit.area)).filter(area => Number.isFinite(area) && area >= 10);
   if (!areas.length) return { areaMin: AREA_RANGE.min, areaMax: AREA_RANGE.max };
-  const low = Math.max(AREA_RANGE.min, Math.floor(Math.min(...areas)) - 5), high = Math.min(AREA_RANGE.max, Math.ceil(Math.max(...areas)) + 5);
-  return { areaMin: low <= AREA_RANGE.min + 5 ? AREA_RANGE.min : low, areaMax: high >= AREA_RANGE.max - 5 ? AREA_RANGE.max : high };
+  const low = Math.max(AREA_RANGE.min, Math.floor(Math.min(...areas)) - 5),
+    high = Math.min(AREA_RANGE.max, Math.ceil(Math.max(...areas)) + 5);
+  return {
+    areaMin: low <= AREA_RANGE.min + 5 ? AREA_RANGE.min : low,
+    areaMax: high >= AREA_RANGE.max - 5 ? AREA_RANGE.max : high,
+  };
 }
 
 /** 가까운 시설 종류 이름과 지도 표시 글자. */
-export const NEARBY_KIND = { STATION: { label: '지하철역', short: '역' }, SCHOOL: { label: '초등학교', short: '초' }, MART: { label: '마트·슈퍼', short: '마트' } };
+export const NEARBY_KIND = {
+  STATION: { label: '지하철역', short: '역' },
+  SCHOOL: { label: '초등학교', short: '초' },
+  MART: { label: '마트·슈퍼', short: '마트' },
+};
 /** 가까운 시설 한 줄: 거리는 직선거리임을 밝히고 걷기 시간(분당 67m)을 함께 쓴다. */
 export function nearbyText(place) {
   const kind = NEARBY_KIND[place?.kind];
   if (!kind || !Number.isFinite(place?.distance)) return null;
-  return { label: kind.label, short: kind.short, name: place.name, distance: `직선 ${measureText(place.distance)} · 걸어서 약 ${travelMinutes(place.distance).walk}분` };
+  return {
+    label: kind.label,
+    short: kind.short,
+    name: place.name,
+    distance: `직선 ${measureText(place.distance)} · 걸어서 약 ${travelMinutes(place.distance).walk}분`,
+  };
 }
 
 /**
@@ -465,27 +636,63 @@ export function groupSaleUnits(units = []) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(unit);
   });
-  return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([area, list]) => {
-    const amounts = list.map(unit => unit.amountManwon);
-    const letters = list.map(unit => String(unit.type || '').trim().match(/[A-Za-z]+$/)?.[0]).filter(Boolean);
-    const supplies = list.map(unit => Number(unit.supplyArea)).filter(value => Number.isFinite(value) && value >= 10);
-    const bySupply = supplies.length === list.length;
-    const pers = list.map(unit => perPyeong(unit.amountManwon, bySupply ? Number(unit.supplyArea) : Number(unit.area)));
-    return { area, count: list.length, letters, units: list, minAmount: Math.min(...amounts), maxAmount: Math.max(...amounts),
-      supplyArea: supplies.length ? Math.max(...supplies) : null, perBasis: bySupply ? 'supply' : 'exclusive', perMin: Math.min(...pers), perMax: Math.max(...pers) };
-  });
+  return [...groups.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([area, list]) => {
+      const amounts = list.map(unit => unit.amountManwon);
+      const letters = list
+        .map(
+          unit =>
+            String(unit.type || '')
+              .trim()
+              .match(/[A-Za-z]+$/)?.[0]
+        )
+        .filter(Boolean);
+      const supplies = list.map(unit => Number(unit.supplyArea)).filter(value => Number.isFinite(value) && value >= 10);
+      const bySupply = supplies.length === list.length;
+      const pers = list.map(unit =>
+        perPyeong(unit.amountManwon, bySupply ? Number(unit.supplyArea) : Number(unit.area))
+      );
+      return {
+        area,
+        count: list.length,
+        letters,
+        units: list,
+        minAmount: Math.min(...amounts),
+        maxAmount: Math.max(...amounts),
+        supplyArea: supplies.length ? Math.max(...supplies) : null,
+        perBasis: bySupply ? 'supply' : 'exclusive',
+        perMin: Math.min(...pers),
+        perMax: Math.max(...pers),
+      };
+    });
 }
 /** 묶은 주택형 줄의 글자: main(주택형), sub(보조), price(분양가 범위), per(3.3㎡당, 기준 명시). */
 export function saleGroupText(group, areaUnit = 'm2') {
   const range = (low, high) => (low === high ? shortPrice(low) : `${shortPrice(low)}~${shortPrice(high)}`);
   const per = `${group.perBasis === 'supply' ? '공급' : '전용'} 3.3㎡당 ${range(group.perMin, group.perMax)}`;
-  if (group.count === 1) { const label = unitAreaLabel(group.units[0], areaUnit); return { main: label.main, sub: label.sub, price: range(group.minAmount, group.maxAmount), per }; }
-  const pyeong = group.supplyArea ? `${Math.round(group.supplyArea / PYEONG)}평형` : `약 ${supplyPyeong(group.area)}평형(추정)`;
-  const letters = group.letters.length === group.count ? (group.count <= 3 ? group.letters.join('·') : `${group.letters[0]}~${group.letters[group.letters.length - 1]}`) : '';
+  if (group.count === 1) {
+    const label = unitAreaLabel(group.units[0], areaUnit);
+    return { main: label.main, sub: label.sub, price: range(group.minAmount, group.maxAmount), per };
+  }
+  const pyeong = group.supplyArea
+    ? `${Math.round(group.supplyArea / PYEONG)}평형`
+    : `약 ${supplyPyeong(group.area)}평형(추정)`;
+  const letters =
+    group.letters.length === group.count
+      ? group.count <= 3
+        ? group.letters.join('·')
+        : `${group.letters[0]}~${group.letters[group.letters.length - 1]}`
+      : '';
   const types = `${letters ? `${letters} ` : ''}${group.count}개 타입`;
   return areaUnit === 'pyeong'
     ? { main: pyeong, sub: `전용 ${group.area}㎡ · ${types}`, price: range(group.minAmount, group.maxAmount), per }
-    : { main: `전용 ${group.area}㎡`, sub: `${pyeong} · ${types}`, price: range(group.minAmount, group.maxAmount), per };
+    : {
+        main: `전용 ${group.area}㎡`,
+        sub: `${pyeong} · ${types}`,
+        price: range(group.minAmount, group.maxAmount),
+        per,
+      };
 }
 
 /**
@@ -493,19 +700,46 @@ export function saleGroupText(group, areaUnit = 'm2') {
  * 이름이 검색어로 시작하면 앞에, 포함하면 그 뒤에 둔다. 지도에 놓을 수 없는(위치 미확인) 항목은 넣지 않는다.
  * 돌려주는 항목: { kind: 'complex'|'sale'|'dong', key, label, detail, lat?, lng?, id? }
  */
-export function suggestPlaces(complexes = [], sales = [], text = '', { limit = 6, statusLabel = () => '', districtNames = {} } = {}) {
+export function suggestPlaces(
+  complexes = [],
+  sales = [],
+  text = '',
+  { limit = 6, statusLabel = () => '', districtNames = {} } = {}
+) {
   const query = compact(text);
   if (query.length < 1) return [];
   const located = item => Number.isFinite(item?.lat) && Number.isFinite(item?.lng);
-  const score = name => { const value = compact(name); return value.startsWith(query) ? 0 : value.includes(query) ? 1 : -1; };
+  const score = name => {
+    const value = compact(name);
+    return value.startsWith(query) ? 0 : value.includes(query) ? 1 : -1;
+  };
   const found = [];
   sales.filter(located).forEach(sale => {
     const rank = score(sale.houseNm);
-    if (rank >= 0) found.push({ kind: 'sale', key: `sale:${sale.id}`, id: sale.id, label: sale.houseNm, detail: ['분양', statusLabel(sale.status)].filter(Boolean).join(' · '), lat: sale.lat, lng: sale.lng, rank });
+    if (rank >= 0)
+      found.push({
+        kind: 'sale',
+        key: `sale:${sale.id}`,
+        id: sale.id,
+        label: sale.houseNm,
+        detail: ['분양', statusLabel(sale.status)].filter(Boolean).join(' · '),
+        lat: sale.lat,
+        lng: sale.lng,
+        rank,
+      });
   });
   complexes.filter(located).forEach(complex => {
     const rank = score(complex.name);
-    if (rank >= 0) found.push({ kind: 'complex', key: complex.key, label: complex.name, detail: [complex.dong, complex.buildYear ? `${complex.buildYear}년` : ''].filter(Boolean).join(' · '), lat: complex.lat, lng: complex.lng, rank });
+    if (rank >= 0)
+      found.push({
+        kind: 'complex',
+        key: complex.key,
+        label: complex.name,
+        detail: [complex.dong, complex.buildYear ? `${complex.buildYear}년` : ''].filter(Boolean).join(' · '),
+        lat: complex.lat,
+        lng: complex.lng,
+        rank,
+      });
   });
   // 법정동: 그 동 단지들의 가운데로 옮긴다. 시·군·구(단지 키 앞 5자리)까지 함께 묶어, 다른 지역의 같은 이름 동(중동·신흥동 등)을 합치지 않는다.
   const dongs = new Map();
@@ -514,14 +748,29 @@ export function suggestPlaces(complexes = [], sales = [], text = '', { limit = 6
     const district = /^\d{5}\|/.test(complex.key || '') ? complex.key.slice(0, 5) : '';
     const id = `${district}|${complex.dong}`;
     const entry = dongs.get(id) || { dong: complex.dong, district, lat: 0, lng: 0, count: 0 };
-    entry.lat += complex.lat; entry.lng += complex.lng; entry.count += 1;
+    entry.lat += complex.lat;
+    entry.lng += complex.lng;
+    entry.count += 1;
     dongs.set(id, entry);
   });
-  const dongItems = [...dongs].map(([id, entry]) => ({ kind: 'dong', key: `dong:${id}`, label: entry.dong,
-    detail: [districtNames[entry.district], `실거래 단지 ${entry.count}곳`].filter(Boolean).join(' · '), lat: entry.lat / entry.count, lng: entry.lng / entry.count, rank: score(entry.dong) }));
+  const dongItems = [...dongs].map(([id, entry]) => ({
+    kind: 'dong',
+    key: `dong:${id}`,
+    label: entry.dong,
+    detail: [districtNames[entry.district], `실거래 단지 ${entry.count}곳`].filter(Boolean).join(' · '),
+    lat: entry.lat / entry.count,
+    lng: entry.lng / entry.count,
+    rank: score(entry.dong),
+  }));
   const order = { dong: 0, sale: 1, complex: 2 };
   return [...dongItems, ...found]
-    .sort((a, b) => a.rank - b.rank || order[a.kind] - order[b.kind] || a.label.length - b.label.length || a.label.localeCompare(b.label, 'ko'))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        order[a.kind] - order[b.kind] ||
+        a.label.length - b.label.length ||
+        a.label.localeCompare(b.label, 'ko')
+    )
     .slice(0, limit)
     .map(({ rank, ...item }) => item);
 }
@@ -532,11 +781,17 @@ export function suggestPlaces(complexes = [], sales = [], text = '', { limit = 6
  */
 export function radiusSummary(rows = [], circle = null, supply = null) {
   if (!circle?.center || !(circle.meters > 0)) return { count: 0 };
-  const inside = rows.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lng) && row.rep && distanceMeters(circle.center, row) <= circle.meters);
+  const inside = rows.filter(
+    row =>
+      Number.isFinite(row.lat) &&
+      Number.isFinite(row.lng) &&
+      row.rep &&
+      distanceMeters(circle.center, row) <= circle.meters
+  );
   if (!inside.length) return { count: 0 };
   const price = median(inside.map(row => row.rep.latest).filter(value => value > 0));
   const pyeong = median(inside.map(row => row.rep.pyeong).filter(value => value > 0));
-  const diff = supply?.pyeong > 0 && pyeong > 0 ? Math.round((supply.pyeong - pyeong) / pyeong * 100) : null;
+  const diff = supply?.pyeong > 0 && pyeong > 0 ? Math.round(((supply.pyeong - pyeong) / pyeong) * 100) : null;
   // 오래된 단지가 많으면 신축 분양가와 차이가 크게 보이므로 비교한 단지들의 중간 준공 연도를 함께 준다.
   const years = inside.map(row => Number(row.buildYear)).filter(value => value >= 1950);
   return { count: inside.length, price, pyeong, diff, year: years.length ? median(years) : null };

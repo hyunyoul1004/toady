@@ -14,7 +14,11 @@ export function draftKey(kind, userSeq, target) {
 
 export function readDraft(key) {
   if (!key) return '';
-  try { return window.sessionStorage.getItem(key) || ''; } catch { return ''; }
+  try {
+    return window.sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
 }
 
 /** 빈 글이면 지운다. */
@@ -23,7 +27,9 @@ export function writeDraft(key, value) {
   try {
     if (value && value.trim()) window.sessionStorage.setItem(key, value);
     else window.sessionStorage.removeItem(key);
-  } catch { /* 저장소 차단·용량 초과는 무시한다(초안 보존은 보조 기능). */ }
+  } catch {
+    /* 저장소 차단·용량 초과는 무시한다(초안 보존은 보조 기능). */
+  }
 }
 
 /**
@@ -35,7 +41,12 @@ export function clearAllDrafts(storage) {
   try {
     const target = storage || window.sessionStorage;
     const keys = [];
-    for (let index = 0; index < target.length; index++) { const key = target.key(index); if (key && key.startsWith(PREFIX)) keys.push(key); }
+    for (let index = 0; index < target.length; index++) {
+      const key = target.key(index);
+      if (key && key.startsWith(PREFIX)) keys.push(key);
+    }
     keys.forEach(key => target.removeItem(key));
-  } catch { /* 저장소 차단 시 지울 것도 없다. */ }
+  } catch {
+    /* 저장소 차단 시 지울 것도 없다. */
+  }
 }

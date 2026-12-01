@@ -4,9 +4,6 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.SetArgs;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -17,6 +14,8 @@ import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * 요청 제한·로그인 실패에 쓰는 '최근 N분 안의 기록' 저장소.
@@ -34,7 +33,8 @@ public class SlidingWindows {
      * 오래된 기록을 지운 뒤 창마다 한도를 확인하고, 모두 여유가 있을 때만 이번 기록을 더한다(한 번에 실행되어 동시 요청에도 정확).
      * ARGV: 지금(ms), 보관 기간(ms), 이번 기록 이름, 그 뒤로 (창 ms, 한도) 쌍.
      */
-    static final String TRY_HIT = """
+    static final String TRY_HIT =
+            """
             local now = tonumber(ARGV[1])
             redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - tonumber(ARGV[2]))
             for i = 4, #ARGV, 2 do
@@ -45,7 +45,8 @@ public class SlidingWindows {
             return 1
             """;
     /** 오래된 기록을 지우고 창 안의 개수를 센다. ARGV: 지금, 창(ms). */
-    static final String COUNT = """
+    static final String COUNT =
+            """
             local now = tonumber(ARGV[1])
             redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - tonumber(ARGV[2]))
             return redis.call('ZCARD', KEYS[1])
@@ -55,35 +56,57 @@ public class SlidingWindows {
     private final Clock clock;
     // Redis를 못 쓸 때의 대체 저장소. Guava Cache로 개수(20만 키)와 기간을 제한해 메모리가 끝없이 늘지 않게 한다
     private final Cache<String, Deque<Long>> memory = CacheBuilder.newBuilder()
-            .maximumSize(200_000).expireAfterAccess(1, TimeUnit.DAYS).build();
+            .maximumSize(200_000)
+            .expireAfterAccess(1, TimeUnit.DAYS)
+            .build();
     private final Cache<String, Boolean> marks = CacheBuilder.newBuilder()
-            .maximumSize(200_000).expireAfterWrite(30, TimeUnit.DAYS).build();
+            .maximumSize(200_000)
+            .expireAfterWrite(30, TimeUnit.DAYS)
+            .build();
     /** 같은 밀리초에 들어온 기록도 서로 다른 이름이 되게 한다. */
     private final AtomicLong sequence = new AtomicLong();
+
     private final String instance = UUID.randomUUID().toString().substring(0, 8);
 
     // @Autowired: 스프링은 이 생성자를 쓴다. 시각은 UTC 밀리초(epoch)라 시간대와 상관없다. Clock 생성자는 테스트에서 시각을 고정할 때 쓴다
     @Autowired
-    public SlidingWindows(RedisStore redis) { this(redis, Clock.systemUTC()); }
-    public SlidingWindows(RedisStore redis, Clock clock) { this.redis = redis; this.clock = clock; }
+    public SlidingWindows(RedisStore redis) {
+        this(redis, Clock.systemUTC());
+    }
+
+    public SlidingWindows(RedisStore redis, Clock clock) {
+        this.redis = redis;
+        this.clock = clock;
+    }
 
     /** Redis 없이 메모리로만 동작한다(단위 테스트·기본 생성자). */
-    public static SlidingWindows inMemory(Clock clock) { return new SlidingWindows(RedisStore.disabled(), clock); }
+    public static SlidingWindows inMemory(Clock clock) {
+        return new SlidingWindows(RedisStore.disabled(), clock);
+    }
 
     /** 창 하나의 한도: window 동안 최대 max번. */
-    public record Limit(Duration window, int max) { }
+    public record Limit(Duration window, int max) {}
 
-    private static String key(String key) { return RedisStore.PREFIX + "win:" + key; }
+    private static String key(String key) {
+        return RedisStore.PREFIX + "win:" + key;
+    }
     // 정렬 집합 멤버 이름은 겹치면 덮어써지므로 "시각:서버ID:순번"으로 항상 다르게 만든다
-    private String member(long now) { return now + ":" + instance + ":" + sequence.incrementAndGet(); }
+    private String member(long now) {
+        return now + ":" + instance + ":" + sequence.incrementAndGet();
+    }
 
     /** 창마다 한도 안이면 기록하고 true. 하나라도 차 있으면 기록하지 않고 false. retention은 가장 긴 창 이상이어야 한다. */
     public boolean tryHit(String key, Duration retention, List<Limit> limits) {
         long now = clock.millis();
         if (redis.available()) {
-            List<String> args = new ArrayList<>(List.of(Long.toString(now), Long.toString(retention.toMillis()), member(now)));
-            for (Limit limit : limits) { args.add(Long.toString(limit.window().toMillis())); args.add(Integer.toString(limit.max())); }
-            var result = redis.call(c -> c.<Long>eval(TRY_HIT, ScriptOutputType.INTEGER, new String[]{key(key)}, args.toArray(String[]::new)));
+            List<String> args =
+                    new ArrayList<>(List.of(Long.toString(now), Long.toString(retention.toMillis()), member(now)));
+            for (Limit limit : limits) {
+                args.add(Long.toString(limit.window().toMillis()));
+                args.add(Integer.toString(limit.max()));
+            }
+            var result = redis.call(c -> c.<Long>eval(
+                    TRY_HIT, ScriptOutputType.INTEGER, new String[] {key(key)}, args.toArray(String[]::new)));
             if (result.isPresent()) return result.get() == 1L;
         }
         // Redis가 없거나 실패했으면 메모리에서 같은 일을 한다. 키별 Deque에 synchronized를 걸어 확인과 기록을 한 번에 한다
@@ -103,7 +126,12 @@ public class SlidingWindows {
     public int count(String key, Duration window) {
         long now = clock.millis();
         if (redis.available()) {
-            var result = redis.call(c -> c.<Long>eval(COUNT, ScriptOutputType.INTEGER, new String[]{key(key)}, Long.toString(now), Long.toString(window.toMillis())));
+            var result = redis.call(c -> c.<Long>eval(
+                    COUNT,
+                    ScriptOutputType.INTEGER,
+                    new String[] {key(key)},
+                    Long.toString(now),
+                    Long.toString(window.toMillis())));
             if (result.isPresent()) return result.get().intValue();
         }
         Deque<Long> times = memory.getIfPresent(key);
@@ -117,19 +145,26 @@ public class SlidingWindows {
     /** 기록 하나를 더한다. retention 동안 새 기록이 없으면 키가 사라진다. */
     public void add(String key, Duration retention) {
         long now = clock.millis();
-        if (redis.available() && redis.call(c -> {
-            c.zadd(key(key), now, member(now));
-            return c.pexpire(key(key), retention.toMillis());
-        }).isPresent()) return;
+        if (redis.available()
+                && redis.call(c -> {
+                            c.zadd(key(key), now, member(now));
+                            return c.pexpire(key(key), retention.toMillis());
+                        })
+                        .isPresent()) return;
         Deque<Long> times = deque(key);
-        synchronized (times) { times.addLast(now); }
+        synchronized (times) {
+            times.addLast(now);
+        }
     }
 
     /** 가장 최근 기록 하나를 지운다(미리 센 시도를 되돌릴 때). */
     public void removeLast(String key) {
         if (redis.available() && redis.call(c -> c.zpopmax(key(key))).isPresent()) return;
         Deque<Long> times = memory.getIfPresent(key);
-        if (times != null) synchronized (times) { times.pollLast(); }
+        if (times != null)
+            synchronized (times) {
+                times.pollLast();
+            }
     }
 
     /** 키의 기록을 모두 지운다(로그인 성공 시 실패 기록 초기화). */
@@ -140,7 +175,9 @@ public class SlidingWindows {
 
     /** 일정 기간 기억할 표시(예: 로그인에 성공한 네트워크). */
     public void mark(String key, Duration ttl) {
-        if (redis.available() && redis.call(c -> c.set(RedisStore.PREFIX + "mark:" + key, "1", SetArgs.Builder.px(ttl.toMillis()))).isPresent()) return;
+        if (redis.available()
+                && redis.call(c -> c.set(RedisStore.PREFIX + "mark:" + key, "1", SetArgs.Builder.px(ttl.toMillis())))
+                        .isPresent()) return;
         marks.put(key, Boolean.TRUE);
     }
 
@@ -154,8 +191,13 @@ public class SlidingWindows {
     }
 
     private Deque<Long> deque(String key) {
-        try { return memory.get(key, ArrayDeque::new); } catch (ExecutionException impossible) { return new ArrayDeque<>(); }
+        try {
+            return memory.get(key, ArrayDeque::new);
+        } catch (ExecutionException impossible) {
+            return new ArrayDeque<>();
+        }
     }
+
     private static void trim(Deque<Long> times, long olderOrEqual) {
         while (!times.isEmpty() && times.peekFirst() <= olderOrEqual) times.pollFirst();
     }

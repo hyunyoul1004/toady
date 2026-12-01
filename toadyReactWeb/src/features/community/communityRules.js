@@ -5,14 +5,18 @@ export const REPORT_REASONS = [
   { value: 'SPAM', label: '홍보·광고', hint: '분양 홍보, 대출·중개 영업, 다른 사이트로 데려가기' },
   { value: 'ABUSE', label: '욕설·괴롭힘', hint: '비하, 위협, 반복적인 불쾌한 연락' },
   { value: 'PRIVACY', label: '개인정보 노출', hint: '연락처·주소·실명 등을 동의 없이 올림' },
-  { value: 'ETC', label: '기타', hint: '어떤 문제인지 짧게 적어 주세요' }
+  { value: 'ETC', label: '기타', hint: '어떤 문제인지 짧게 적어 주세요' },
 ];
 
 // 쪽지 받는 범위 선택지(내 정보 > 쪽지·차단).
 export const RECEIVE_POLICIES = [
   { value: 'ALL', label: '모든 회원', hint: '로그인한 회원 누구나 첫 쪽지를 보낼 수 있어요.' },
-  { value: 'KNOWN', label: '이야기로 이어진 회원만', hint: '내 이야기에 답글을 달았거나 내가 답글을 단 회원만 보낼 수 있어요.' },
-  { value: 'NONE', label: '받지 않기', hint: '새 쪽지를 받지 않아요. 이미 주고받던 대화는 이어져요.' }
+  {
+    value: 'KNOWN',
+    label: '이야기로 이어진 회원만',
+    hint: '내 이야기에 답글을 달았거나 내가 답글을 단 회원만 보낼 수 있어요.',
+  },
+  { value: 'NONE', label: '받지 않기', hint: '새 쪽지를 받지 않아요. 이미 주고받던 대화는 이어져요.' },
 ];
 
 /** 프로필 카드 주소 값: 회원 번호와(있으면) 대화를 시작한 공고 ID. 히스토리 층 값으로 쓴다. */
@@ -51,7 +55,8 @@ export function messageTime(value, now = new Date()) {
  */
 export function mergeMessages(current = [], incoming = []) {
   const bySeq = new Map();
-  for (const message of [...current, ...incoming]) if (message && message.messageSeq != null) bySeq.set(message.messageSeq, message);
+  for (const message of [...current, ...incoming])
+    if (message && message.messageSeq != null) bySeq.set(message.messageSeq, message);
   return [...bySeq.values()].sort((a, b) => a.messageSeq - b.messageSeq);
 }
 

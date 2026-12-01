@@ -12,5 +12,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 // @Configuration: 설정 클래스. @EnableScheduling: @Scheduled가 붙은 메서드를 예약 실행하게 한다
 @Configuration
 @EnableScheduling
-public class SchedulingConfig {
-}
+public class SchedulingConfig {}

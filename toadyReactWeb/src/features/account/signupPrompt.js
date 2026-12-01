@@ -13,7 +13,7 @@ export const SIGNUP_MOMENTS = {
   favorite: 'tool/signup-favorite',
   result: 'tool/signup-result',
   calendar: 'tool/signup-calendar',
-  story: 'tool/signup-story'
+  story: 'tool/signup-story',
 };
 
 /** 관심 공고 몇 개째 저장에서 권할지(기획 결정: 3개째). */
@@ -64,14 +64,34 @@ export function favoritePromptText(count) {
 }
 
 function readMap(storage, key) {
-  try { const value = JSON.parse(storage?.getItem(key) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
-  catch { return {}; }
+  try {
+    const value = JSON.parse(storage?.getItem(key) || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
 }
 function writeMap(storage, key, value) {
-  try { storage?.setItem(key, JSON.stringify(value)); } catch { /* 저장소가 막혀 있으면 기억하지 못할 뿐 권유는 동작한다 */ }
+  try {
+    storage?.setItem(key, JSON.stringify(value));
+  } catch {
+    /* 저장소가 막혀 있으면 기억하지 못할 뿐 권유는 동작한다 */
+  }
 }
-const local = () => { try { return globalThis.localStorage; } catch { return undefined; } };
-const session = () => { try { return globalThis.sessionStorage; } catch { return undefined; } };
+const local = () => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+};
+const session = () => {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return undefined;
+  }
+};
 
 /** 그 순간을 '나중에'로 미뤄 둔 지 30일이 안 됐는지. */
 export function promptSnoozed(moment, now = Date.now(), storage = local()) {
@@ -118,5 +138,8 @@ export function importAsked(userSeq, ids, storage = local()) {
   return readMap(storage, IMPORT_ASKED_KEY)[String(userSeq)] === [...ids].sort().join(',');
 }
 export function markImportAsked(userSeq, ids, storage = local()) {
-  writeMap(storage, IMPORT_ASKED_KEY, { ...readMap(storage, IMPORT_ASKED_KEY), [String(userSeq)]: [...ids].sort().join(',') });
+  writeMap(storage, IMPORT_ASKED_KEY, {
+    ...readMap(storage, IMPORT_ASKED_KEY),
+    [String(userSeq)]: [...ids].sort().join(','),
+  });
 }

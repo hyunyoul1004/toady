@@ -171,6 +171,8 @@ python3 scripts/check-repository.py
 
 화면은 `toadyReactWeb`에서 `npm run dev`로 띄우면 `http://localhost:3000`에서 열리고, `/api` 요청은 `localhost:8081`의 API로 넘깁니다. API와 수집기를 띄우려면 MariaDB와 각 프로젝트의 `.env`가 필요합니다. Redis는 없어도 됩니다(`REDIS_HOST`를 비우면 메모리로 동작).
 
+코드 모양(들여쓰기·띄어쓰기·줄바꿈)은 도구로 맞춥니다. 웹·관리자 JS/CSS는 Prettier(`npm run format`), Java는 palantir-java-format, Kotlin은 ktlint를 Spotless로 씁니다(각 프로젝트에서 `./gradlew spotlessApply`). 빌드·테스트에는 묶지 않았으니 커밋 전에 돌려 주세요.
+
 저장소에는 전체 초기 스키마가 없습니다. `database.sql`은 운영 DB에 적용해 온 변경 SQL을 구역 번호로 모아 둔 파일입니다.
 
 ## 저장소에 올리지 않는 것

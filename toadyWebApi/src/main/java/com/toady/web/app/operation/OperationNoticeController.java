@@ -19,13 +19,17 @@ import org.springframework.web.bind.annotation.*;
 public class OperationNoticeController {
     private final Sanctions sanctions;
 
-    public OperationNoticeController(Sanctions sanctions) { this.sanctions = sanctions; }
+    public OperationNoticeController(Sanctions sanctions) {
+        this.sanctions = sanctions;
+    }
 
     /** 내 안내 목록. 개인 정보라 캐시하지 않는다. */
     // @GetMapping: GET /api/v1/me/notices. @AuthenticationPrincipal: 로그인 사용자 정보를 바로 받는다
     @GetMapping
     public ResponseEntity<ResData<?>> list(@AuthenticationPrincipal CustomUserDetails user) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ResData.of(sanctions.notices(user.getUserSeq()), "SUCCESS", "성공"));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ResData.of(sanctions.notices(user.getUserSeq()), "SUCCESS", "성공"));
     }
 
     /** 안내를 확인했다(다시 띄우지 않는다). 이야기 쓰기 정지는 기간 동안 계속 보인다. */

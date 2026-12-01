@@ -1,9 +1,11 @@
 package com.toady.web.app.planner;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.toady.web.core.redis.RedisStore;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -11,10 +13,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
 
 /** 새 공고 주소만 한 번씩 IndexNow로 보내고, 받아들여지지 않으면 다음에 다시 보내는지 확인한다. */
 class IndexNowNotifierTest {
@@ -24,11 +23,18 @@ class IndexNowNotifierTest {
     final AtomicInteger status = new AtomicInteger(200);
 
     IndexNowNotifier notifier(String domain, boolean enabled) {
-        return new IndexNowNotifier(feed, RedisStore.disabled(), KEY, domain, enabled, (endpoint, json) -> {
-            assertThat(endpoint).isEqualTo(IndexNowNotifier.ENDPOINT);
-            bodies.add(json);
-            return status.get();
-        }, Clock.fixed(Instant.parse("2026-11-17T00:00:00Z"), ZoneOffset.UTC));
+        return new IndexNowNotifier(
+                feed,
+                RedisStore.disabled(),
+                KEY,
+                domain,
+                enabled,
+                (endpoint, json) -> {
+                    assertThat(endpoint).isEqualTo(IndexNowNotifier.ENDPOINT);
+                    bodies.add(json);
+                    return status.get();
+                },
+                Clock.fixed(Instant.parse("2026-11-17T00:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test

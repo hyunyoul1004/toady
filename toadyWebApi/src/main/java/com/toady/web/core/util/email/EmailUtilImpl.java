@@ -1,14 +1,13 @@
 package com.toady.web.core.util.email;
 
+import com.toady.web.app.planner.MailBudget;
+import com.toady.web.app.planner.MailQuotaException;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
-
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
-import com.toady.web.app.planner.MailBudget;
-import com.toady.web.app.planner.MailQuotaException;
 
 /**
  * packageName    : com.toady.web.core.util
@@ -42,22 +41,33 @@ public class EmailUtilImpl implements EmailUtilService {
     // @Value: 설정 키 값을 읽는다. 콜론 뒤는 값이 없을 때 쓰는 기본값(여기서는 빈 문자열)
     @org.springframework.beans.factory.annotation.Value("${toady.mail.from:}")
     private String from;
+
     @org.springframework.beans.factory.annotation.Value("${toady.mail.from-name:TOADY}")
     private String fromName;
 
     @Override
-    public void sendEmail(String toAddress, String subject, String body) { send(toAddress, subject, body, MailBudget.Kind.AUTH); }
+    public void sendEmail(String toAddress, String subject, String body) {
+        send(toAddress, subject, body, MailBudget.Kind.AUTH);
+    }
 
     @Override
-    public void sendSignupEmail(String toAddress, String subject, String body) { send(toAddress, subject, body, MailBudget.Kind.SIGNUP); }
+    public void sendSignupEmail(String toAddress, String subject, String body) {
+        send(toAddress, subject, body, MailBudget.Kind.SIGNUP);
+    }
 
     @Override
-    public void sendReminder(String toAddress, String subject, String body) { send(toAddress, subject, body, MailBudget.Kind.REMINDER, null); }
+    public void sendReminder(String toAddress, String subject, String body) {
+        send(toAddress, subject, body, MailBudget.Kind.REMINDER, null);
+    }
 
     @Override
-    public void sendReminder(String toAddress, String subject, String body, String unsubscribeUrl) { send(toAddress, subject, body, MailBudget.Kind.REMINDER, unsubscribeUrl); }
+    public void sendReminder(String toAddress, String subject, String body, String unsubscribeUrl) {
+        send(toAddress, subject, body, MailBudget.Kind.REMINDER, unsubscribeUrl);
+    }
 
-    private void send(String toAddress, String subject, String body, MailBudget.Kind kind) { send(toAddress, subject, body, kind, null); }
+    private void send(String toAddress, String subject, String body, MailBudget.Kind kind) {
+        send(toAddress, subject, body, kind, null);
+    }
 
     /**
      * 한도 확인 → 메시지 구성 → SMTP 전송 순서로 처리한다.
@@ -67,7 +77,7 @@ public class EmailUtilImpl implements EmailUtilService {
         if (!budget.reserve(kind)) throw new MailQuotaException();
 
         MimeMessage message = sender.createMimeMessage();
-        //MimeMessageHelper helper = new MimeMessageHelper(message);
+        // MimeMessageHelper helper = new MimeMessageHelper(message);
 
         try {
 

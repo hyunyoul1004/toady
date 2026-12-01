@@ -1,6 +1,6 @@
 package com.toady.web.core.redis;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -8,21 +8,32 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 /** 메모리 동작과, Redis가 응답하지 않을 때 메모리로 대신하는 동작을 검사한다(실제 Redis 검사는 RedisIntegrationTest). */
 class SlidingWindowsTest {
     static Clock ticking(AtomicLong millis) {
         return new Clock() {
-            @Override public ZoneOffset getZone() { return ZoneOffset.UTC; }
-            @Override public Clock withZone(java.time.ZoneId zone) { return this; }
-            @Override public Instant instant() { return Instant.ofEpochMilli(millis.get()); }
+            @Override
+            public ZoneOffset getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return Instant.ofEpochMilli(millis.get());
+            }
         };
     }
 
     static void exercise(SlidingWindows windows, AtomicLong now, String prefix) {
-        var limits = List.of(new SlidingWindows.Limit(Duration.ofMinutes(10), 2), new SlidingWindows.Limit(Duration.ofDays(1), 3));
+        var limits = List.of(
+                new SlidingWindows.Limit(Duration.ofMinutes(10), 2), new SlidingWindows.Limit(Duration.ofDays(1), 3));
         String key = prefix + "hit";
         assertThat(windows.tryHit(key, Duration.ofDays(1), limits)).isTrue();
         assertThat(windows.tryHit(key, Duration.ofDays(1), limits)).isTrue();
@@ -31,7 +42,9 @@ class SlidingWindowsTest {
         assertThat(windows.tryHit(key, Duration.ofDays(1), limits)).isTrue();
         assertThat(windows.tryHit(key, Duration.ofDays(1), limits)).as("하루 한도").isFalse();
         now.addAndGet(Duration.ofDays(1).toMillis());
-        assertThat(windows.tryHit(key, Duration.ofDays(1), limits)).as("하루가 지나면 다시 허용").isTrue();
+        assertThat(windows.tryHit(key, Duration.ofDays(1), limits))
+                .as("하루가 지나면 다시 허용")
+                .isTrue();
 
         String login = prefix + "login";
         windows.add(login, Duration.ofMinutes(15));

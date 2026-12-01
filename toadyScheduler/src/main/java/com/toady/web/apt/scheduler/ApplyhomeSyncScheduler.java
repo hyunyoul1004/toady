@@ -3,6 +3,11 @@ package com.toady.web.apt.scheduler;
 import com.toady.web.apt.service.ApplyhomeCompetitionSyncService;
 import com.toady.web.apt.service.ApplyhomeSyncBusyException;
 import com.toady.web.apt.service.ApplyhomeSyncService;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,12 +16,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 
 /**
  * 일 단위 갱신 문서에 맞춘 수집. 시각은 API 공개 보장 시간이 아닌 운영 정책이다.
@@ -36,19 +35,25 @@ public class ApplyhomeSyncScheduler {
     private final Clock clock;
     /** 관리자 기능을 끈 정적 모드에서 잠금에 걸린 경쟁률 수집을 한 번 더 돌리는 데 쓴다(없으면 재시도하지 않는다). */
     // @Autowired(required = false): TaskScheduler 빈이 있으면 필드에 넣고, 없으면 null로 둔다.
-    @Autowired(required = false) private TaskScheduler retryScheduler;
+    @Autowired(required = false)
+    private TaskScheduler retryScheduler;
+
     static final Duration BUSY_RETRY = Duration.ofMinutes(10);
 
     // 생성자가 두 개라 스프링이 쓸 생성자를 @Autowired로 지정한다. 아래 Clock 생성자는 테스트에서 시간을 고정할 때 쓴다.
     @Autowired
-    public ApplyhomeSyncScheduler(ApplyhomeSyncService syncService,
+    public ApplyhomeSyncScheduler(
+            ApplyhomeSyncService syncService,
             ApplyhomeCompetitionSyncService competitionSyncService,
             @Value("${applyhome.scheduler.lookback-days:90}") int lookbackDays) {
         this(syncService, competitionSyncService, lookbackDays, Clock.system(SEOUL));
     }
 
-    ApplyhomeSyncScheduler(ApplyhomeSyncService syncService,
-            ApplyhomeCompetitionSyncService competitionSyncService, int lookbackDays, Clock clock) {
+    ApplyhomeSyncScheduler(
+            ApplyhomeSyncService syncService,
+            ApplyhomeCompetitionSyncService competitionSyncService,
+            int lookbackDays,
+            Clock clock) {
         if (lookbackDays < 1) throw new IllegalArgumentException("lookback-days must be positive");
         this.syncService = syncService;
         this.competitionSyncService = competitionSyncService;
@@ -61,26 +66,37 @@ public class ApplyhomeSyncScheduler {
     @Scheduled(cron = "${applyhome.scheduler.cron:0 15 3 * * *}", zone = "Asia/Seoul")
     public void synchronizeDaily() {
         LocalDate today = LocalDate.now(clock);
-        log.info("Starting announcement sync from {} through {} at {}", today.minusDays(lookbackDays), today, Instant.now(clock));
+        log.info(
+                "Starting announcement sync from {} through {} at {}",
+                today.minusDays(lookbackDays),
+                today,
+                Instant.now(clock));
         syncService.synchronize(today.minusDays(lookbackDays), today);
         log.info("Completed announcement sync at {}", Instant.now(clock));
     }
 
     /** 경쟁률·가점·특별공급 수집(기본 매일 4시 15분, 20시 15분). */
     @Scheduled(cron = "${applyhome.competition.scheduler.cron:0 15 4,20 * * *}", zone = "Asia/Seoul")
-    public void synchronizeCompetition() { runCompetition(true); }
+    public void synchronizeCompetition() {
+        runCompetition(true);
+    }
 
     /** retryWhenBusy가 true면 잠금에 걸렸을 때 10분 뒤 한 번만 다시 시도한다(재시도 회차는 false). */
     void runCompetition(boolean retryWhenBusy) {
         LocalDate today = LocalDate.now(clock);
-        log.info("Starting competition sync from {} through {} at {}", today.minusDays(lookbackDays), today, Instant.now(clock));
+        log.info(
+                "Starting competition sync from {} through {} at {}",
+                today.minusDays(lookbackDays),
+                today,
+                Instant.now(clock));
         try {
             competitionSyncService.synchronize(today.minusDays(lookbackDays), today);
         } catch (ApplyhomeSyncBusyException busy) {
             // 공고 수집이 길어져 잠금이 남아 있으면 이번 회차를 버리지 않고 한 번만 뒤에 다시 시도한다.
             if (retryWhenBusy && retryScheduler != null) {
                 log.warn("Competition sync is busy; retrying once in {} minutes", BUSY_RETRY.toMinutes());
-                retryScheduler.schedule(() -> runCompetition(false), Instant.now().plus(BUSY_RETRY));
+                retryScheduler.schedule(
+                        () -> runCompetition(false), Instant.now().plus(BUSY_RETRY));
             } else log.warn("Competition sync skipped because another sync holds the lock");
             return;
         }

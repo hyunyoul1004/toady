@@ -9,7 +9,9 @@
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --experimental-vm-modules --test tests/*.test.mjs"
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs",
+    "format": "prettier --config .prettierrc.json --write \"src/**/*.{js,jsx,css}\" \"tests/**/*.mjs\" public/sw.js vite.config.js \"../toadyAdmin/src/main/resources/static/**/*.{js,css}\"",
+    "format:check": "prettier --config .prettierrc.json --check \"src/**/*.{js,jsx,css}\" \"tests/**/*.mjs\" public/sw.js vite.config.js \"../toadyAdmin/src/main/resources/static/**/*.{js,css}\""
   },
   "dependencies": {
     "@emotion/react": "^11.13.3",
@@ -34,6 +36,7 @@
     "@vitejs/plugin-react": "^4.3.3",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.0",
+    "prettier": "3.3.3",
     "vite": "^5.4.11"
   }
 }

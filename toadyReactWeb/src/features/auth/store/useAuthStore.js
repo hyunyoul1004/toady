@@ -28,9 +28,13 @@ function revokeOnServer(accessToken) {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}` },
       // 로그아웃 직후 페이지를 옮겨도 요청이 끊기지 않게 한다
-      keepalive: true
-    }).catch(() => { /* 네트워크 실패는 무시 */ });
-  } catch { /* fetch를 쓸 수 없는 환경 */ }
+      keepalive: true,
+    }).catch(() => {
+      /* 네트워크 실패는 무시 */
+    });
+  } catch {
+    /* fetch를 쓸 수 없는 환경 */
+  }
 }
 
 /** 저장된 로그인 정보의 토큰만 읽는다(없거나 깨졌으면 null). */
@@ -51,7 +55,9 @@ function writeStoredToken(accessToken) {
   try {
     if (accessToken) localStorage.setItem('user', JSON.stringify({ accessToken }));
     else localStorage.removeItem('user');
-  } catch { /* 저장소 접근 불가 */ }
+  } catch {
+    /* 저장소 접근 불가 */
+  }
 }
 
 /**
@@ -74,13 +80,17 @@ function getInitialAuthState(dropExpired = false) {
         if (!userProfile?.sub || userProfile.userSeq == null) throw new Error('유효하지 않은 저장된 로그인 정보');
         if (dropExpired && typeof userProfile.exp === 'number' && userProfile.exp * 1000 <= Date.now()) {
           // 만료된 토큰으로 로그인된 것처럼 보였다가 첫 요청에서 갑자기 로그아웃되는 일을 막는다.
-          try { localStorage.removeItem('user'); } catch { /* 저장소 접근 불가 */ }
+          try {
+            localStorage.removeItem('user');
+          } catch {
+            /* 저장소 접근 불가 */
+          }
           return { accessToken: null, user: null, isAuthenticated: false };
         }
         return {
           accessToken: parsed.accessToken,
           user: userProfile,
-          isAuthenticated: Boolean(parsed.accessToken)
+          isAuthenticated: Boolean(parsed.accessToken),
         };
       }
     }
@@ -91,7 +101,7 @@ function getInitialAuthState(dropExpired = false) {
   return {
     accessToken: null,
     user: null,
-    isAuthenticated: false
+    isAuthenticated: false,
   };
 }
 
@@ -110,7 +120,7 @@ export const useAuthStore = create((set, get) => ({
    * 로그인 성공 시 토큰과 프로필 정보를 저장합니다.
    * @param {string} accessToken JWT 액세스 토큰
    */
-  login: (accessToken) => {
+  login: accessToken => {
     let userProfile = null;
     try {
       userProfile = jwtDecode(accessToken);
@@ -118,12 +128,13 @@ export const useAuthStore = create((set, get) => ({
       console.warn('[useAuthStore] 로그인 JWT 디코딩 실패:', e);
     }
 
-    if (!userProfile?.sub || userProfile.userSeq == null) throw new Error('유효하지 않은 로그인 응답입니다. 다시 로그인해 주세요.');
+    if (!userProfile?.sub || userProfile.userSeq == null)
+      throw new Error('유효하지 않은 로그인 응답입니다. 다시 로그인해 주세요.');
     writeStoredToken(accessToken);
     set({
       accessToken,
       user: userProfile,
-      isAuthenticated: true
+      isAuthenticated: true,
     });
   },
 
@@ -157,7 +168,7 @@ export const useAuthStore = create((set, get) => ({
    * clearDrafts: 이 탭의 쓰던 글 초안(sessionStorage 'toady.draft.')을 지울지. 기본은 회원이 직접 로그아웃할 때(server를 끄지 않았을 때)만 지운다.
    * 401 만료 경로(server:false)는 지우지 않아, 다시 로그인하면 쓰던 쪽지를 이어 쓸 수 있다.
    */
-  logout: (options) => {
+  logout: options => {
     const notifyServer = !(options && options.server === false);
     if (notifyServer) revokeOnServer(get().accessToken);
     if (options?.clearDrafts ?? notifyServer) clearAllDrafts();
@@ -165,16 +176,16 @@ export const useAuthStore = create((set, get) => ({
     set({
       accessToken: null,
       user: null,
-      isAuthenticated: false
+      isAuthenticated: false,
     });
-  }
+  },
 }));
 
 // 전역 이벤트 리스너(모듈을 처음 불러올 때 한 번 등록).
 // - storage: 다른 탭에서 로그인·로그아웃하면 브라우저가 이 탭에 알려 준다. 같은 계정 상태로 맞춘다.
 // - auth-logout: API가 401(로그인 만료)을 돌려주면 api/client.js가 보내는 이벤트. 로그아웃 처리한다.
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
+  window.addEventListener('storage', event => {
     if (event.key === 'user' || event.key === null) useAuthStore.getState().syncFromStorage();
   });
   window.addEventListener('auth-logout', () => {

@@ -4,7 +4,20 @@
  * API: POST /api/v1/analytics/page-views. 로그인 토큰은 싣지 않는다(회원과 연결하지 않음).
  */
 // 기록할 화면 경로. 여기에 없는 경로는 보내지 않는다(/my-visitor-id 같은 운영자용 화면은 일부러 넣지 않아 집계에서 빠진다).
-const PATHS = new Set(['/', '/my', '/score', '/match', '/match/zupzup', '/faq', '/this-week', '/regions', '/announcements', '/login', '/certify', '/showSubscriptDetail']);
+const PATHS = new Set([
+  '/',
+  '/my',
+  '/score',
+  '/match',
+  '/match/zupzup',
+  '/faq',
+  '/this-week',
+  '/regions',
+  '/announcements',
+  '/login',
+  '/certify',
+  '/showSubscriptDetail',
+]);
 const VISITOR_KEY = 'toady.analytics.visitor';
 const SESSION_KEY = 'toady.analytics.session';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -26,7 +39,9 @@ export function externalReferrer(referrer, search, ownHost) {
     if (host && !fromSelf) return HOST.test(host) && host.length <= 100 ? host : null;
     const source = (new URLSearchParams(search).get('src') || '').toLowerCase();
     return HOST.test(source) && source.length <= 100 && !OWN.test(source) && source !== ownHost ? source : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -46,16 +61,32 @@ const CLIENT_SENT_KEY = 'toady.analytics.client';
 /** 접속 환경을 탭(세션 저장소)마다 한 번만 보낸다. 저장소가 막혀 있으면 이번 화면에서 한 번만. */
 let clientSentInMemory = false;
 export function sendClientKindOnce(track, kind, storage) {
-  try { if (storage.getItem(CLIENT_SENT_KEY) === kind) return false; } catch { if (clientSentInMemory) return false; }
+  try {
+    if (storage.getItem(CLIENT_SENT_KEY) === kind) return false;
+  } catch {
+    if (clientSentInMemory) return false;
+  }
   clientSentInMemory = true;
-  try { storage.setItem(CLIENT_SENT_KEY, kind); } catch { /* 이번 화면에서만 기억 */ }
+  try {
+    storage.setItem(CLIENT_SENT_KEY, kind);
+  } catch {
+    /* 이번 화면에서만 기억 */
+  }
   track('client_kind', `tool/client-${kind}`);
   return true;
 }
 
 /** 알림 클릭 꼬리표(src=push.digest 등)를 행동 기록 이름으로 바꾼다. 정해진 값이 아니면 null. */
-const PUSH_SOURCES = { 'push.digest': 'tool/push-digest', 'push.result': 'tool/push-result', 'push.message': 'tool/push-message', 'push.notice': 'tool/push-notice', 'push.other': 'tool/push-other' };
-export function pushOpenSubject(source) { return PUSH_SOURCES[(source || '').toLowerCase()] || null; }
+const PUSH_SOURCES = {
+  'push.digest': 'tool/push-digest',
+  'push.result': 'tool/push-result',
+  'push.message': 'tool/push-message',
+  'push.notice': 'tool/push-notice',
+  'push.other': 'tool/push-other',
+};
+export function pushOpenSubject(source) {
+  return PUSH_SOURCES[(source || '').toLowerCase()] || null;
+}
 
 /**
  * 이 브라우저의 방문자 ID를 읽는다(/my-visitor-id 화면). 없거나 형식이 다르면 기록기와 같은 규칙으로 새로 만들어 저장한다.
@@ -69,7 +100,9 @@ export function ensureVisitorId(storage, randomUUID) {
     const created = randomUUID();
     storage.setItem(VISITOR_KEY, created);
     return storage.getItem(VISITOR_KEY) === created ? created : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -77,23 +110,50 @@ export function ensureVisitorId(storage, randomUUID) {
  * storage·fetcher·randomUUID·now를 밖에서 받는 것은 테스트에서 가짜를 넣기 위해서다.
  * 돌려주는 track(path)는 클로저로 visitor·session·first를 기억한다(이 함수가 끝나도 값이 남는다).
  */
-export function createPageViewTracker({ apiUrl, storage, fetcher, randomUUID, now = Date.now, referrerHost = () => null }) {
+export function createPageViewTracker({
+  apiUrl,
+  storage,
+  fetcher,
+  randomUUID,
+  now = Date.now,
+  referrerHost = () => null,
+}) {
   let visitor;
   let session;
   let first = true;
-  const read = key => { try { return storage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { storage.setItem(key, value); } catch { /* 비공개 모드 등 */ } };
+  const read = key => {
+    try {
+      return storage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const write = (key, value) => {
+    try {
+      storage.setItem(key, value);
+    } catch {
+      /* 비공개 모드 등 */
+    }
+  };
   return async function track(path) {
     if (!PATHS.has(path)) return;
     try {
       visitor ||= read(VISITOR_KEY);
       if (!UUID.test(visitor || '')) visitor = randomUUID();
       write(VISITOR_KEY, visitor);
-      try { session = JSON.parse(read(SESSION_KEY)) || session; } catch { /* 저장 값 손상 */ }
+      try {
+        session = JSON.parse(read(SESSION_KEY)) || session;
+      } catch {
+        /* 저장 값 손상 */
+      }
       const time = now();
       let started = false;
-      if (!UUID.test(session?.id || '') || !Number.isFinite(session?.lastSeen)
-          || time - session.lastSeen >= SESSION_TIMEOUT || time < session.lastSeen) {
+      if (
+        !UUID.test(session?.id || '') ||
+        !Number.isFinite(session?.lastSeen) ||
+        time - session.lastSeen >= SESSION_TIMEOUT ||
+        time < session.lastSeen
+      ) {
         session = { id: randomUUID(), lastSeen: time };
         started = true;
       }
@@ -102,21 +162,36 @@ export function createPageViewTracker({ apiUrl, storage, fetcher, randomUUID, no
       first = false;
       session.lastSeen = time;
       write(SESSION_KEY, JSON.stringify(session));
-      const body = JSON.stringify({ eventId: randomUUID(), visitorId: visitor, sessionId: session.id, path, ...(source ? { referrerHost: source } : {}) });
+      const body = JSON.stringify({
+        eventId: randomUUID(),
+        visitorId: visitor,
+        sessionId: session.id,
+        path,
+        ...(source ? { referrerHost: source } : {}),
+      });
       // JWT를 보내지 않으며, 재시도에서도 같은 이벤트 ID를 유지한다.
       for (let attempt = 0; attempt < 2; attempt++) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 5000);
         try {
           const response = await fetcher(`${apiUrl}/api/v1/analytics/page-views`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
-            credentials: 'omit', keepalive: true, signal: controller.signal
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            credentials: 'omit',
+            keepalive: true,
+            signal: controller.signal,
           });
           // 4xx는 다시 보내도 같은 결과라 멈춘다. 5xx(서버 오류)만 한 번 더 보낸다.
           if (response.ok || response.status < 500) return;
-        } catch { /* 네트워크 오류는 한 번만 재시도한다. */ }
-        finally { clearTimeout(timeout); }
+        } catch {
+          /* 네트워크 오류는 한 번만 재시도한다. */
+        } finally {
+          clearTimeout(timeout);
+        }
       }
-    } catch { /* 통계 기능이 서비스 이용을 방해하지 않도록 한다. */ }
+    } catch {
+      /* 통계 기능이 서비스 이용을 방해하지 않도록 한다. */
+    }
   };
 }

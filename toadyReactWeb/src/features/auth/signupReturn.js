@@ -18,7 +18,12 @@ export function safeReturnPath(path) {
 /** 가입을 시작한 화면 주소를 적어 둔다. 첫 화면('/')이거나 안전하지 않은 주소면 지난 값까지 지운다. */
 export function rememberSignupReturn(path, storage = globalThis.localStorage, now = Date.now()) {
   const safe = safeReturnPath(path);
-  try { if (safe && safe !== '/') storage.setItem(KEY, JSON.stringify({ path: safe, at: now })); else storage.removeItem(KEY); } catch { /* 저장소를 못 쓰면 첫 화면으로 간다 */ }
+  try {
+    if (safe && safe !== '/') storage.setItem(KEY, JSON.stringify({ path: safe, at: now }));
+    else storage.removeItem(KEY);
+  } catch {
+    /* 저장소를 못 쓰면 첫 화면으로 간다 */
+  }
 }
 
 /** 한 번만 꺼내 쓴다. 오래됐거나 형식이 맞지 않으면 버린다. */
@@ -30,5 +35,7 @@ export function takeSignupReturn(storage = globalThis.localStorage, now = Date.n
     const saved = JSON.parse(raw);
     if (!saved || typeof saved.at !== 'number' || now - saved.at > MAX_AGE_MS || now < saved.at) return null;
     return safeReturnPath(saved.path);
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }

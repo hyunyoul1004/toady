@@ -14,7 +14,9 @@ public final class ReceiptWindow {
     /** 이 날 이후 마감일은 실제 마감이 아니라 '상시 접수' 표기다(예: 9999-12-31). 웹 receiptState.js ALWAYS_OPEN_FROM과 같다. */
     public static final LocalDate ALWAYS_OPEN_FROM = LocalDate.of(2100, 1, 1);
     /** 마감일이 '상시 접수' 표기인지. 관심 공고 일정·캘린더에 '접수 마감'으로 넣지 않는 데 쓴다. */
-    public static boolean alwaysOpen(LocalDate end) { return end != null && !end.isBefore(ALWAYS_OPEN_FROM); }
+    public static boolean alwaysOpen(LocalDate end) {
+        return end != null && !end.isBefore(ALWAYS_OPEN_FROM);
+    }
     /**
      * 접수 예정으로 보여 줄 최대 일수. 청약 공고는 보통 접수 2주 전쯤 올라오지만 공공지원 민간임대 등은 몇 달 앞서 올라오기도 한다.
      * 데이터에는 이미 공고된 것만 있으므로 넉넉히 잡아도 잡음이 늘지 않아, 기존에 가장 넓던 생활권·줍줍 페이지 값(180일)으로 맞췄다
@@ -24,8 +26,7 @@ public final class ReceiptWindow {
     /** 접수 중으로 인정하는 최대 기간(시작일부터). ApplyDays.MAX_PERIOD_DAYS와 같다. */
     public static final int MAX_OPEN_DAYS = ApplyDays.MAX_PERIOD_DAYS;
 
-    private ReceiptWindow() {
-    }
+    private ReceiptWindow() {}
 
     /** 실제로 인정하는 마지막 접수일: 마감일(없거나 시작일보다 앞서면 시작일)과 시작일+400일 중 이른 날. start가 null이면 null. */
     public static LocalDate lastDay(LocalDate start, LocalDate end) {
@@ -51,5 +52,7 @@ public final class ReceiptWindow {
     }
 
     /** 접수 중·예정 공고를 찾는 조회 범위의 끝(접수 시작일 기준). 조회 시작은 overlap 검색이 오늘-400일로 맞춘다. */
-    public static LocalDate searchEnd(LocalDate today) { return today.plusDays(UPCOMING_DAYS); }
+    public static LocalDate searchEnd(LocalDate today) {
+        return today.plusDays(UPCOMING_DAYS);
+    }
 }

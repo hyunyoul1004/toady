@@ -7,6 +7,12 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.sql.Date;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
@@ -14,13 +20,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.sql.Date;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 로그인한 회원이 서비스를 쓴 날짜만 하루 한 줄 남긴다(database.sql 29번, TB_MEMBER_VISIT_DAY).
@@ -39,15 +38,25 @@ public class MemberVisits extends OncePerRequestFilter {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     /** 이미 기록한 (회원, 날짜). 같은 날 두 번째 요청부터는 DB에 가지 않는다. */
-    private final Cache<String, Boolean> recorded = CacheBuilder.newBuilder().maximumSize(100_000).expireAfterWrite(2, TimeUnit.DAYS).build();
+    private final Cache<String, Boolean> recorded = CacheBuilder.newBuilder()
+            .maximumSize(100_000)
+            .expireAfterWrite(2, TimeUnit.DAYS)
+            .build();
+
     private volatile boolean missingLogged;
     /** 기록이 실패하면(29번 미적용, DB 일시 장애) 이 시각까지 시도를 쉰다. 회원 요청마다 실패하는 INSERT를 보내지 않게. */
     private volatile long pausedUntil;
 
     // @Autowired: 스프링이 쓸 생성자. 아래 Clock을 받는 생성자는 테스트에서 날짜를 고정할 때 쓴다
     @org.springframework.beans.factory.annotation.Autowired
-    public MemberVisits(JdbcTemplate jdbc) { this(jdbc, Clock.system(KST)); }
-    MemberVisits(JdbcTemplate jdbc, Clock clock) { this.jdbc = jdbc; this.clock = clock; }
+    public MemberVisits(JdbcTemplate jdbc) {
+        this(jdbc, Clock.system(KST));
+    }
+
+    MemberVisits(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
 
     // API 요청만 본다(정적 파일·문서 요청은 건너뛴다)
     @Override
@@ -57,9 +66,12 @@ public class MemberVisits extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails user && user.getUserSeq() != null) {
+        if (authentication != null
+                && authentication.getPrincipal() instanceof CustomUserDetails user
+                && user.getUserSeq() != null) {
             record(user.getUserSeq());
         }
         chain.doFilter(request, response);
@@ -71,7 +83,10 @@ public class MemberVisits extends OncePerRequestFilter {
         String key = userSeq + "|" + today;
         if (recorded.getIfPresent(key) != null || clock.millis() < pausedUntil) return;
         try {
-            jdbc.update("INSERT INTO TB_MEMBER_VISIT_DAY (USER_SEQ, VISIT_DATE) VALUES (?, ?)", userSeq, Date.valueOf(today));
+            jdbc.update(
+                    "INSERT INTO TB_MEMBER_VISIT_DAY (USER_SEQ, VISIT_DATE) VALUES (?, ?)",
+                    userSeq,
+                    Date.valueOf(today));
             recorded.put(key, Boolean.TRUE);
         } catch (DuplicateKeyException already) {
             // (회원, 날짜) 기본 키가 이미 있으면 다른 요청·서버가 먼저 넣은 것이다. 정상으로 본다
@@ -80,7 +95,9 @@ public class MemberVisits extends OncePerRequestFilter {
             pausedUntil = clock.millis() + TimeUnit.MINUTES.toMillis(10);
             if (!missingLogged) {
                 missingLogged = true;
-                log.warn("회원 방문 일자를 기록하지 못했습니다(database.sql 29번 적용 여부 확인): {}", unavailable.getClass().getSimpleName());
+                log.warn(
+                        "회원 방문 일자를 기록하지 못했습니다(database.sql 29번 적용 여부 확인): {}",
+                        unavailable.getClass().getSimpleName());
             }
         }
     }

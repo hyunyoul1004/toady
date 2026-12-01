@@ -29,11 +29,17 @@ const RegionsPage = lazy(() => import('@/features/explore/RegionsPage'));
 const LegalPage = lazy(() => import('@/features/legal/LegalPage'));
 // 운영자용 방문자 ID 확인 화면. 메뉴에 없고 주소로만 들어온다(색인·조회 기록 제외).
 const MyVisitorIdPage = lazy(() => import('@/features/analytics/MyVisitorIdPage'));
-const SignUpCertify = lazy(() => import('@/views/signup/SignUpCertify').then(module => ({ default: module.SignUpCertify })));
+const SignUpCertify = lazy(() =>
+  import('@/views/signup/SignUpCertify').then(module => ({ default: module.SignUpCertify }))
+);
 
 /** 화면 파일을 내려받는 동안: 레이아웃(메뉴·하단 탭)은 그대로 두고 본문 자리에만 작은 표시를 둔다. */
 function PageLoading() {
-  return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }} role="status" aria-label="화면을 불러오는 중"><CircularProgress size={28} /></Box>;
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }} role="status" aria-label="화면을 불러오는 중">
+      <CircularProgress size={28} />
+    </Box>
+  );
 }
 /**
  * 화면 파일을 받지 못했을 때(배포 직후 이전 파일 이름, 끊긴 모바일 네트워크) 빈 화면 대신 다시 시도할 길을 준다.
@@ -43,24 +49,43 @@ function PageLoading() {
 // 자식이 그리다가 오류를 던지면 getDerivedStateFromError가 failed를 켜고, render가 대신 안내 화면을 그린다.
 // lazy 파일 내려받기 실패도 여기서 잡힌다.
 class PageErrorBoundary extends React.Component {
-  constructor(props) { super(props); this.state = { failed: false }; }
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error, info) { console.error('[PageErrorBoundary]', error, info?.componentStack); }
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error, info) {
+    console.error('[PageErrorBoundary]', error, info?.componentStack);
+  }
   // 주소가 바뀌면(다른 메뉴·공고로 이동) 실패 표시를 지우고 다시 그린다.
-  componentDidUpdate(previousProps) { if (this.state.failed && previousProps.resetKey !== this.props.resetKey) this.setState({ failed: false }); }
+  componentDidUpdate(previousProps) {
+    if (this.state.failed && previousProps.resetKey !== this.props.resetKey) this.setState({ failed: false });
+  }
   render() {
     if (!this.state.failed) return this.props.children;
-    return <Box sx={{ textAlign: 'center', py: 8, px: 2 }} role="alert">
-      <Typography sx={{ fontWeight: 800, mb: 1 }}>화면을 불러오지 못했어요</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>새 버전이 배포됐거나 연결이 잠시 끊겼을 수 있어요.</Typography>
-      <Button variant="contained" disableElevation onClick={() => window.location.reload()}>새로고침</Button>
-    </Box>;
+    return (
+      <Box sx={{ textAlign: 'center', py: 8, px: 2 }} role="alert">
+        <Typography sx={{ fontWeight: 800, mb: 1 }}>화면을 불러오지 못했어요</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          새 버전이 배포됐거나 연결이 잠시 끊겼을 수 있어요.
+        </Typography>
+        <Button variant="contained" disableElevation onClick={() => window.location.reload()}>
+          새로고침
+        </Button>
+      </Box>
+    );
   }
 }
 // 라우터가 화면이 바뀌어도 같은 경계 인스턴스를 다시 쓰므로, 주소마다 새 경계를 둬 한 화면의 실패가 다른 메뉴로 번지지 않게 한다.
 function Page({ children }) {
   const { pathname } = useLocation();
-  return <PageErrorBoundary key={pathname}><Suspense fallback={<PageLoading />}>{children}</Suspense></PageErrorBoundary>;
+  return (
+    <PageErrorBoundary key={pathname}>
+      <Suspense fallback={<PageLoading />}>{children}</Suspense>
+    </PageErrorBoundary>
+  );
 }
 const page = element => <Page>{element}</Page>;
 /**
@@ -69,7 +94,11 @@ const page = element => <Page>{element}</Page>;
  */
 function MainPage() {
   const { pathname } = useLocation();
-  return <PageErrorBoundary resetKey={pathname}><Main /></PageErrorBoundary>;
+  return (
+    <PageErrorBoundary resetKey={pathname}>
+      <Main />
+    </PageErrorBoundary>
+  );
 }
 
 /**

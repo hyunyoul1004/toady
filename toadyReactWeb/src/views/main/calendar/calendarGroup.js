@@ -19,7 +19,7 @@ export const RCEPT_SE_META = {
   '05': { short: '오', label: '오피스텔/도시형', order: 7, accent: '#4f9a94', tint: '#eaf4f3', text: '#23625d' },
   '06': { short: '무', label: '무순위', order: 4, accent: '#6474a0', tint: '#eef0f7', text: '#3a4569' },
   '07': { short: '임', label: '임의공급', order: 5, accent: '#8b97a8', tint: '#f2f4f7', text: '#465264' },
-  '08': { short: '재', label: '불법행위재공급', order: 6, accent: '#2fa898', tint: '#e8f6f4', text: '#0f665c' }
+  '08': { short: '재', label: '불법행위재공급', order: 6, accent: '#2fa898', tint: '#e8f6f4', text: '#0f665c' },
 };
 
 const FALLBACK_META = { short: '공', label: '청약', order: 99, accent: '#94a3b8', tint: '#f1f5f9', text: '#334155' };
@@ -43,7 +43,7 @@ export function normalizeScheduleDate(value) {
 }
 
 // 서버가 화면용으로 바꾼 유형(displayRceptSe)이 있으면 그것을 쓰고, 없으면 원래 유형, 그것도 없으면 특별공급(01)으로 본다.
-const effectiveRceptSe = (row) => row.displayRceptSe || row.rceptSe || '01';
+const effectiveRceptSe = row => row.displayRceptSe || row.rceptSe || '01';
 const byStageOrder = (a, b) => rceptSeMeta(a.rceptSe).order - rceptSeMeta(b.rceptSe).order;
 
 // '접수 중' 줄은 같은 날 시작·순위 접수 줄 뒤에 쌓는다.
@@ -67,7 +67,7 @@ export function groupCalendarSchedules(rows) {
   const timeline = new Map(); // subscriptSeq → Map(rceptSe → Set(date))
 
   // 한 번 훑으면서 두 가지를 같이 만든다: ① 날짜|공고별 묶음(groups) ② 공고별 전체 단계·날짜(timeline).
-  rows.forEach((row) => {
+  rows.forEach(row => {
     if (!row || row.subscriptSeq == null || row.subscriptSeq === '') return;
     const date = normalizeScheduleDate(row.inDate);
     if (!date) return;
@@ -91,7 +91,7 @@ export function groupCalendarSchedules(rows) {
         endDate: null,
         alwaysOpen: false,
         receiptChannel: null,
-        stageMap: new Map()
+        stageMap: new Map(),
       });
     }
     const group = groups.get(key);
@@ -108,8 +108,11 @@ export function groupCalendarSchedules(rows) {
     group.commentCount = Math.max(group.commentCount, Number(row.subscriptCommentCnt) || 0);
     if (!group.stageMap.has(rceptSe)) group.stageMap.set(rceptSe, new Set());
     if (row.areaLabel) {
-      String(row.areaLabel).split('/').map((s) => s.trim()).filter(Boolean)
-        .forEach((label) => group.stageMap.get(rceptSe).add(label));
+      String(row.areaLabel)
+        .split('/')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .forEach(label => group.stageMap.get(rceptSe).add(label));
     }
   });
 
@@ -125,18 +128,19 @@ export function groupCalendarSchedules(rows) {
     return { ...group, stages, allStages, primaryRceptSe, order };
   });
 
-  return result.sort((a, b) => (
-    a.date.localeCompare(b.date)
-    || a.order - b.order
-    || a.houseNm.localeCompare(b.houseNm, 'ko')
-    || String(a.subscriptSeq).localeCompare(String(b.subscriptSeq))
-  ));
+  return result.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.order - b.order ||
+      a.houseNm.localeCompare(b.houseNm, 'ko') ||
+      String(a.subscriptSeq).localeCompare(String(b.subscriptSeq))
+  );
 }
 
 /** 묶음 목록 → { 'YYYY-MM-DD': [묶음…] } (정렬 유지) */
 export function groupsByDate(groups) {
   const map = {};
-  (groups || []).forEach((group) => {
+  (groups || []).forEach(group => {
     (map[group.date] ||= []).push(group);
   });
   return map;
@@ -145,21 +149,21 @@ export function groupsByDate(groups) {
 /** 범례용: 목록에 실제로 쓰인 공급 유형 코드(단계 순) */
 export function usedRceptSes(groups) {
   const used = new Set();
-  (groups || []).forEach((group) => group.stages.forEach((stage) => used.add(stage.rceptSe)));
+  (groups || []).forEach(group => group.stages.forEach(stage => used.add(stage.rceptSe)));
   return Array.from(used).sort((a, b) => rceptSeMeta(a).order - rceptSeMeta(b).order);
 }
 
 /** 범례용: 목록에 '접수 중' 줄이 있는지 */
 export function hasOngoing(groups) {
-  return (groups || []).some((group) => group.ongoing);
+  return (groups || []).some(group => group.ongoing);
 }
 
 /** '2026-11-23' → '11.23' */
-const shortDate = (iso) => (iso ? `${Number(iso.slice(5, 7))}.${iso.slice(8, 10)}` : '');
+const shortDate = iso => (iso ? `${Number(iso.slice(5, 7))}.${iso.slice(8, 10)}` : '');
 
 /** 그날 단계 설명: "1순위(해당지역) · 2순위", '접수 중' 줄이면 "무순위 접수 기간 중(~11.23 마감)", 상시 접수면 "민간임대 상시 접수" */
 export function describeStages(group) {
-  const stages = group.stages.map((stage) => {
+  const stages = group.stages.map(stage => {
     const label = rceptSeMeta(stage.rceptSe).label;
     return stage.areaLabels.length ? `${label}(${stage.areaLabels.join('/')})` : label;
   });

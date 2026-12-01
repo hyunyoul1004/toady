@@ -24,7 +24,8 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 /** Date 또는 'YYYY-MM' 값을 { year, month }로 바꾼다(기기 시간대와 상관없이 표시 중인 달 기준). */
 function toYearMonth(value) {
-  if (typeof value === 'string' && /^\d{4}-\d{2}/.test(value)) return { year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) };
+  if (typeof value === 'string' && /^\d{4}-\d{2}/.test(value))
+    return { year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) };
   const date = value instanceof Date && !Number.isNaN(value.getTime()) ? value : new Date();
   return { year: date.getFullYear(), month: date.getMonth() + 1 };
 }
@@ -53,7 +54,9 @@ const MonthDatePicker = ({ selected, moveDate }) => {
     if (isOpen) setViewYear(current.year);
   }
 
-  const close = () => { if (isOpen) setOpen(null); };
+  const close = () => {
+    if (isOpen) setOpen(null);
+  };
   const pick = month => {
     // 히스토리 칸을 먼저 걷어 낸 뒤 달을 옮긴다(달 이동은 히스토리를 쌓지 않는 화면 상태).
     close();
@@ -81,7 +84,7 @@ const MonthDatePicker = ({ selected, moveDate }) => {
           borderRadius: 2,
           whiteSpace: 'nowrap',
           transition: 'all 0.15s ease',
-          '&:hover': { bgcolor: 'rgba(59, 130, 246, 0.08)', transform: 'translateY(-1px)' }
+          '&:hover': { bgcolor: 'rgba(59, 130, 246, 0.08)', transform: 'translateY(-1px)' },
         }}
       >
         {current.year}년 {String(current.month).padStart(2, '0')}월
@@ -92,15 +95,43 @@ const MonthDatePicker = ({ selected, moveDate }) => {
         onClose={close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-        slotProps={{ paper: { sx: { mt: 0.75, p: 1.5, width: 296, maxWidth: 'calc(100vw - 32px)', borderRadius: 3, border: '1px solid #e2e8f0', boxShadow: '0 20px 25px -5px rgba(15,23,42,0.15), 0 10px 10px -5px rgba(15,23,42,0.08)' } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.75,
+              p: 1.5,
+              width: 296,
+              maxWidth: 'calc(100vw - 32px)',
+              borderRadius: 3,
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 20px 25px -5px rgba(15,23,42,0.15), 0 10px 10px -5px rgba(15,23,42,0.08)',
+            },
+          },
+        }}
       >
         <Box role="dialog" aria-label="달 선택">
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, px: 0.5 }}>
-            <IconButton size="small" onClick={() => setViewYear(year => year - 1)} aria-label={`${viewYear - 1}년`} sx={{ color: '#334155' }}>
+            <IconButton
+              size="small"
+              onClick={() => setViewYear(year => year - 1)}
+              aria-label={`${viewYear - 1}년`}
+              sx={{ color: '#334155' }}
+            >
               <ChevronLeftIcon fontSize="small" />
             </IconButton>
-            <Typography component="p" aria-live="polite" sx={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{viewYear}년</Typography>
-            <IconButton size="small" onClick={() => setViewYear(year => year + 1)} aria-label={`${viewYear + 1}년`} sx={{ color: '#334155' }}>
+            <Typography
+              component="p"
+              aria-live="polite"
+              sx={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}
+            >
+              {viewYear}년
+            </Typography>
+            <IconButton
+              size="small"
+              onClick={() => setViewYear(year => year + 1)}
+              aria-label={`${viewYear + 1}년`}
+              sx={{ color: '#334155' }}
+            >
               <ChevronRightIcon fontSize="small" />
             </IconButton>
           </Box>
@@ -124,8 +155,10 @@ const MonthDatePicker = ({ selected, moveDate }) => {
                     border: '1px solid',
                     borderColor: selectedMonth ? '#2563eb' : thisMonth ? '#93c5fd' : '#e2e8f0',
                     transition: 'background-color 0.15s ease, border-color 0.15s ease',
-                    '&:hover': selectedMonth ? { bgcolor: '#1d4ed8' } : { bgcolor: '#eff6ff', color: '#2563eb', borderColor: '#bfdbfe' },
-                    '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 2 }
+                    '&:hover': selectedMonth
+                      ? { bgcolor: '#1d4ed8' }
+                      : { bgcolor: '#eff6ff', color: '#2563eb', borderColor: '#bfdbfe' },
+                    '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 2 },
                   }}
                 >
                   {month}월

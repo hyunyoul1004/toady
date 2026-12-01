@@ -14,7 +14,14 @@ export function trackSearch(term, results) {
   try {
     // apiClient 대신 fetch를 바로 쓴다. 로그인 토큰을 싣지 않으려고(credentials: 'omit') 그렇다.
     // keepalive: 검색 직후 화면을 떠나도 요청이 끝까지 가게 한다. void는 '결과를 일부러 안 기다림' 표시다.
-    void fetch(`${config.apiUrl}/api/v1/analytics/search`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', keepalive: true,
-      body: JSON.stringify({ term: text, results: Math.max(0, Math.min(100000, Number(results) || 0)) }) }).catch(() => {});
-  } catch { /* 측정 실패는 검색에 영향을 주지 않는다 */ }
+    void fetch(`${config.apiUrl}/api/v1/analytics/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      keepalive: true,
+      body: JSON.stringify({ term: text, results: Math.max(0, Math.min(100000, Number(results) || 0)) }),
+    }).catch(() => {});
+  } catch {
+    /* 측정 실패는 검색에 영향을 주지 않는다 */
+  }
 }

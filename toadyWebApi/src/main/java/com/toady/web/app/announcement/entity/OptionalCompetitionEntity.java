@@ -6,12 +6,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Comment;
-
-import java.time.LocalDateTime;
 
 /**
  * 임의공급 공고의 주택형별 경쟁률을 매핑합니다.
@@ -34,12 +33,27 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OptionalCompetitionEntity {
     // @Id가 붙은 필드들(주택관리번호·공고번호·주택형)이 모여 복합키가 된다. @Column은 필드와 컬럼 이름을 잇는다.
-    @Id @Column(name = "HOUSE_MANAGE_NO", length = 40) private String houseManageNo;
-    @Id @Column(name = "PBLANC_NO", length = 40) private String pblancNo;
-    @Id @Column(name = "HOUSE_TY", length = 17) private String houseTy;
-    @Column(name = "SUPLY_HSHLDCO", length = 10) private String suplyHshldco;
-    @Column(name = "REQ_CNT", length = 20) private String reqCnt;
-    @Column(name = "CMPET_RATE", length = 20) private String cmpetRate;
+    @Id
+    @Column(name = "HOUSE_MANAGE_NO", length = 40)
+    private String houseManageNo;
+
+    @Id
+    @Column(name = "PBLANC_NO", length = 40)
+    private String pblancNo;
+
+    @Id
+    @Column(name = "HOUSE_TY", length = 17)
+    private String houseTy;
+
+    @Column(name = "SUPLY_HSHLDCO", length = 10)
+    private String suplyHshldco;
+
+    @Column(name = "REQ_CNT", length = 20)
+    private String reqCnt;
+
+    @Column(name = "CMPET_RATE", length = 20)
+    private String cmpetRate;
     // insertable·updatable = false: JPA는 이 컬럼에 값을 쓰지 않는다. 등록일시는 DB 기본값(CURRENT_TIMESTAMP)이 채운다.
-    @Column(name = "REG_DT", insertable = false, updatable = false) private LocalDateTime regDt;
+    @Column(name = "REG_DT", insertable = false, updatable = false)
+    private LocalDateTime regDt;
 }

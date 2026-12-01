@@ -6,14 +6,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
-
-import java.time.LocalDateTime;
 
 /**
  * 공고 댓글과 답글, 작성·수정·삭제 상태를 저장합니다(화면에서는 '공고 이야기').
@@ -90,8 +89,7 @@ public class AnnouncementCommentEntity {
             String pblancNo,
             Long parentCommentSeq,
             String content,
-            Long createUserSeq
-    ) {
+            Long createUserSeq) {
         this.announcementType = announcementType;
         this.houseManageNo = houseManageNo;
         this.pblancNo = pblancNo;

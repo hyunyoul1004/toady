@@ -16,7 +16,7 @@ export function useMessageUnread() {
     enabled: userSeq != null,
     staleTime: 30000,
     refetchInterval: 120000,
-    refetchOnWindowFocus: true
+    refetchOnWindowFocus: true,
   });
   return userSeq == null ? 0 : Number(query.data?.unread || 0);
 }
@@ -28,7 +28,7 @@ export function useBlockedSet() {
     queryKey: [...COMMUNITY_KEY, 'blocks', userSeq],
     queryFn: communityApi.blocks,
     enabled: userSeq != null,
-    staleTime: 300000
+    staleTime: 300000,
   });
   const items = query.data?.items;
   // useMemo: 목록이 그대로면 같은 Set 객체를 돌려준다. 매번 새 Set이면 이것을 쓰는 화면이 바뀐 것으로 보고 다시 계산한다.

@@ -15,7 +15,11 @@ export const ALWAYS_OPEN_FROM = '2100-01-01';
 
 /** 'YYYY-MM-DD'·'YYYYMMDD'·'YYYY.MM.DD' → 'YYYY-MM-DD'. 읽을 수 없으면 null. */
 function day(value) {
-  const text = String(value ?? '').trim().slice(0, 10).replaceAll('-', '').replaceAll('.', '');
+  const text = String(value ?? '')
+    .trim()
+    .slice(0, 10)
+    .replaceAll('-', '')
+    .replaceAll('.', '');
   return /^\d{8}$/.test(text) ? `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}` : null;
 }
 const between = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
@@ -46,7 +50,9 @@ export function receiptLastDay(startValue, endValue) {
  * 시작일이 없으면 마감일만으로 판단한다(상한은 시작일이 있어야 걸 수 있다).
  */
 export function receiptState(startValue, endValue, todayValue) {
-  const start = day(startValue), end = day(endValue), today = day(todayValue);
+  const start = day(startValue),
+    end = day(endValue),
+    today = day(todayValue);
   const always = isAlwaysOpenEnd(end);
   if (!today || (!start && !end)) return { state: 'unknown', daysToStart: null, daysLeft: null, always };
   if (start && start > today) return { state: 'upcoming', daysToStart: between(today, start), daysLeft: null, always };

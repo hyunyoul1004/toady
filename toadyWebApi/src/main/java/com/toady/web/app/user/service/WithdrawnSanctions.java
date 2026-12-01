@@ -1,16 +1,6 @@
 package com.toady.web.app.user.service;
 
 import com.toady.web.core.util.SqlErrors;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.sql.Timestamp;
@@ -20,6 +10,15 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 /**
  * 탈퇴 후 같은 이메일로 다시 가입해 제재·차단을 피하지 못하게 하는 기록(database.sql 32번 TB_WITHDRAWN_SANCTION).
@@ -39,6 +38,7 @@ public class WithdrawnSanctions {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     /** 기록을 남겨 두는 최대 기간(무기한 제재여도 탈퇴 후 1년이 지나면 지운다). */
     static final int MAX_KEEP_DAYS = 365;
+
     static final String STORY_BAN = "STORY_BAN";
     static final String DM_SUSPEND = "DM_SUSPEND";
     static final String BLOCKED_BY = "BLOCKED_BY";
@@ -50,12 +50,17 @@ public class WithdrawnSanctions {
      * 키는 환경변수 WITHDRAWN_HASH_KEY(Base64)를 따로 둘 수 있고(application.yml 없이 바로 읽는다), 없으면 JWT 서명 키를 쓴다.
      * 키를 바꾸면 이전 기록과 맞지 않게 되므로(재가입 때 찾지 못함) 정해 둔 뒤에는 바꾸지 않는다.
      */
-    public WithdrawnSanctions(JdbcTemplate jdbc,
-                              @Value("${toady.security.withdrawn-hash-key:${WITHDRAWN_HASH_KEY:${toady.security.secret-key}}}") String key) {
+    public WithdrawnSanctions(
+            JdbcTemplate jdbc,
+            @Value("${toady.security.withdrawn-hash-key:${WITHDRAWN_HASH_KEY:${toady.security.secret-key}}}")
+                    String key) {
         this.jdbc = jdbc;
         byte[] decoded;
-        try { decoded = io.jsonwebtoken.io.Decoders.BASE64.decode(key); }
-        catch (RuntimeException notBase64) { decoded = key.getBytes(StandardCharsets.UTF_8); }
+        try {
+            decoded = io.jsonwebtoken.io.Decoders.BASE64.decode(key);
+        } catch (RuntimeException notBase64) {
+            decoded = key.getBytes(StandardCharsets.UTF_8);
+        }
         this.key = decoded;
     }
 
@@ -65,8 +70,18 @@ public class WithdrawnSanctions {
      * 다른 사람에게 제재를 잘못 이어 걸 위험이 있다. 여기 없는 도메인은 대소문자·공백만 맞춘다.
      */
     private static final java.util.Set<String> PLUS_TAG_DOMAINS = java.util.Set.of(
-            "gmail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
-            "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me", "fastmail.com");
+            "gmail.com",
+            "outlook.com",
+            "hotmail.com",
+            "live.com",
+            "msn.com",
+            "icloud.com",
+            "me.com",
+            "mac.com",
+            "proton.me",
+            "protonmail.com",
+            "pm.me",
+            "fastmail.com");
 
     /**
      * 제재 기록용 이메일 정규화(해시에만 쓴다. 로그인·가입 이메일 자체는 바꾸지 않는다).
@@ -114,30 +129,49 @@ public class WithdrawnSanctions {
         List<Object[]> rows = new ArrayList<>();
         try {
             // 이야기 쓰기 정지: 해제되지 않았고 아직 끝나지 않은 것 중 가장 늦게 끝나는 것 하나(무기한이 있으면 무기한)
-            jdbc.query("SELECT REASON, END_DT FROM TB_USER_SANCTION WHERE USER_SEQ=? AND KIND='STORY_BAN' AND CANCELED_DT IS NULL AND (END_DT IS NULL OR END_DT>?)"
-                    + " ORDER BY CASE WHEN END_DT IS NULL THEN 0 ELSE 1 END, END_DT DESC LIMIT 1", rs -> {
-                Timestamp end = rs.getTimestamp(2);
-                rows.add(row(hash, STORY_BAN, rs.getString(1), end, 0L, now, maxKeep));
-            }, userSeq, Timestamp.valueOf(now));
-        } catch (DataAccessException failure) { skipOnly(failure, "탈퇴 제재 기록: 이야기 정지 조회 건너뜀"); }
+            jdbc.query(
+                    "SELECT REASON, END_DT FROM TB_USER_SANCTION WHERE USER_SEQ=? AND KIND='STORY_BAN' AND CANCELED_DT IS NULL AND (END_DT IS NULL OR END_DT>?)"
+                            + " ORDER BY CASE WHEN END_DT IS NULL THEN 0 ELSE 1 END, END_DT DESC LIMIT 1",
+                    rs -> {
+                        Timestamp end = rs.getTimestamp(2);
+                        rows.add(row(hash, STORY_BAN, rs.getString(1), end, 0L, now, maxKeep));
+                    },
+                    userSeq,
+                    Timestamp.valueOf(now));
+        } catch (DataAccessException failure) {
+            skipOnly(failure, "탈퇴 제재 기록: 이야기 정지 조회 건너뜀");
+        }
         try {
-            jdbc.query("SELECT SUSPENDED_UNTIL FROM TB_DM_SETTING WHERE USER_SEQ=? AND SUSPENDED_UNTIL>?", rs -> {
-                rows.add(row(hash, DM_SUSPEND, null, rs.getTimestamp(1), 0L, now, maxKeep));
-            }, userSeq, Timestamp.valueOf(now));
-        } catch (DataAccessException failure) { skipOnly(failure, "탈퇴 제재 기록: 쪽지 정지 조회 건너뜀"); }
+            jdbc.query(
+                    "SELECT SUSPENDED_UNTIL FROM TB_DM_SETTING WHERE USER_SEQ=? AND SUSPENDED_UNTIL>?",
+                    rs -> {
+                        rows.add(row(hash, DM_SUSPEND, null, rs.getTimestamp(1), 0L, now, maxKeep));
+                    },
+                    userSeq,
+                    Timestamp.valueOf(now));
+        } catch (DataAccessException failure) {
+            skipOnly(failure, "탈퇴 제재 기록: 쪽지 정지 조회 건너뜀");
+        }
         try {
             // 다른 회원이 나를 차단한 기록. 차단한 사람의 기록이라 탈퇴 후에도 남아 있고, 재가입한 새 계정에도 이어 준다.
-            jdbc.query("SELECT USER_SEQ FROM TB_USER_BLOCK WHERE BLOCKED_USER_SEQ=?", rs -> {
-                rows.add(row(hash, BLOCKED_BY, null, null, rs.getLong(1), now, maxKeep));
-            }, userSeq);
-        } catch (DataAccessException failure) { skipOnly(failure, "탈퇴 제재 기록: 차단 조회 건너뜀"); }
+            jdbc.query(
+                    "SELECT USER_SEQ FROM TB_USER_BLOCK WHERE BLOCKED_USER_SEQ=?",
+                    rs -> {
+                        rows.add(row(hash, BLOCKED_BY, null, null, rs.getLong(1), now, maxKeep));
+                    },
+                    userSeq);
+        } catch (DataAccessException failure) {
+            skipOnly(failure, "탈퇴 제재 기록: 차단 조회 건너뜀");
+        }
         try {
             purgeExpired(now);
             // 같은 이메일로 탈퇴를 되풀이하면 예전 기록을 지우고 지금 상태로 다시 쓴다.
             // 지금 남길 것이 없어도 먼저 지운다. 그사이 풀린 제재·차단이 다음 재가입 때 되살아나지 않게 한다.
             jdbc.update("DELETE FROM TB_WITHDRAWN_SANCTION WHERE EMAIL_HASH=?", hash);
             if (rows.isEmpty()) return;
-            jdbc.batchUpdate("INSERT INTO TB_WITHDRAWN_SANCTION (EMAIL_HASH, KIND, BLOCKER_SEQ, REASON, END_DT, EXPIRE_DT, REG_DT) VALUES (?,?,?,?,?,?,?)", rows);
+            jdbc.batchUpdate(
+                    "INSERT INTO TB_WITHDRAWN_SANCTION (EMAIL_HASH, KIND, BLOCKER_SEQ, REASON, END_DT, EXPIRE_DT, REG_DT) VALUES (?,?,?,?,?,?,?)",
+                    rows);
             log.info("탈퇴 회원 제재·차단 기록 {}건 보관: userSeq={}", rows.size(), userSeq);
         } catch (DataAccessException failure) {
             skipOnly(failure, "탈퇴 회원 제재 기록을 남기지 못함(database.sql 32번 확인)");
@@ -151,9 +185,16 @@ public class WithdrawnSanctions {
     }
 
     // 한 줄. 보관 기한은 제재가 끝나는 시각과 1년 뒤 중 이른 때
-    private static Object[] row(String hash, String kind, String reason, Timestamp end, long blocker, LocalDateTime now, LocalDateTime maxKeep) {
+    private static Object[] row(
+            String hash,
+            String kind,
+            String reason,
+            Timestamp end,
+            long blocker,
+            LocalDateTime now,
+            LocalDateTime maxKeep) {
         LocalDateTime expire = end == null || end.toLocalDateTime().isAfter(maxKeep) ? maxKeep : end.toLocalDateTime();
-        return new Object[]{hash, kind, blocker, reason, end, Timestamp.valueOf(expire), Timestamp.valueOf(now)};
+        return new Object[] {hash, kind, blocker, reason, end, Timestamp.valueOf(expire), Timestamp.valueOf(now)};
     }
 
     /**
@@ -165,11 +206,14 @@ public class WithdrawnSanctions {
         LocalDateTime now = LocalDateTime.now(KST);
         Timestamp nowTs = Timestamp.valueOf(now);
         String hash = hash(email);
-        record Kept(String kind, long blocker, String reason, Timestamp end) { }
+        record Kept(String kind, long blocker, String reason, Timestamp end) {}
         List<Kept> kept;
         try {
-            kept = jdbc.query("SELECT KIND, BLOCKER_SEQ, REASON, END_DT FROM TB_WITHDRAWN_SANCTION WHERE EMAIL_HASH=? AND EXPIRE_DT>?",
-                    (rs, i) -> new Kept(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4)), hash, nowTs);
+            kept = jdbc.query(
+                    "SELECT KIND, BLOCKER_SEQ, REASON, END_DT FROM TB_WITHDRAWN_SANCTION WHERE EMAIL_HASH=? AND EXPIRE_DT>?",
+                    (rs, i) -> new Kept(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4)),
+                    hash,
+                    nowTs);
         } catch (DataAccessException failure) {
             skipOnly(failure, "탈퇴 회원 제재 기록을 읽지 못함(database.sql 32번 확인)");
             return 0;
@@ -180,28 +224,53 @@ public class WithdrawnSanctions {
                 switch (item.kind()) {
                     case STORY_BAN -> {
                         if (item.end() != null && !item.end().after(nowTs)) continue;
-                        jdbc.update("INSERT INTO TB_USER_SANCTION (USER_SEQ, KIND, REASON, MEMO, START_DT, END_DT, ADMIN_NAME, REG_DT) VALUES (?,?,?,?,?,?,?,?)",
-                                userSeq, STORY_BAN, item.reason() == null ? "ETC" : item.reason(), "탈퇴 전 계정의 제재를 재가입 계정에 이어 적용",
-                                nowTs, item.end(), "SYSTEM", nowTs);
+                        jdbc.update(
+                                "INSERT INTO TB_USER_SANCTION (USER_SEQ, KIND, REASON, MEMO, START_DT, END_DT, ADMIN_NAME, REG_DT) VALUES (?,?,?,?,?,?,?,?)",
+                                userSeq,
+                                STORY_BAN,
+                                item.reason() == null ? "ETC" : item.reason(),
+                                "탈퇴 전 계정의 제재를 재가입 계정에 이어 적용",
+                                nowTs,
+                                item.end(),
+                                "SYSTEM",
+                                nowTs);
                         applied++;
                     }
                     case DM_SUSPEND -> {
                         if (item.end() == null || !item.end().after(nowTs)) continue;
-                        if (jdbc.update("UPDATE TB_DM_SETTING SET SUSPENDED_UNTIL=?, UPDATE_DT=? WHERE USER_SEQ=?", item.end(), nowTs, userSeq) == 0) {
-                            jdbc.update("INSERT INTO TB_DM_SETTING (USER_SEQ, RECEIVE_POLICY, SUSPENDED_UNTIL, UPDATE_DT) VALUES (?, 'ALL', ?, ?)", userSeq, item.end(), nowTs);
+                        if (jdbc.update(
+                                        "UPDATE TB_DM_SETTING SET SUSPENDED_UNTIL=?, UPDATE_DT=? WHERE USER_SEQ=?",
+                                        item.end(),
+                                        nowTs,
+                                        userSeq)
+                                == 0) {
+                            jdbc.update(
+                                    "INSERT INTO TB_DM_SETTING (USER_SEQ, RECEIVE_POLICY, SUSPENDED_UNTIL, UPDATE_DT) VALUES (?, 'ALL', ?, ?)",
+                                    userSeq,
+                                    item.end(),
+                                    nowTs);
                         }
                         applied++;
                     }
                     case BLOCKED_BY -> {
                         // 차단한 회원이 그사이 탈퇴했으면 잇지 않는다
-                        Integer active = jdbc.queryForObject("SELECT COUNT(*) FROM TB_USER WHERE USER_SEQ=? AND WITHDRAWAL_YN='N'", Integer.class, item.blocker());
+                        Integer active = jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM TB_USER WHERE USER_SEQ=? AND WITHDRAWAL_YN='N'",
+                                Integer.class,
+                                item.blocker());
                         if (active == null || active == 0) continue;
                         try {
-                            jdbc.update("INSERT INTO TB_USER_BLOCK (USER_SEQ, BLOCKED_USER_SEQ, REG_DT) VALUES (?,?,?)", item.blocker(), userSeq, nowTs);
+                            jdbc.update(
+                                    "INSERT INTO TB_USER_BLOCK (USER_SEQ, BLOCKED_USER_SEQ, REG_DT) VALUES (?,?,?)",
+                                    item.blocker(),
+                                    userSeq,
+                                    nowTs);
                             applied++;
-                        } catch (DuplicateKeyException already) { /* 이미 차단돼 있음 */ }
+                        } catch (DuplicateKeyException already) {
+                            /* 이미 차단돼 있음 */
+                        }
                     }
-                    default -> { }
+                    default -> {}
                 }
             } catch (DataAccessException failure) {
                 skipOnly(failure, "재가입 계정에 탈퇴 전 제재를 다시 걸지 못함(" + item.kind() + ")");
@@ -213,8 +282,9 @@ public class WithdrawnSanctions {
 
     /** 보관 기한이 지난 기록을 지운다. 지운 줄 수(테이블·권한이 없으면 0, 그 밖의 오류는 던진다). */
     public int purgeExpired(LocalDateTime now) {
-        try { return jdbc.update("DELETE FROM TB_WITHDRAWN_SANCTION WHERE EXPIRE_DT<=?", Timestamp.valueOf(now)); }
-        catch (DataAccessException failure) {
+        try {
+            return jdbc.update("DELETE FROM TB_WITHDRAWN_SANCTION WHERE EXPIRE_DT<=?", Timestamp.valueOf(now));
+        } catch (DataAccessException failure) {
             if (!SqlErrors.notApplied(failure)) throw failure;
             return 0;
         }
@@ -225,9 +295,12 @@ public class WithdrawnSanctions {
     @Scheduled(cron = "${toady.withdrawn-sanction.purge-cron:0 50 4 * * *}", zone = "Asia/Seoul")
     public void purgeDaily() {
         int removed;
-        try { removed = purgeExpired(LocalDateTime.now(KST)); }
-        catch (DataAccessException failure) {
-            log.warn("탈퇴 회원 제재 기록 정리 실패(다음 날 다시 시도): {}", failure.getMostSpecificCause().getMessage());
+        try {
+            removed = purgeExpired(LocalDateTime.now(KST));
+        } catch (DataAccessException failure) {
+            log.warn(
+                    "탈퇴 회원 제재 기록 정리 실패(다음 날 다시 시도): {}",
+                    failure.getMostSpecificCause().getMessage());
             return;
         }
         if (removed > 0) log.info("보관 기한이 지난 탈퇴 회원 제재 기록 {}건 삭제", removed);

@@ -12,7 +12,9 @@ export function dayLabel(date) {
   return `${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}(${WEEKDAYS[day]})`;
 }
 /** 남은 날: 0 → 오늘, 1 → 내일, 그 밖 → D-n. */
-export function dueLabel(days) { return days === 0 ? '오늘' : days === 1 ? '내일' : `D-${days}`; }
+export function dueLabel(days) {
+  return days === 0 ? '오늘' : days === 1 ? '내일' : `D-${days}`;
+}
 
 /**
  * 오늘 이후 가장 가까운 일정(같은 날 일정은 한 줄로 묶음, 관심 공고 일정과 같은 normalizeScheduleEvents).
@@ -27,9 +29,13 @@ export function nextDetailEvent(events, today) {
  * 알림을 권할 만한지: 내일 이후 일정이 하나라도 남아 있어야 한다. 알림은 전날 저녁 묶음 푸시·하루 한 통 메일이라
  * 오늘이 마지막 일정이면 어느 길로도 그 일정 알림이 가지 않는다(오지 않을 알림을 약속하지 않는다).
  */
-export function alertUseful(events, today) { return normalizeScheduleEvents(events).some(event => event.date > today); }
+export function alertUseful(events, today) {
+  return normalizeScheduleEvents(events).some(event => event.date > today);
+}
 /** '당첨자 발표 12.2(화) · D-4'. */
-export function nextEventText(event) { return `${event.label} ${dayLabel(event.date)} · ${dueLabel(event.days)}`; }
+export function nextEventText(event) {
+  return `${event.label} ${dayLabel(event.date)} · ${dueLabel(event.days)}`;
+}
 
 /**
  * 공개 결과를 조회할지: 경쟁률·당첨가점은 APT 공고만 공개되고, 접수가 시작된 뒤에야 생긴다(접수 전 공고는 부르지 않는다).

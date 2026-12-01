@@ -19,14 +19,22 @@ const PLUGINS = [dayGridPlugin, interactionPlugin];
  * @param events groupCalendarSchedules 결과를 FullCalendar 이벤트 모양으로 바꾼 목록
  * @param onDatesSet 보이는 달이 바뀌면 FullCalendar가 부른다(부모가 월을 Main에 알린다)
  */
-export default function DesktopFullCalendar({ calendarRef, initialDate, events, legendCodes, showOngoingLegend = false, onEventOpen, onDatesSet }) {
-  const handleEventClick = (info) => {
+export default function DesktopFullCalendar({
+  calendarRef,
+  initialDate,
+  events,
+  legendCodes,
+  showOngoingLegend = false,
+  onEventOpen,
+  onDatesSet,
+}) {
+  const handleEventClick = info => {
     info.jsEvent?.preventDefault();
     onEventOpen(info.event.extendedProps?.group?.subscriptSeq);
   };
 
   // 말줄임된 단지명·단계·지역을 마우스 올림(title)과 스크린리더(aria-label)로 확인할 수 있게 한다.
-  const handleEventDidMount = (info) => {
+  const handleEventDidMount = info => {
     const group = info.event.extendedProps?.group;
     if (!group) return;
     const text = describeGroup(group);
@@ -36,7 +44,7 @@ export default function DesktopFullCalendar({ calendarRef, initialDate, events, 
 
   // 한 줄 렌더링: 단계 뱃지(특·1·2) + 단지명(최대 2줄) + (LH청약플러스 접수면) 'LH' + 이야기 수.
   // 'GTX운정중앙역 시티프라디움 3단지/4단지'처럼 앞부분이 같은 이름은 뒤의 단지 번호가 보이도록 2줄까지 펼친다.
-  const renderEventContent = (eventInfo) => {
+  const renderEventContent = eventInfo => {
     const group = eventInfo.event.extendedProps?.group;
     if (!group) return null;
     const meta = rceptSeMeta(group.primaryRceptSe);
@@ -44,7 +52,11 @@ export default function DesktopFullCalendar({ calendarRef, initialDate, events, 
       <div className={`tc-event${group.ongoing ? ' is-ongoing' : ''}`} style={{ '--tc-accent': meta.accent }}>
         <StageBadges group={group} />
         <span className="tc-title">{group.houseNm}</span>
-        {receiptTag(group) && <span className="tc-receipt" aria-hidden="true">LH</span>}
+        {receiptTag(group) && (
+          <span className="tc-receipt" aria-hidden="true">
+            LH
+          </span>
+        )}
         {group.commentCount > 0 && <span className="tc-count">{group.commentCount}</span>}
       </div>
     );
@@ -54,11 +66,17 @@ export default function DesktopFullCalendar({ calendarRef, initialDate, events, 
     <Box className="subscription-calendar-wrapper">
       {legendCodes.length > 0 && (
         <Box className="tc-legend" component="ul" aria-label="공급 유형 범례">
-          {legendCodes.map((code) => {
+          {legendCodes.map(code => {
             const meta = rceptSeMeta(code);
             return (
               <li key={code}>
-                <span className="tc-badge is-active" style={{ '--tc-accent': meta.accent, '--tc-text': meta.text }} aria-hidden="true">{meta.short}</span>
+                <span
+                  className="tc-badge is-active"
+                  style={{ '--tc-accent': meta.accent, '--tc-text': meta.text }}
+                  aria-hidden="true"
+                >
+                  {meta.short}
+                </span>
                 {meta.label}
               </li>
             );

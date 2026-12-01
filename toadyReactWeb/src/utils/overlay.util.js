@@ -33,7 +33,7 @@ export function resolveOverlayUpdate(locationState, id, next) {
   return {
     type: 'navigate',
     state: { ...locationState, overlayLayers: resolved ? [...remaining, { id, value: resolved }] : remaining },
-    replace: Boolean(layer)
+    replace: Boolean(layer),
   };
 }
 
@@ -58,7 +58,12 @@ export function liftedOverlayStates(state, id, value, liftIds) {
   const lifted = layers.filter(item => liftIds.includes(item.id));
   const base = layers.filter(item => !liftIds.includes(item.id) && item.id !== id);
   const opened = [...base, { id, value }];
-  return lifted.length ? [{ ...state, overlayLayers: opened }, { ...state, overlayLayers: [...opened, ...lifted] }] : null;
+  return lifted.length
+    ? [
+        { ...state, overlayLayers: opened },
+        { ...state, overlayLayers: [...opened, ...lifted] },
+      ]
+    : null;
 }
 
 /**
@@ -83,7 +88,7 @@ export function stackedDetailState(state, dropIds = []) {
   return {
     ...state,
     overlayLayers: (state.overlayLayers || []).filter(layer => !dropIds.includes(layer.id)),
-    detailStackSteps: detailCloseSteps(state)
+    detailStackSteps: detailCloseSteps(state),
   };
 }
 

@@ -8,11 +8,12 @@ import org.springframework.web.util.HtmlUtils;
  * 가입 인증(CertifyService)·비밀번호 재설정(AccountService)에서 본문을 만들 때 쓴다.
  */
 public final class EmailTemplates {
-    private EmailTemplates() { }
+    private EmailTemplates() {}
 
     /** 가입 인증 메일. 버튼 링크와 복사용 주소를 함께 넣는다(링크 24시간 유효). */
     public static String accountVerification(String nickname, String url, String domain) {
-        String body = """
+        String body =
+                """
                 <p style="margin:0 0 12px;color:#334155;font-size:16px;line-height:1.8;">%s님, 안녕하세요.</p>
                 <p style="margin:0;color:#64748b;font-size:15px;line-height:1.8;">TOADY 회원가입을 마무리하려면 아래 버튼을 눌러 이메일을 인증해 주세요.</p>
                 <table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0;"><tr><td bgcolor="#0f172a" style="border-radius:10px;">
@@ -23,13 +24,15 @@ public final class EmailTemplates {
                   <p style="margin:0 0 8px;color:#94a3b8;font-size:12px;line-height:1.7;">버튼이 열리지 않으면 아래 주소를 복사해 브라우저에 붙여 넣어 주세요.</p>
                   <a href="%s" style="color:#475569;font-size:12px;line-height:1.7;word-break:break-all;">%s</a>
                 </div>
-                """.formatted(html(nickname), html(url), html(url), html(url));
+                """
+                        .formatted(html(nickname), html(url), html(url), html(url));
         return frame("이메일을 인증해 주세요", "TOADY 가입을 완료하는 마지막 단계입니다. 인증 링크는 24시간 동안 유효합니다.", body, domain);
     }
 
     /** 비밀번호 재설정 메일. 화면에 입력할 인증 코드를 보여 준다(10분 유효). */
     public static String passwordReset(String nickname, String code, String domain) {
-        String body = """
+        String body =
+                """
                 <p style="margin:0 0 12px;color:#334155;font-size:16px;line-height:1.8;">%s님, 안녕하세요.</p>
                 <p style="margin:0;color:#64748b;font-size:15px;line-height:1.8;">비밀번호 변경 화면에 아래 인증코드를 입력해 주세요.</p>
                 <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="margin:28px 0;"><tr><td align="center" bgcolor="#f1f5f9" style="padding:24px 12px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -37,7 +40,8 @@ public final class EmailTemplates {
                   <code style="display:block;color:#0f172a;font-family:Consolas,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:1px;line-height:1.8;word-break:break-all;">%s</code>
                 </td></tr></table>
                 <p style="margin:0;color:#475569;font-size:13px;line-height:1.8;">인증코드는 <strong>발급 후 10분</strong> 동안 사용할 수 있습니다.<br>계정 보호를 위해 이 코드를 다른 사람에게 알려주지 마세요.</p>
-                """.formatted(html(nickname), html(code));
+                """
+                        .formatted(html(nickname), html(code));
         return frame("비밀번호를 재설정해 주세요", "비밀번호 재설정 인증코드를 안내합니다. 10분 안에 입력해 주세요.", body, domain);
     }
 
@@ -63,8 +67,11 @@ public final class EmailTemplates {
                     </table>
                   </td></tr></table>
                 </body></html>
-                """.formatted(html(title), html(preview), html(title), body, html(domain));
+                """
+                .formatted(html(title), html(preview), html(title), body, html(domain));
     }
     // null을 빈 문자열로 바꾸고 < > & " 같은 문자를 HTML 엔티티로 바꿔 태그 주입을 막는다
-    private static String html(String value) { return HtmlUtils.htmlEscape(value == null ? "" : value); }
+    private static String html(String value) {
+        return HtmlUtils.htmlEscape(value == null ? "" : value);
+    }
 }

@@ -14,18 +14,23 @@ import java.time.ZoneId
  */
 // @SpringBootApplication: com.toady.admin 아래의 @Service·@Controller·@Configuration 등을 찾아 빈으로 등록하고 자동 설정을 켠다.
 // Kotlin에서는 내용이 없는 클래스도 이렇게 선언만 해 두면 된다.
-@SpringBootApplication
-class ToadyAdminApplication
+@SpringBootApplication class ToadyAdminApplication
 
 /** 시작점. runApplication은 SpringApplication.run의 Kotlin용 짧은 표현이다. */
 fun main(args: Array<String>) {
-	runApplication<ToadyAdminApplication>(*args)
+    runApplication<ToadyAdminApplication>(*args)
 }
 
 /** 목록 한 페이지. 회원·댓글·공고 목록이 같은 모양(pages는 화면 페이지 이동용)을 쓴다. */
-data class Page<T>(val items: List<T>, val total: Long, val page: Int, val size: Int) {
-	// get()을 붙인 속성이라 읽을 때마다 계산한다. 0건이어도 화면에는 1페이지로 보인다.
-	val pages get() = maxOf(1, ((total + size - 1) / size).toInt())
+data class Page<T>(
+    val items: List<T>,
+    val total: Long,
+    val page: Int,
+    val size: Int,
+) {
+    // get()을 붙인 속성이라 읽을 때마다 계산한다. 0건이어도 화면에는 1페이지로 보인다.
+    val pages
+        get() = maxOf(1, ((total + size - 1) / size).toInt())
 }
 
 /** 검색어를 부분 일치 LIKE 값으로 바꾼다. %·_·\ 는 글자 그대로 찾도록 이스케이프한다. */
@@ -33,7 +38,9 @@ fun likeContains(keyword: String): String = "%" + keyword.replace("\\", "\\\\").
 
 /** 서버 OS 시간대와 무관하게 화면·집계 날짜를 한국시간으로 맞춘다. object는 인스턴스가 하나뿐인 Kotlin 싱글턴이다. */
 object Kst {
-	val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
-	fun today(): LocalDate = LocalDate.now(ZONE)
-	fun now(): LocalDateTime = LocalDateTime.now(ZONE)
+    val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
+
+    fun today(): LocalDate = LocalDate.now(ZONE)
+
+    fun now(): LocalDateTime = LocalDateTime.now(ZONE)
 }

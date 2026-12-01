@@ -16,20 +16,28 @@ export function DetailBodySkeleton() {
     <Box role="status" aria-label="공고 상세 정보를 불러오는 중" aria-busy="true" sx={{ pt: 0.5 }}>
       {/* 조사 탭(정보·실거래 등) 자리 */}
       <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-        {[72, 88, 64, 80].map((width, index) => <Skeleton key={index} variant="rounded" width={width} height={30} sx={{ ...block, borderRadius: 4 }} />)}
+        {[72, 88, 64, 80].map((width, index) => (
+          <Skeleton key={index} variant="rounded" width={width} height={30} sx={{ ...block, borderRadius: 4 }} />
+        ))}
       </Box>
       {/* 핵심 요약 카드 */}
       <Skeleton variant="rounded" height={92} sx={{ ...block, mb: 2 }} />
       {/* 청약 일정 단계 */}
       <Skeleton variant="text" width={110} height={26} sx={{ mb: 1 }} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 1, mb: 2.5 }}>
-        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} variant="rounded" height={64} sx={block} />)}
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 1, mb: 2.5 }}
+      >
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} variant="rounded" height={64} sx={block} />
+        ))}
       </Box>
       {/* 공급 주택형 표 */}
       <Skeleton variant="text" width={130} height={26} sx={{ mb: 1 }} />
       {Array.from({ length: 4 }, (_, index) => (
         <Box key={index} sx={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr', gap: 1, mb: 1 }}>
-          {Array.from({ length: 4 }, (__, cell) => <Skeleton key={cell} variant="rounded" height={28} sx={{ ...block, borderRadius: 1 }} />)}
+          {Array.from({ length: 4 }, (__, cell) => (
+            <Skeleton key={cell} variant="rounded" height={28} sx={{ ...block, borderRadius: 1 }} />
+          ))}
         </Box>
       ))}
     </Box>

@@ -3,6 +3,7 @@ package com.toady.web.app.user.controller;
 import com.toady.web.core.response.ResData;
 import com.toady.web.core.security.TokenVersions;
 import com.toady.web.core.security.service.CustomUserDetails;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -10,8 +11,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 서버 로그아웃. 회원의 토큰 버전(TB_USER.TOKEN_VERSION, database.sql 33번)을 올려 이미 발급한 토큰을 모두 무효로 만든다.
@@ -28,7 +27,9 @@ import java.util.Map;
 public class AuthController {
     private final TokenVersions tokenVersions;
 
-    public AuthController(TokenVersions tokenVersions) { this.tokenVersions = tokenVersions; }
+    public AuthController(TokenVersions tokenVersions) {
+        this.tokenVersions = tokenVersions;
+    }
 
     /** 로그아웃(이 회원의 모든 토큰 무효). */
     // @PostMapping: 두 주소 모두 같은 처리
@@ -40,11 +41,15 @@ public class AuthController {
                 revoked = tokenVersions.bump(user.getUserSeq());
             } catch (org.springframework.dao.DataAccessException failure) {
                 // 일시적인 DB 오류. 화면 로그아웃은 그대로 진행하고, 다른 기기 토큰은 끊지 못했다고 알린다(loggedOutEverywhere=false)
-                log.warn("로그아웃 토큰 버전 올리기 실패: userSeq={}, {}", user.getUserSeq(), failure.getMostSpecificCause().getMessage());
+                log.warn(
+                        "로그아웃 토큰 버전 올리기 실패: userSeq={}, {}",
+                        user.getUserSeq(),
+                        failure.getMostSpecificCause().getMessage());
             }
             log.info("로그아웃: userSeq={}, 토큰 무효화={}", user.getUserSeq(), revoked);
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ResData.of(Map.of("loggedOutEverywhere", revoked), "SUCCESS", "로그아웃했어요."));
     }
 }

@@ -21,7 +21,9 @@ import '@/features/account/account.css';
 function readId() {
   try {
     return ensureVisitorId(window.localStorage, () => crypto.randomUUID());
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export default function MyVisitorIdPage() {
@@ -32,9 +34,17 @@ export default function MyVisitorIdPage() {
   const idRef = useRef(null);
 
   useEffect(() => {
-    updatePageSeo({ title: '내 방문자 ID | TOADY', description: '이 브라우저의 익명 방문자 ID', path: '/my-visitor-id' });
+    updatePageSeo({
+      title: '내 방문자 ID | TOADY',
+      description: '이 브라우저의 익명 방문자 ID',
+      path: '/my-visitor-id',
+    });
     const restoreRobots = setPageRobots('noindex, nofollow');
-    return () => { restoreRobots(); resetDefaultSeo(); clearTimeout(timer.current); };
+    return () => {
+      restoreRobots();
+      resetDefaultSeo();
+      clearTimeout(timer.current);
+    };
   }, []);
 
   // 복사: 클립보드가 막힌 브라우저(앱 안 브라우저 등)는 글자를 선택해 직접 복사할 수 있게 한다.
@@ -45,36 +55,81 @@ export default function MyVisitorIdPage() {
       setCopied('ok');
     } catch {
       const range = document.createRange();
-      if (idRef.current) { range.selectNodeContents(idRef.current); const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range); }
+      if (idRef.current) {
+        range.selectNodeContents(idRef.current);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
       setCopied('manual');
     }
     timer.current = setTimeout(() => setCopied(null), 3000);
   };
 
-  return <Box className="account-page" sx={{ px: { xs: 2, sm: 0 } }}>
-    <header className="account-hero">
-      <span className="account-eyebrow">VISITOR ID</span>
-      <h1>내 방문자 ID</h1>
-      <p>이 브라우저에만 저장된 무작위 값이에요. 회원 정보·이름과 연결되지 않아요.</p>
-    </header>
-    <section className="account-card">
-      {visitorId ? <>
-        <Box ref={idRef} component="code" aria-label="방문자 ID"
-          sx={{ display: 'block', p: 1.5, mb: 1.5, borderRadius: 2, bgcolor: '#f1f5f9', border: '1px solid #e2e8f0',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: { xs: 14, sm: 16 }, fontWeight: 700,
-            color: '#0f172a', wordBreak: 'break-all', userSelect: 'all' }}>
-          {visitorId}
-        </Box>
-        <Button variant="contained" disableElevation fullWidth startIcon={copied === 'ok' ? <CheckRounded /> : <ContentCopyRounded />} onClick={copy}>
-          {copied === 'ok' ? '복사했어요' : 'ID 복사'}
-        </Button>
-        <Box role="status" aria-live="polite" sx={{ minHeight: 20, mt: 1, fontSize: 13, color: copied === 'manual' ? '#b45309' : '#64748b' }}>
-          {copied === 'manual' ? '자동 복사가 막혀 있어요. 선택된 ID를 길게 눌러 직접 복사해 주세요.' : ''}
-        </Box>
-        <p style={{ color: '#475569', lineHeight: 1.6 }}>관리자 화면 대시보드의 ‘내 방문 제외’에 이 ID를 붙여 넣어 등록하면, 이 브라우저의 방문이 지표에서 빠져요.</p>
-      </> : <Alert severity="warning">이 브라우저는 저장소가 막혀 있어(비공개 모드 등) 방문자 ID를 만들 수 없어요. 일반 창에서 다시 열어 주세요.</Alert>}
-    </section>
-    <p style={{ color: '#94a3b8', fontSize: 12, lineHeight: 1.6 }}>브라우저 데이터를 지우거나 다른 브라우저·기기를 쓰면 ID가 달라져요. 그때는 새 ID를 다시 등록해 주세요. · 이 화면 방문은 지표에 들어가지 않아요.</p>
-    <Button component={Link} to="/" size="small">청약 캘린더로</Button>
-  </Box>;
+  return (
+    <Box className="account-page" sx={{ px: { xs: 2, sm: 0 } }}>
+      <header className="account-hero">
+        <span className="account-eyebrow">VISITOR ID</span>
+        <h1>내 방문자 ID</h1>
+        <p>이 브라우저에만 저장된 무작위 값이에요. 회원 정보·이름과 연결되지 않아요.</p>
+      </header>
+      <section className="account-card">
+        {visitorId ? (
+          <>
+            <Box
+              ref={idRef}
+              component="code"
+              aria-label="방문자 ID"
+              sx={{
+                display: 'block',
+                p: 1.5,
+                mb: 1.5,
+                borderRadius: 2,
+                bgcolor: '#f1f5f9',
+                border: '1px solid #e2e8f0',
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                fontSize: { xs: 14, sm: 16 },
+                fontWeight: 700,
+                color: '#0f172a',
+                wordBreak: 'break-all',
+                userSelect: 'all',
+              }}
+            >
+              {visitorId}
+            </Box>
+            <Button
+              variant="contained"
+              disableElevation
+              fullWidth
+              startIcon={copied === 'ok' ? <CheckRounded /> : <ContentCopyRounded />}
+              onClick={copy}
+            >
+              {copied === 'ok' ? '복사했어요' : 'ID 복사'}
+            </Button>
+            <Box
+              role="status"
+              aria-live="polite"
+              sx={{ minHeight: 20, mt: 1, fontSize: 13, color: copied === 'manual' ? '#b45309' : '#64748b' }}
+            >
+              {copied === 'manual' ? '자동 복사가 막혀 있어요. 선택된 ID를 길게 눌러 직접 복사해 주세요.' : ''}
+            </Box>
+            <p style={{ color: '#475569', lineHeight: 1.6 }}>
+              관리자 화면 대시보드의 ‘내 방문 제외’에 이 ID를 붙여 넣어 등록하면, 이 브라우저의 방문이 지표에서 빠져요.
+            </p>
+          </>
+        ) : (
+          <Alert severity="warning">
+            이 브라우저는 저장소가 막혀 있어(비공개 모드 등) 방문자 ID를 만들 수 없어요. 일반 창에서 다시 열어 주세요.
+          </Alert>
+        )}
+      </section>
+      <p style={{ color: '#94a3b8', fontSize: 12, lineHeight: 1.6 }}>
+        브라우저 데이터를 지우거나 다른 브라우저·기기를 쓰면 ID가 달라져요. 그때는 새 ID를 다시 등록해 주세요. · 이 화면
+        방문은 지표에 들어가지 않아요.
+      </p>
+      <Button component={Link} to="/" size="small">
+        청약 캘린더로
+      </Button>
+    </Box>
+  );
 }

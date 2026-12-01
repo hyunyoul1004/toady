@@ -24,7 +24,7 @@ export default function PushBootstrap() {
   // 최신 navigate는 ref로만 참조하고 아래 effect는 처음 한 번만 실행한다.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  const userSeq = useAuthStore(s => s.isAuthenticated ? s.user?.userSeq ?? null : null);
+  const userSeq = useAuthStore(s => (s.isAuthenticated ? (s.user?.userSeq ?? null) : null));
   const guestIds = useGuestFavoriteIds();
   // userSeq처럼 selector를 넘기면 그 값이 바뀔 때만 다시 그린다. usePushStore()처럼 비우면 스토어 전체를 받는다.
   const { status, subscribed, endpoint, scope } = usePushStore();
@@ -34,18 +34,29 @@ export default function PushBootstrap() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     // 서비스 워커가 없는 브라우저(일부 인앱 브라우저·사생활 보호 창)도 상태를 확정해야 알림 설정 창이 로딩에 머물지 않고 안내를 보여 준다.
-    if (!('serviceWorker' in navigator) || !window.isSecureContext) { usePushStore.getState().init(); return; }
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* 알림만 제한되고 서비스 이용에는 영향 없음 */ })
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+      usePushStore.getState().init();
+      return;
+    }
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/' })
+      .catch(() => {
+        /* 알림만 제한되고 서비스 이용에는 영향 없음 */
+      })
       .finally(() => usePushStore.getState().init());
     const onMessage = event => {
       if (event.data?.type !== 'toady-push-open') return;
       const path = appPath(event.data.url, window.location.origin);
       if (!path) return;
       // 서버가 그리는 페이지(/areas 등)는 앱 라우터에 없으므로 전체 페이지로 이동한다.
-      if (!isSpaPath(path, window.location.origin)) { window.location.assign(path); return; }
+      if (!isSpaPath(path, window.location.origin)) {
+        window.location.assign(path);
+        return;
+      }
       // 앱 안 이동이므로 상세에 표식(state)을 붙여 '직접 진입' 처리를 건너뛰고, 뒤로가기가 보던 화면으로 돌아가게 한다.
       // 상세를 다른 화면에서 열면 그 상세의 목록 주소를 한 단계 먼저 쌓는다(탭 다시 누르기·뒤로가기가 그 목록으로 닫히게).
-      for (const [to, state] of notificationEntries(path, window.location.pathname + window.location.search)) navigateRef.current(to, state ? { state } : undefined);
+      for (const [to, state] of notificationEntries(path, window.location.pathname + window.location.search))
+        navigateRef.current(to, state ? { state } : undefined);
     };
     // 정리(cleanup) 함수: 컴포넌트가 사라지거나 effect가 다시 돌기 전에 React가 부른다. 등록한 리스너를 떼어 중복을 막는다.
     navigator.serviceWorker.addEventListener('message', onMessage);
@@ -53,17 +64,33 @@ export default function PushBootstrap() {
   }, []);
 
   // getState(): 훅이 아니라 스토어 값을 바로 읽거나 액션을 부르는 방법. effect·이벤트 처리기처럼 렌더 밖에서 쓴다.
-  useEffect(() => { usePushStore.getState().setFavoriteIds(guestKey ? guestKey.split(',') : []); }, [guestKey]);
+  useEffect(() => {
+    usePushStore.getState().setFavoriteIds(guestKey ? guestKey.split(',') : []);
+  }, [guestKey]);
 
   useEffect(() => {
     if (status !== 'ready' || !subscribed || !endpoint) return;
-    const key = scopeKey({ endpoint, userSeq, favorites: scope.favorites, areas: scope.areas, favoriteIds: guestKey ? guestKey.split(',') : [] });
+    const key = scopeKey({
+      endpoint,
+      userSeq,
+      favorites: scope.favorites,
+      areas: scope.areas,
+      favoriteIds: guestKey ? guestKey.split(',') : [],
+    });
     // 마지막으로 서버에 저장한 범위와 같으면 다시 보내지 않는다(새로고침마다 저장 요청이 가지 않게).
-    let last = null; try { last = localStorage.getItem(SYNCED_KEY); } catch { /* 무시 */ }
+    let last = null;
+    try {
+      last = localStorage.getItem(SYNCED_KEY);
+    } catch {
+      /* 무시 */
+    }
     if (key === last) return;
     // 저장·삭제가 연달아 일어나도 마지막 상태만 보내도록 잠시 모은다.
     const timer = setTimeout(() => {
-      usePushStore.getState().save(scope).catch(() => {});
+      usePushStore
+        .getState()
+        .save(scope)
+        .catch(() => {});
     }, 800);
     return () => clearTimeout(timer);
   }, [status, subscribed, endpoint, userSeq, guestKey, scope]);

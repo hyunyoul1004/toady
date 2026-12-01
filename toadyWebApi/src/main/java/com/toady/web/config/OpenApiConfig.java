@@ -15,9 +15,10 @@ public class OpenApiConfig {
     // @Bean: 메서드가 돌려준 객체를 스프링이 빈으로 등록해 관리한다
     @Bean
     public OpenAPI toadyOpenApi() {
-        return new OpenAPI().info(new Info()
-                .title("Toady API")
-                .description("분양 공고 및 커뮤니티 API")
-                .version("1.0.0"));
+        return new OpenAPI()
+                .info(new Info()
+                        .title("Toady API")
+                        .description("분양 공고 및 커뮤니티 API")
+                        .version("1.0.0"));
     }
 }

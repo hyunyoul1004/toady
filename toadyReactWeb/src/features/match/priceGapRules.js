@@ -14,7 +14,8 @@ const MIN_NEW_TRADES = 3;
  * 서버 PriceGapRules.landLease와 같은 규칙: 주택명에 '토지임대부'(띄어쓰기 무관)가 있으면 제외.
  */
 export const isLandLease = name => /토지\s*임대\s*부/.test(String(name || ''));
-export const LAND_LEASE_TEXT = '토지임대부 공고라 주변 아파트 매매가와 직접 비교하지 않아요. 토지는 임대(월 임대료 별도)라 같은 기준이 아니에요.';
+export const LAND_LEASE_TEXT =
+  '토지임대부 공고라 주변 아파트 매매가와 직접 비교하지 않아요. 토지는 임대(월 임대료 별도)라 같은 기준이 아니에요.';
 
 /** 비교 한 줄의 신뢰도. 같은 동·신축 거래가 많을수록 높다. */
 export function confidenceOf(row) {
@@ -27,22 +28,43 @@ export const CONFIDENCE_TEXT = { high: '신뢰도 높음', medium: '신뢰도 �
 
 /** 주택형(전용면적 반올림)별 비교 행. basis: 'new'(10년 이내 준공) 또는 'all'. 거래가 없는 면적은 뺀다. */
 export function gapRows(units = [], stats = [], preferred = 'auto') {
-  return stats.filter(stat => stat && stat.count > 0).map(stat => {
-    const area = Math.round(Number(stat.area));
-    const supply = Math.max(0, ...units.filter(unit => Math.round(unit.area) === area).map(unit => unit.amountManwon).filter(value => Number.isFinite(value) && value > 0));
-    if (!supply) return null;
-    const hasNew = stat.newCount >= MIN_NEW_TRADES;
-    const basis = preferred === 'all' || !hasNew ? 'all' : 'new';
-    const median = basis === 'new' ? stat.newMedian : stat.median;
-    const q1 = (basis === 'new' ? stat.newQ1 : stat.q1) || median;
-    const q3 = (basis === 'new' ? stat.newQ3 : stat.q3) || median;
-    const row = {
-      area, supply, scope: stat.scope, count: stat.count, basis, hasNew, basisCount: basis === 'new' ? stat.newCount : stat.count,
-      median, q1, q3, diff: median - supply, diffLow: q1 - supply, diffHigh: q3 - supply,
-      newMedian: stat.newCount >= 2 ? stat.newMedian : 0, newCount: stat.newCount
-    };
-    return { ...row, confidence: confidenceOf(row) };
-  }).filter(Boolean);
+  return stats
+    .filter(stat => stat && stat.count > 0)
+    .map(stat => {
+      const area = Math.round(Number(stat.area));
+      const supply = Math.max(
+        0,
+        ...units
+          .filter(unit => Math.round(unit.area) === area)
+          .map(unit => unit.amountManwon)
+          .filter(value => Number.isFinite(value) && value > 0)
+      );
+      if (!supply) return null;
+      const hasNew = stat.newCount >= MIN_NEW_TRADES;
+      const basis = preferred === 'all' || !hasNew ? 'all' : 'new';
+      const median = basis === 'new' ? stat.newMedian : stat.median;
+      const q1 = (basis === 'new' ? stat.newQ1 : stat.q1) || median;
+      const q3 = (basis === 'new' ? stat.newQ3 : stat.q3) || median;
+      const row = {
+        area,
+        supply,
+        scope: stat.scope,
+        count: stat.count,
+        basis,
+        hasNew,
+        basisCount: basis === 'new' ? stat.newCount : stat.count,
+        median,
+        q1,
+        q3,
+        diff: median - supply,
+        diffLow: q1 - supply,
+        diffHigh: q3 - supply,
+        newMedian: stat.newCount >= 2 ? stat.newMedian : 0,
+        newCount: stat.newCount,
+      };
+      return { ...row, confidence: confidenceOf(row) };
+    })
+    .filter(Boolean);
 }
 
 /** 요약에 쓸 대표 주택형: 신뢰도가 높은 순, 같으면 거래가 많은 순, 같으면 국민평형(84㎡)에 가까운 순. '참고'만 있으면 null. */
@@ -50,7 +72,12 @@ export function representative(rows = []) {
   const rank = { high: 2, medium: 1, low: 0 };
   const usable = rows.filter(row => row.confidence !== 'low');
   if (!usable.length) return null;
-  return [...usable].sort((a, b) => rank[b.confidence] - rank[a.confidence] || b.basisCount - a.basisCount || Math.abs(a.area - 84) - Math.abs(b.area - 84))[0];
+  return [...usable].sort(
+    (a, b) =>
+      rank[b.confidence] - rank[a.confidence] ||
+      b.basisCount - a.basisCount ||
+      Math.abs(a.area - 84) - Math.abs(b.area - 84)
+  )[0];
 }
 
 /** 1천만원 단위로 반올림한 짧은 금액(공통 compact 표기): 12,345 → '1.2억', 4,800 → '5,000만원'. */
@@ -65,7 +92,8 @@ export function roughEok(manwon) {
  */
 export function gapTone(row) {
   if (!row) return 'same';
-  const low = Math.min(row.diffLow, row.diffHigh), high = Math.max(row.diffLow, row.diffHigh);
+  const low = Math.min(row.diffLow, row.diffHigh),
+    high = Math.max(row.diffLow, row.diffHigh);
   if (Math.round(Math.max(Math.abs(low), Math.abs(high)) / 1000) === 0) return 'same';
   if (low > 0) return 'below';
   if (high < 0) return 'above';
@@ -77,9 +105,11 @@ export function gapText(row) {
   if (!row) return '';
   const tone = gapTone(row);
   if (tone === 'same') return '주변 시세와 비슷해요';
-  const low = Math.min(row.diffLow, row.diffHigh), high = Math.max(row.diffLow, row.diffHigh);
+  const low = Math.min(row.diffLow, row.diffHigh),
+    high = Math.max(row.diffLow, row.diffHigh);
   const below = tone === 'below';
-  const a = roughEok(Math.abs(below ? low : high)), b = roughEok(Math.abs(below ? high : low));
+  const a = roughEok(Math.abs(below ? low : high)),
+    b = roughEok(Math.abs(below ? high : low));
   const word = below ? '낮아요' : '높아요';
   if (a === '0원') return `최대 약 ${b} ${word}`;
   return `${a === b ? `약 ${a}` : `약 ${a}~${b}`} ${word}`;
@@ -96,8 +126,9 @@ export function gapBadge(gap) {
 }
 /** 줍줍 정렬: 'gap'이면 시세보다 많이 낮은 순(비교가 없는 공고는 뒤), 아니면 접수 상태·날짜 순. */
 export function sortZupzup(items = [], sort = 'date') {
-  const byDate = (a, b) => (a.status === 'OPEN' ? 0 : 1) - (b.status === 'OPEN' ? 0 : 1)
-    || String(a.status === 'OPEN' ? a.end : a.start).localeCompare(String(b.status === 'OPEN' ? b.end : b.start));
+  const byDate = (a, b) =>
+    (a.status === 'OPEN' ? 0 : 1) - (b.status === 'OPEN' ? 0 : 1) ||
+    String(a.status === 'OPEN' ? a.end : a.start).localeCompare(String(b.status === 'OPEN' ? b.end : b.start));
   if (sort !== 'gap') return [...items].sort(byDate);
   const saving = item => (item.gap ? Math.min(item.gap.diffLow, item.gap.diffHigh) : Number.NEGATIVE_INFINITY);
   return [...items].sort((a, b) => saving(b) - saving(a) || byDate(a, b));

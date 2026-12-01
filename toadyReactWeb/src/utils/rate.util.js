@@ -3,7 +3,14 @@
  * 12.345 → '12.35 : 1', 21 → '21 : 1', 3.5 → '3.5 : 1', 1,249.5 → '1,250 : 1'. 숫자가 아니면 빈 문자열.
  */
 export function rateNumber(value) {
-  const number = typeof value === 'number' ? value : Number(String(value ?? '').replaceAll(',', '').trim());
+  const number =
+    typeof value === 'number'
+      ? value
+      : Number(
+          String(value ?? '')
+            .replaceAll(',', '')
+            .trim()
+        );
   if (value === null || value === undefined || value === '' || !Number.isFinite(number)) return '';
   return number >= 100
     ? Math.round(number).toLocaleString('ko-KR')

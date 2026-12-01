@@ -6,13 +6,33 @@ export function pollView(data) {
   const total = Number(data.total) || 0;
   const options = data.labels.map((label, index) => {
     const count = Number(data.counts[index]) || 0;
-    return { index, label, count, percent: total ? Math.round((count / total) * 100) : 0, mine: data.myChoice === index, actual: data.actualChoice === index };
+    return {
+      index,
+      label,
+      count,
+      percent: total ? Math.round((count / total) * 100) : 0,
+      mine: data.myChoice === index,
+      actual: data.actualChoice === index,
+    };
   });
   // 가장 많이 고른 구간(동률이면 앞의 것). 아무도 고르지 않았으면 null.
-  const top = options.reduce((best, option) => option.count > (best?.count ?? 0) ? option : best, null);
+  const top = options.reduce((best, option) => (option.count > (best?.count ?? 0) ? option : best), null);
   // 실제 결과 구간을 고른 사람 비율 = 맞힌 비율.
-  const hitPercent = data.actualChoice === null || data.actualChoice === undefined || !total ? null : Math.round(((Number(data.counts[data.actualChoice]) || 0) / total) * 100);
-  return { open: Boolean(data.open), total, voted: data.myChoice !== null && data.myChoice !== undefined, closesOn: data.closesOn, actualRate: data.actualRate ?? null, actualChoice: data.actualChoice ?? null, options, top, hitPercent };
+  const hitPercent =
+    data.actualChoice === null || data.actualChoice === undefined || !total
+      ? null
+      : Math.round(((Number(data.counts[data.actualChoice]) || 0) / total) * 100);
+  return {
+    open: Boolean(data.open),
+    total,
+    voted: data.myChoice !== null && data.myChoice !== undefined,
+    closesOn: data.closesOn,
+    actualRate: data.actualRate ?? null,
+    actualChoice: data.actualChoice ?? null,
+    options,
+    top,
+    hitPercent,
+  };
 }
 /** 경쟁률 표기는 공통 규칙(utils/rate.util)을 따른다. */
 export const formatRate = rate => formatCompetitionRate(rate);

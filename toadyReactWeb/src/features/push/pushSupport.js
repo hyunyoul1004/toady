@@ -17,7 +17,11 @@ export function detectPlatform(nav = {}, win = {}) {
   const ios = /iPhone|iPad|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   const version = ua.match(/(?:iPhone|CPU) OS (\d+)_(\d+)/);
   let standalone = nav.standalone === true;
-  try { standalone ||= Boolean(win.matchMedia?.('(display-mode: standalone)').matches); } catch { /* 지원하지 않는 브라우저 */ }
+  try {
+    standalone ||= Boolean(win.matchMedia?.('(display-mode: standalone)').matches);
+  } catch {
+    /* 지원하지 않는 브라우저 */
+  }
   const inApp = IN_APP.test(ua);
   return {
     ios,
@@ -25,7 +29,7 @@ export function detectPlatform(nav = {}, win = {}) {
     standalone,
     inApp,
     safari: ios && !inApp && !/CriOS|FxiOS|EdgiOS|OPiOS|Whale/.test(ua),
-    api: Boolean(win.isSecureContext && nav.serviceWorker && win.PushManager && win.Notification)
+    api: Boolean(win.isSecureContext && nav.serviceWorker && win.PushManager && win.Notification),
   };
 }
 
@@ -34,7 +38,8 @@ export function detectPlatform(nav = {}, win = {}) {
  * ios-old: iOS 16.4 미만 / in-app: 카카오톡 등 앱 안 브라우저 / unsupported: 그 밖의 미지원 브라우저
  */
 export function pushMode(p) {
-  if (p.ios && p.iosVersion && (p.iosVersion[0] < 16 || (p.iosVersion[0] === 16 && p.iosVersion[1] < 4))) return 'ios-old';
+  if (p.ios && p.iosVersion && (p.iosVersion[0] < 16 || (p.iosVersion[0] === 16 && p.iosVersion[1] < 4)))
+    return 'ios-old';
   if (p.api && (!p.ios || p.standalone)) return 'ready';
   if (p.ios && !p.standalone) return p.safari ? 'ios-home' : 'ios-safari';
   if (p.inApp) return 'in-app';
@@ -56,17 +61,35 @@ export function appPath(url, origin) {
   try {
     const parsed = new URL(url, origin);
     return parsed.origin === origin ? parsed.pathname + parsed.search + parsed.hash : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /**
  * 앱 라우터 안에서 바로 이동하는 경로(공고 주소는 ANNOUNCEMENT_PATH). 이 밖의 경로(/areas, /weekly, /calendar 등)는 전체 페이지 이동으로 연다.
  * 공개 주소는 웹 nginx가 사람에게 앱을 주므로 전체 이동해도 앱 화면이 열린다(.ics 등은 서버 응답). public/sw.js의 목록과 같아야 한다.
  */
-export const SPA_PATHS = ['/', '/my', '/score', '/match', '/match/zupzup', '/faq', '/this-week', '/regions', '/living-areas', '/certify', '/login', '/showSubscriptDetail', '/account', '/messages'];
+export const SPA_PATHS = [
+  '/',
+  '/my',
+  '/score',
+  '/match',
+  '/match/zupzup',
+  '/faq',
+  '/this-week',
+  '/regions',
+  '/living-areas',
+  '/certify',
+  '/login',
+  '/showSubscriptDetail',
+  '/account',
+  '/messages',
+];
 
 /** 공고 주소(/announcements/종류/번호/번호)도 앱 안에서 바로 연다. public/sw.js와 같은 식이어야 한다(테스트로 대조). */
-export const ANNOUNCEMENT_PATH = /^\/announcements\/(apt|urban|remaining|public-rental|optional)\/[A-Za-z0-9_-]{1,40}\/[A-Za-z0-9_-]{1,40}$/;
+export const ANNOUNCEMENT_PATH =
+  /^\/announcements\/(apt|urban|remaining|public-rental|optional)\/[A-Za-z0-9_-]{1,40}\/[A-Za-z0-9_-]{1,40}$/;
 /** 지역별 청약 주소(/regions/시·도[/시·군·구])도 앱 안의 지역 캘린더다. public/sw.js와 같은 식이어야 한다(테스트로 대조). */
 export const REGION_PATH = /^\/regions\/[^/]{1,80}(\/[^/]{1,80})?$/;
 /** 같은 출처의 SPA 경로인지(끝 슬래시는 무시). */
@@ -74,8 +97,12 @@ export function isSpaPath(url, origin) {
   try {
     const parsed = new URL(url, origin);
     const path = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, '') : parsed.pathname;
-    return parsed.origin === origin && (SPA_PATHS.includes(path) || ANNOUNCEMENT_PATH.test(path) || REGION_PATH.test(path));
-  } catch { return false; }
+    return (
+      parsed.origin === origin && (SPA_PATHS.includes(path) || ANNOUNCEMENT_PATH.test(path) || REGION_PATH.test(path))
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** 배열이 아니면 빈 배열, 배열이면 문자열 값만 남긴다(저장소·서버 값이 깨져 있어도 화면이 멈추지 않게). */
@@ -92,7 +119,13 @@ export function normalizeScope(value) {
 
 /** 구독 범위가 바뀌었을 때만 서버와 다시 맞추기 위한 비교 키. 배열이 아닌 값은 빈 목록으로 본다. */
 export function scopeKey({ endpoint, userSeq, favorites, areas = [], favoriteIds = [] } = {}) {
-  return JSON.stringify([endpoint || '', userSeq ?? null, favorites !== false, stringList(areas).sort(), userSeq ? [] : stringList(favoriteIds).sort()]);
+  return JSON.stringify([
+    endpoint || '',
+    userSeq ?? null,
+    favorites !== false,
+    stringList(areas).sort(),
+    userSeq ? [] : stringList(favoriteIds).sort(),
+  ]);
 }
 
 /** pushMode 결과별로 알림을 켤 수 없는 이유와 방법(알림 설정 창에 표시). */
@@ -101,16 +134,25 @@ export const PUSH_HELP = {
   'ios-safari': '아이폰은 Safari에서 TOADY를 열어 홈 화면에 추가해야 알림을 받을 수 있어요.',
   'ios-old': 'iOS 16.4 이상에서 알림을 받을 수 있어요. 설정 › 일반 › 소프트웨어 업데이트를 확인해 주세요.',
   'in-app': '카카오톡·네이버 등 앱 안의 브라우저에서는 알림을 받을 수 없어요. Chrome이나 Safari로 열어 주세요.',
-  unsupported: '이 브라우저는 알림을 지원하지 않아요. Chrome, Edge, Safari 최신 버전에서 이용해 주세요.'
+  unsupported: '이 브라우저는 알림을 지원하지 않아요. Chrome, Edge, Safari 최신 버전에서 이용해 주세요.',
 };
 
 /** 알림으로 연 공고 상세만 '앱 안 상세'로 표시한다(그 화면의 표식 하나). 상세가 없는 화면에 표식을 붙이면 탭 다시 누르기가 이전 화면으로 빠져나간다. */
 export function detailMarker(path) {
   const url = new URL(path, 'https://toady.invalid');
   // 공유 링크와 같은 공고 주소(/announcements/종류/번호/번호)는 메인 화면의 상세다.
-  if (/^\/announcements\/[a-z-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) return { detailOverlay: true };
+  if (/^\/announcements\/[a-z-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(url.pathname))
+    return { detailOverlay: true };
   if (!url.searchParams.get('subscriptSeq')) return null;
-  const marker = { '/': 'detailOverlay', '/showSubscriptDetail': 'detailOverlay', '/my': 'plannerDetail', '/score': 'scoreDetail', '/match': 'matchDetail', '/match/zupzup': 'matchDetail', '/this-week': 'weeklyDetail' }[url.pathname];
+  const marker = {
+    '/': 'detailOverlay',
+    '/showSubscriptDetail': 'detailOverlay',
+    '/my': 'plannerDetail',
+    '/score': 'scoreDetail',
+    '/match': 'matchDetail',
+    '/match/zupzup': 'matchDetail',
+    '/this-week': 'weeklyDetail',
+  }[url.pathname];
   return marker ? { [marker]: true } : null;
 }
 
@@ -154,12 +196,15 @@ export function notificationEntries(path, current) {
 export function openLoginOver(navigate, path) {
   const login = { overlayLayers: [{ id: 'layout', value: 'login' }] };
   const marker = detailMarker(path);
-  if (!marker) { navigate(path, { replace: true }); navigate(path, { state: login }); return; }
+  if (!marker) {
+    navigate(path, { replace: true });
+    navigate(path, { state: login });
+    return;
+  }
   navigate(detailListBase(path), { replace: true });
   navigate(path, { state: marker });
   navigate(path, { state: { ...marker, ...login } });
 }
-
 
 /**
  * 알림을 아직 켜지 않았고 켤 수 있는 환경인데 알림 설정을 한 번도 열어 보지 않았으면 true.

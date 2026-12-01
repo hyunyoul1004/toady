@@ -22,9 +22,12 @@ import { RCEPT_SE_META, groupCalendarSchedules, groupsByDate, describeStages, re
 
 // 공급 유형별 뱃지: PC 달력·공급유형 필터와 같은 색(RCEPT_SE_META)을 쓴다. 좁은 화면이라 이름만 짧게 줄인다.
 const SHORT_LABEL = { '07': '임의공급', '08': '재공급', '05': '오피스텔' };
-const RCEPT_SE_STYLE = Object.fromEntries(Object.entries(RCEPT_SE_META).map(([code, meta]) =>
-  [code, { label: SHORT_LABEL[code] || meta.label, bg: meta.tint, color: meta.text, border: meta.accent }]));
-
+const RCEPT_SE_STYLE = Object.fromEntries(
+  Object.entries(RCEPT_SE_META).map(([code, meta]) => [
+    code,
+    { label: SHORT_LABEL[code] || meta.label, bg: meta.tint, color: meta.text, border: meta.accent },
+  ])
+);
 
 const WEEKDAY_NAMES = ['월', '화', '수', '목', '금'];
 
@@ -51,7 +54,7 @@ function generateMonthWeeks(targetDate) {
     currentWeek[weekdayIndex] = {
       day,
       dateStr: dayObj.format('YYYY-MM-DD'),
-      dayText: String(day).padStart(2, '0')
+      dayText: String(day).padStart(2, '0'),
     };
 
     // 금요일이거나 월의 마지막 날이면 주차 완료
@@ -69,12 +72,25 @@ function generateMonthWeeks(targetDate) {
 // 사용자가 고른 날짜·목록 펼침을 탭(세션 저장소)에 남긴다. 다른 메뉴를 다녀오거나 달력/목록 보기를 바꿔 이 달력이 다시 그려져도
 // 같은 날짜가 선택된 채로 돌아온다(펼친 주가 바뀌면 페이지 높이가 달라져 뒤로가기 스크롤 복원도 어긋난다). 달이 다르면 쓰지 않는다.
 // 지역 캘린더(/regions/…)와 첫 화면 캘린더는 따로 기억한다(한쪽에서 고른 날짜·접힘이 다른 쪽에 남지 않게).
-const pickKey = () => { const path = typeof window === 'undefined' ? '' : window.location.pathname; return `toady.calendarPick:${path.startsWith('/regions/') ? path : 'home'}`; };
+const pickKey = () => {
+  const path = typeof window === 'undefined' ? '' : window.location.pathname;
+  return `toady.calendarPick:${path.startsWith('/regions/') ? path : 'home'}`;
+};
 function readPick(month) {
-  try { const saved = JSON.parse(sessionStorage.getItem(pickKey()) || 'null'); return saved && saved.month === month && /^\d{4}-\d{2}-\d{2}$/.test(saved.date || '') ? saved : null; }
-  catch { return null; }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(pickKey()) || 'null');
+    return saved && saved.month === month && /^\d{4}-\d{2}-\d{2}$/.test(saved.date || '') ? saved : null;
+  } catch {
+    return null;
+  }
 }
-function writePick(month, date, open) { try { sessionStorage.setItem(pickKey(), JSON.stringify({ month, date, open })); } catch { /* 이번 화면에서만 기억 */ } }
+function writePick(month, date, open) {
+  try {
+    sessionStorage.setItem(pickKey(), JSON.stringify({ month, date, open }));
+  } catch {
+    /* 이번 화면에서만 기억 */
+  }
+}
 
 export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen, status = 'ready' }) {
   // 불러오는 중·오류일 때 빈 달력을 '0건/일정 없음'으로 보이지 않는다.
@@ -83,14 +99,17 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
   const [selectedDate, setSelectedDate] = useState('');
   const [isListOpen, setIsListOpen] = useState(initialPick ? initialPick.open !== false : true);
   // 사용자가 직접 누른 날짜. 데이터가 다시 와도 이 선택을 지키려고 기억해 둔다(표시용이 아니라 ref).
-  const userSelectedDate=useRef(initialPick?.date || '');
+  const userSelectedDate = useRef(initialPick?.date || '');
 
   // 날짜 클릭 시 토글 동작: 같은 날짜를 다시 누르면 닫힘/열림 토글, 다른 날짜는 선택 및 열림
-  const handleDateClick = (dateStr) => {
-    userSelectedDate.current=dateStr;
-    const month=dateStr.slice(0,7);
+  const handleDateClick = dateStr => {
+    userSelectedDate.current = dateStr;
+    const month = dateStr.slice(0, 7);
     if (selectedDate === dateStr) {
-      setIsListOpen((prev) => { writePick(month, dateStr, !prev); return !prev; });
+      setIsListOpen(prev => {
+        writePick(month, dateStr, !prev);
+        return !prev;
+      });
     } else {
       setSelectedDate(dateStr);
       setIsListOpen(true);
@@ -108,16 +127,22 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
 
   // 검색·월·데이터가 바뀌어도 확인 가능한 일정 날짜를 선택하고, 유효한 사용자 선택은 유지한다.
   // calendarSelection 규칙: 사용자가 고른 날짜에 일정이 있으면 유지 → 이번 달이면 오늘(KST) 이후 첫 일정일 → 그 밖에는 그달 첫 일정일.
-  const calendarMonth=dayjs(currentDate).format('YYYY-MM');
-  const today=koreaToday();
-  const fallback=weeks[0]?.find(Boolean)?.dateStr || `${calendarMonth}-01`;
+  const calendarMonth = dayjs(currentDate).format('YYYY-MM');
+  const today = koreaToday();
+  const fallback = weeks[0]?.find(Boolean)?.dateStr || `${calendarMonth}-01`;
   useEffect(() => {
-    setSelectedDate(calendarSelection(calendarMonth,Object.keys(eventsByDate),today,userSelectedDate.current,fallback));
-  }, [calendarMonth,eventsByDate,today,fallback]);
+    setSelectedDate(
+      calendarSelection(calendarMonth, Object.keys(eventsByDate), today, userSelectedDate.current, fallback)
+    );
+  }, [calendarMonth, eventsByDate, today, fallback]);
   // 목록은 달이 바뀔 때만 다시 펼친다(필터·데이터만 바뀌면 사용자가 접은 상태를 유지).
   // 처음 그릴 때는 남겨 둔 펼침 상태를 지킨다(다른 메뉴를 다녀온 경우).
   const shownMonth = useRef(calendarMonth);
-  useEffect(() => { if (shownMonth.current === calendarMonth) return; shownMonth.current = calendarMonth; setIsListOpen(true); }, [calendarMonth]);
+  useEffect(() => {
+    if (shownMonth.current === calendarMonth) return;
+    shownMonth.current = calendarMonth;
+    setIsListOpen(true);
+  }, [calendarMonth]);
 
   // 현재 선택된 날짜의 공고 목록
   const selectedEvents = useMemo(() => {
@@ -126,7 +151,12 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
   }, [eventsByDate, selectedDate]);
 
   return (
-    <Box role="region" aria-label="모바일 청약 달력" data-selected-date={selectedDate} sx={{ width: '100%', bgcolor: '#ffffff', borderRadius: 2, overflow: 'hidden' }}>
+    <Box
+      role="region"
+      aria-label="모바일 청약 달력"
+      data-selected-date={selectedDate}
+      sx={{ width: '100%', bgcolor: '#ffffff', borderRadius: 2, overflow: 'hidden' }}
+    >
       {/* 요일 헤더 (월 화 수 목 금) */}
       <Box
         sx={{
@@ -136,16 +166,16 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
           borderTop: '1px solid #e2e8f0',
           borderBottom: '1px solid #e2e8f0',
           py: 1,
-          textAlign: 'center'
+          textAlign: 'center',
         }}
       >
-        {WEEKDAY_NAMES.map((name) => (
+        {WEEKDAY_NAMES.map(name => (
           <Typography
             key={name}
             sx={{
               fontSize: '0.86rem',
               fontWeight: 700,
-              color: '#64748b'
+              color: '#64748b',
             }}
           >
             {name}
@@ -157,10 +187,10 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
       <Box sx={{ py: 1 }}>
         {weeks.map((week, weekIdx) => {
           // 해당 주에 선택된 날짜가 포함되어 있는지 확인
-          const isSelectedInWeek = week.some((cell) => cell && cell.dateStr === selectedDate);
+          const isSelectedInWeek = week.some(cell => cell && cell.dateStr === selectedDate);
           const isWeekExpanded = isSelectedInWeek && isListOpen;
           // 선택한 날짜가 첫·마지막 칸이면 목록 상자의 그쪽 위 모서리를 각지게 해 날짜 칸 테두리와 끊기지 않게 잇는다.
-          const selectedCol = week.findIndex((cell) => cell && cell.dateStr === selectedDate);
+          const selectedCol = week.findIndex(cell => cell && cell.dateStr === selectedDate);
 
           return (
             <React.Fragment key={weekIdx}>
@@ -173,7 +203,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                   position: 'relative',
                   zIndex: isWeekExpanded ? 2 : 1,
                   mt: 0.5,
-                  mb: isWeekExpanded ? 0 : 0.5
+                  mb: isWeekExpanded ? 0 : 0.5,
                 }}
               >
                 {week.map((cell, dayIdx) => {
@@ -199,26 +229,24 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                       sx={{
                         py: 0.8,
                         px: 0.3,
-                        width:'100%',fontFamily:'inherit',color:'inherit',
+                        width: '100%',
+                        fontFamily: 'inherit',
+                        color: 'inherit',
                         cursor: 'pointer',
                         borderRadius: isExpanded ? '8px 8px 0 0' : 1.5,
                         border: isExpanded
                           ? '1.5px solid #3b82f6'
                           : isSelected
-                          ? '1.5px solid #93c5fd'
-                          : '1.5px solid transparent',
+                            ? '1.5px solid #93c5fd'
+                            : '1.5px solid transparent',
                         borderBottom: isExpanded ? 'none' : undefined,
-                        bgcolor: isExpanded
-                          ? '#ffffff'
-                          : isSelected
-                          ? '#eff6ff'
-                          : 'transparent',
+                        bgcolor: isExpanded ? '#ffffff' : isSelected ? '#eff6ff' : 'transparent',
                         position: isExpanded ? 'relative' : isSelected ? 'relative' : 'static',
                         zIndex: isExpanded ? 5 : isSelected ? 2 : 1,
                         transition: 'all 0.15s ease',
                         '&:hover': {
-                          bgcolor: isExpanded ? '#ffffff' : '#f8fafc'
-                        }
+                          bgcolor: isExpanded ? '#ffffff' : '#f8fafc',
+                        },
                       }}
                     >
                       {/* 일자 (02, 03 ...) */}
@@ -229,7 +257,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                           fontSize: '1rem',
                           fontWeight: isSelected ? 800 : 600,
                           color: isSelected ? '#2563eb' : '#1e293b',
-                          lineHeight: 1.2
+                          lineHeight: 1.2,
                         }}
                       >
                         {cell.dayText}
@@ -244,7 +272,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                           fontWeight: isSelected ? 700 : 500,
                           color: count > 0 ? '#2563eb' : '#64748b',
                           mt: 0.3,
-                          lineHeight: 1
+                          lineHeight: 1,
                         }}
                       >
                         {ready ? `(${count}건)` : '·'}
@@ -263,7 +291,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                             right: 0,
                             height: 4,
                             bgcolor: '#ffffff',
-                            zIndex: 6
+                            zIndex: 6,
                           }}
                         />
                       )}
@@ -290,7 +318,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                       bgcolor: '#ffffff',
                       boxShadow: '0 4px 12px rgba(37,99,235,0.08)',
                       position: 'relative',
-                      zIndex: 1
+                      zIndex: 1,
                     }}
                   >
                     {/* 상단 헤더: 선택 날짜 건수 안내 + 우측 목록 접기 버튼 */}
@@ -301,15 +329,24 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                         justifyContent: 'space-between',
                         pb: 1,
                         mb: 1.2,
-                        borderBottom: '1px solid #f1f5f9'
+                        borderBottom: '1px solid #f1f5f9',
                       }}
                     >
-                      <Typography sx={{ fontSize: '0.82rem', fontWeight: 800, color: '#1e40af', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                      <Typography
+                        sx={{
+                          fontSize: '0.82rem',
+                          fontWeight: 800,
+                          color: '#1e40af',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 0.5,
+                        }}
+                      >
                         <CalendarMonthOutlinedIcon sx={{ fontSize: '1rem' }} aria-hidden="true" />
                         {dayjs(selectedDate).format('M월 D일')} 청약 일정{ready ? ` (${selectedEvents.length}건)` : ''}
                       </Typography>
                       <ButtonBase
-                        onClick={(e) => {
+                        onClick={e => {
                           e.stopPropagation();
                           setIsListOpen(false);
                         }}
@@ -331,7 +368,7 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                           bgcolor: '#f1f5f9',
                           transition: 'all 0.15s ease',
                           '&:hover, &.Mui-focusVisible': { bgcolor: '#e2e8f0', color: '#0f172a' },
-                          '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 1 }
+                          '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 1 },
                         }}
                       >
                         목록 접기 <span aria-hidden="true">✕</span>
@@ -339,97 +376,132 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                     </Box>
 
                     {selectedEvents.length > 0 ? (
-                      <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, listStyle: 'none', m: 0, p: 0 }}>
+                      <Box
+                        component="ul"
+                        sx={{ display: 'flex', flexDirection: 'column', gap: 1, listStyle: 'none', m: 0, p: 0 }}
+                      >
                         {selectedEvents.map((item, idx) => {
                           const styleInfo = RCEPT_SE_STYLE[item.primaryRceptSe] || {
                             label: '공급',
                             bg: '#64748b',
                             color: '#ffffff',
-                            border: 'transparent'
+                            border: 'transparent',
                           };
 
                           const commentTag = item.commentCount > 0 ? ` (${item.commentCount})` : '';
                           // 단계가 둘 이상이거나 지역이 갈리거나 '접수 기간 중' 줄이면 그날 단계 설명을 한 줄 더 보여 준다.
                           const stageText = describeStages(item);
-                          const showStageText = item.ongoing || item.stages.length > 1 || item.stages.some((stage) => stage.areaLabels.length > 0) || Boolean(receiptTag(item));
+                          const showStageText =
+                            item.ongoing ||
+                            item.stages.length > 1 ||
+                            item.stages.some(stage => stage.areaLabels.length > 0) ||
+                            Boolean(receiptTag(item));
 
                           return (
                             <li key={item.key}>
-                            <ButtonBase
-                              onClick={() => {
-                                if (typeof handleOpen === 'function') {
-                                  handleOpen(item.subscriptSeq);
-                                }
-                              }}
-                              aria-label={`${item.houseNm}, ${stageText}${receiptTag(item) ? ', LH청약플러스 접수' : ''}${item.commentCount > 0 ? `, 이야기 ${item.commentCount}개` : ''} 상세 보기`}
-                              sx={{
-                                width: '100%',
-                                justifyContent: 'flex-start',
-                                textAlign: 'left',
-                                fontFamily: 'inherit',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 1.2,
-                                py: 0.8,
-                                px: 0.5,
-                                borderBottom: idx < selectedEvents.length - 1 ? '1px solid #f1f5f9' : 'none',
-                                cursor: 'pointer',
-                                borderRadius: 1.5,
-                                transition: 'background-color 0.15s ease',
-                                '&:active, &:hover, &.Mui-focusVisible': {
-                                  bgcolor: '#eff6ff'
-                                },
-                                '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 1 }
-                              }}
-                            >
-                              {/* 공급유형 뱃지 */}
-                              <Box
-                                component="span"
-                                aria-hidden="true"
+                              <ButtonBase
+                                onClick={() => {
+                                  if (typeof handleOpen === 'function') {
+                                    handleOpen(item.subscriptSeq);
+                                  }
+                                }}
+                                aria-label={`${item.houseNm}, ${stageText}${receiptTag(item) ? ', LH청약플러스 접수' : ''}${item.commentCount > 0 ? `, 이야기 ${item.commentCount}개` : ''} 상세 보기`}
                                 sx={{
-                                  minWidth: 54,
-                                  height: 26,
+                                  width: '100%',
+                                  justifyContent: 'flex-start',
+                                  textAlign: 'left',
+                                  fontFamily: 'inherit',
                                   display: 'flex',
                                   alignItems: 'center',
-                                  justifyContent: 'center',
-                                  // '접수 기간 중' 줄은 흰 바탕·점선 테두리로 시작일 줄보다 약하게 보인다.
-                                  bgcolor: item.ongoing ? '#ffffff' : styleInfo.bg,
-                                  color: styleInfo.color,
-                                  border: styleInfo.border !== 'transparent' ? `1px ${item.ongoing ? 'dashed' : 'solid'} ${styleInfo.border}` : 'none',
-                                  borderRadius: 1,
-                                  fontSize: '0.78rem',
-                                  fontWeight: 700,
-                                  px: 0.6,
-                                  flexShrink: 0
+                                  gap: 1.2,
+                                  py: 0.8,
+                                  px: 0.5,
+                                  borderBottom: idx < selectedEvents.length - 1 ? '1px solid #f1f5f9' : 'none',
+                                  cursor: 'pointer',
+                                  borderRadius: 1.5,
+                                  transition: 'background-color 0.15s ease',
+                                  '&:active, &:hover, &.Mui-focusVisible': {
+                                    bgcolor: '#eff6ff',
+                                  },
+                                  '&.Mui-focusVisible': { outline: '2px solid #2563eb', outlineOffset: 1 },
                                 }}
                               >
-                                {styleInfo.label}
-                              </Box>
-
-                              {/* 아파트명 + (필요할 때) 그날 단계 설명 */}
-                              <Box component="span" aria-hidden="true" sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography
+                                {/* 공급유형 뱃지 */}
+                                <Box
                                   component="span"
+                                  aria-hidden="true"
                                   sx={{
-                                    display: 'block',
-                                    fontSize: '0.88rem',
-                                    fontWeight: item.ongoing ? 500 : 600,
-                                    color: item.ongoing ? '#475569' : '#1e293b',
-                                    lineHeight: 1.35,
-                                    wordBreak: 'keep-all'
+                                    minWidth: 54,
+                                    height: 26,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    // '접수 기간 중' 줄은 흰 바탕·점선 테두리로 시작일 줄보다 약하게 보인다.
+                                    bgcolor: item.ongoing ? '#ffffff' : styleInfo.bg,
+                                    color: styleInfo.color,
+                                    border:
+                                      styleInfo.border !== 'transparent'
+                                        ? `1px ${item.ongoing ? 'dashed' : 'solid'} ${styleInfo.border}`
+                                        : 'none',
+                                    borderRadius: 1,
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    px: 0.6,
+                                    flexShrink: 0,
                                   }}
                                 >
-                                  {item.houseNm}
-                                  {commentTag}
-                                </Typography>
-                                {showStageText && (
-                                  <Typography component="span" sx={{ display: 'block', fontSize: '0.74rem', color: '#64748b', mt: 0.2, lineHeight: 1.3 }}>
-                                    {stageText}
-                                    {receiptTag(item) && <Box component="span" sx={{ ml: 0.6, px: 0.5, py: '1px', borderRadius: 0.75, bgcolor: '#e8f1fb', color: '#1d4f8a', fontSize: '0.68rem', fontWeight: 700 }}>{receiptTag(item)}</Box>}
+                                  {styleInfo.label}
+                                </Box>
+
+                                {/* 아파트명 + (필요할 때) 그날 단계 설명 */}
+                                <Box component="span" aria-hidden="true" sx={{ flex: 1, minWidth: 0 }}>
+                                  <Typography
+                                    component="span"
+                                    sx={{
+                                      display: 'block',
+                                      fontSize: '0.88rem',
+                                      fontWeight: item.ongoing ? 500 : 600,
+                                      color: item.ongoing ? '#475569' : '#1e293b',
+                                      lineHeight: 1.35,
+                                      wordBreak: 'keep-all',
+                                    }}
+                                  >
+                                    {item.houseNm}
+                                    {commentTag}
                                   </Typography>
-                                )}
-                              </Box>
-                            </ButtonBase>
+                                  {showStageText && (
+                                    <Typography
+                                      component="span"
+                                      sx={{
+                                        display: 'block',
+                                        fontSize: '0.74rem',
+                                        color: '#64748b',
+                                        mt: 0.2,
+                                        lineHeight: 1.3,
+                                      }}
+                                    >
+                                      {stageText}
+                                      {receiptTag(item) && (
+                                        <Box
+                                          component="span"
+                                          sx={{
+                                            ml: 0.6,
+                                            px: 0.5,
+                                            py: '1px',
+                                            borderRadius: 0.75,
+                                            bgcolor: '#e8f1fb',
+                                            color: '#1d4f8a',
+                                            fontSize: '0.68rem',
+                                            fontWeight: 700,
+                                          }}
+                                        >
+                                          {receiptTag(item)}
+                                        </Box>
+                                      )}
+                                    </Typography>
+                                  )}
+                                </Box>
+                              </ButtonBase>
                             </li>
                           );
                         })}
@@ -440,10 +512,14 @@ export function MobileApplyhomeCalendar({ currentDate, subscriptList, handleOpen
                           py: 2,
                           textAlign: 'center',
                           fontSize: '0.85rem',
-                          color: '#64748b'
+                          color: '#64748b',
                         }}
                       >
-                        {status === 'loading' ? '일정을 불러오는 중입니다.' : status === 'error' ? '일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' : '선택하신 날짜에 예정된 청약 일정이 없습니다.'}
+                        {status === 'loading'
+                          ? '일정을 불러오는 중입니다.'
+                          : status === 'error'
+                            ? '일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+                            : '선택하신 날짜에 예정된 청약 일정이 없습니다.'}
                       </Typography>
                     )}
                   </Box>

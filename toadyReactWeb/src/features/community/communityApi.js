@@ -11,18 +11,21 @@ export const COMMUNITY_KEY = ['community'];
 export const communityApi = {
   card: userSeq => apiClient.get(`/api/v1/members/${userSeq}`),
   unread: () => apiClient.get('/api/v1/me/messages/unread').then(res => res?.data || { unread: 0 }),
-  threads: page => apiClient.get('/api/v1/me/messages', { page }).then(res => res?.data || { items: [], hasMore: false }),
+  threads: page =>
+    apiClient.get('/api/v1/me/messages', { page }).then(res => res?.data || { items: [], hasMore: false }),
   /** 대화 하나의 최신 30통. before(쪽지 번호)를 주면 그보다 이전 쪽지를 받는다. */
   thread: (threadSeq, before) => apiClient.get(`/api/v1/me/messages/${threadSeq}`, before ? { before } : {}),
   /** 쪽지 보내기. contextId는 대화를 시작한 공고 ID(어느 공고 이야기에서 만났는지 보여 주는 용도). */
-  send: (toUserSeq, content, contextId) => apiClient.post('/api/v1/me/messages', { toUserSeq, content, contextId: contextId || null }),
+  send: (toUserSeq, content, contextId) =>
+    apiClient.post('/api/v1/me/messages', { toUserSeq, content, contextId: contextId || null }),
   leave: threadSeq => apiClient.delete(`/api/v1/me/messages/${threadSeq}`),
   settings: () => apiClient.get('/api/v1/me/messages/settings').then(res => res?.data || { policy: 'ALL' }),
   setPolicy: policy => apiClient.put('/api/v1/me/messages/settings', { policy }),
   blocks: () => apiClient.get('/api/v1/me/blocks').then(res => res?.data || { items: [] }),
   block: userSeq => apiClient.post('/api/v1/me/blocks', { userSeq }),
   unblock: userSeq => apiClient.delete(`/api/v1/me/blocks/${userSeq}`),
-  report: (targetType, targetSeq, reason, detail) => apiClient.post('/api/v1/me/reports', { targetType, targetSeq, reason, detail: detail || null })
+  report: (targetType, targetSeq, reason, detail) =>
+    apiClient.post('/api/v1/me/reports', { targetType, targetSeq, reason, detail: detail || null }),
 };
 
 /** 서버 결과(성공·실패 문구)와 요청 제한·통신 오류를 화면 안내로 바꾼다. */
@@ -31,9 +34,26 @@ export async function run(request) {
     const res = await request();
     return { ok: res?.resultCode === 'SUCCESS', message: res?.resultMessage || '', data: res?.data };
   } catch (error) {
-    return { ok: false, message: error.status === 429 ? '잠시 뒤에 다시 시도해 주세요. 짧은 시간에 너무 많이 시도했어요.' : (error.message || '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
+    return {
+      ok: false,
+      message:
+        error.status === 429
+          ? '잠시 뒤에 다시 시도해 주세요. 짧은 시간에 너무 많이 시도했어요.'
+          : error.message || '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    };
   }
 }
 
 // 규칙 함수는 communityRules.js에 있지만, 화면에서는 이 파일 하나만 불러오면 되게 다시 내보낸다.
-export { REPORT_REASONS, RECEIVE_POLICIES, cardValue, parseCardValue, reportValue, parseReportValue, messageTime, mergeMessages, uniqueThreads, isCollapsedStory } from './communityRules.js';
+export {
+  REPORT_REASONS,
+  RECEIVE_POLICIES,
+  cardValue,
+  parseCardValue,
+  reportValue,
+  parseReportValue,
+  messageTime,
+  mergeMessages,
+  uniqueThreads,
+  isCollapsedStory,
+} from './communityRules.js';

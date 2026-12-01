@@ -1,16 +1,15 @@
 package com.toady.web.admin;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 관리자 사이트(toadyAdmin)가 수집 실행·중지·자동 일정을 요청하는 내부 API.
@@ -34,16 +33,23 @@ public class AdminInternalApi {
     /**
      * 생성자 주입. 스프링이 빈들을 넣어 준다. @Value로 공유 토큰을 읽고, 32자 미만이면 null로 두어 모든 요청을 거절한다.
      */
-    public AdminInternalApi(AdminJobService jobs, AdminJobRepository repository, AdminScheduleManager schedules,
-                            @Value("${applyhome.admin.internal-token:}") String token) {
-        this.jobs = jobs; this.repository = repository; this.schedules = schedules;
+    public AdminInternalApi(
+            AdminJobService jobs,
+            AdminJobRepository repository,
+            AdminScheduleManager schedules,
+            @Value("${applyhome.admin.internal-token:}") String token) {
+        this.jobs = jobs;
+        this.repository = repository;
+        this.schedules = schedules;
         this.token = token.length() >= 32 ? token.getBytes(StandardCharsets.UTF_8) : null;
     }
 
     // 관리자 사이트가 보내는 JSON 본문 형태. @RequestBody가 이 record로 바꿔 준다.
-    public record JobRequest(JobKind kind, LocalDate startDate, LocalDate endDate, String requestedBy) { }
-    public record RetryRequest(String requestedBy) { }
-    public record ScheduleRequest(boolean enabled, String cron, int lookbackDays) { }
+    public record JobRequest(JobKind kind, LocalDate startDate, LocalDate endDate, String requestedBy) {}
+
+    public record RetryRequest(String requestedBy) {}
+
+    public record ScheduleRequest(boolean enabled, String cron, int lookbackDays) {}
 
     /** 화면 표시용 현재 상태: 진행 중 작업, 최근 이력 50건, 자동 일정(다음 실행 시각 포함). */
     @GetMapping("/state")
@@ -70,7 +76,8 @@ public class AdminInternalApi {
     @PostMapping("/jobs/{id}/cancel")
     public ResponseEntity<?> cancel(@PathVariable String id, HttpServletRequest request) {
         if (!authorized(request)) return denied();
-        return repository.cancel(id) ? ResponseEntity.ok(Map.of("message", "중지를 요청했습니다. 진행 중인 월의 수집이 끝나면 멈춥니다."))
+        return repository.cancel(id)
+                ? ResponseEntity.ok(Map.of("message", "중지를 요청했습니다. 진행 중인 월의 수집이 끝나면 멈춥니다."))
                 : ResponseEntity.badRequest().body(Map.of("message", "이미 종료되었거나 존재하지 않는 작업입니다."));
     }
 
@@ -80,7 +87,8 @@ public class AdminInternalApi {
      * 끝낸 구간이 없거나 실패 없이 모두 끝낸 작업은 전체 기간을 다시 돈다(AdminJobService.retryRange).
      */
     @PostMapping("/jobs/{id}/retry")
-    public ResponseEntity<?> retry(@PathVariable String id, @RequestBody(required = false) RetryRequest body, HttpServletRequest request) {
+    public ResponseEntity<?> retry(
+            @PathVariable String id, @RequestBody(required = false) RetryRequest body, HttpServletRequest request) {
         if (!authorized(request)) return denied();
         var job = repository.find(id).orElse(null);
         if (job == null) return ResponseEntity.badRequest().body(Map.of("message", "작업을 찾을 수 없습니다."));
@@ -91,7 +99,8 @@ public class AdminInternalApi {
 
     /** 자동 일정 저장. cron은 '|'로 여러 개를 이을 수 있고, 형식이 틀리면 400으로 사유를 돌려준다. */
     @PostMapping("/schedules/{kind}")
-    public ResponseEntity<?> schedule(@PathVariable JobKind kind, @RequestBody ScheduleRequest body, HttpServletRequest request) {
+    public ResponseEntity<?> schedule(
+            @PathVariable JobKind kind, @RequestBody ScheduleRequest body, HttpServletRequest request) {
         if (!authorized(request)) return denied();
         try {
             schedules.save(kind, body.enabled(), body.cron(), body.lookbackDays());
@@ -119,5 +128,8 @@ public class AdminInternalApi {
         String given = request.getHeader(HEADER);
         return token != null && given != null && MessageDigest.isEqual(token, given.getBytes(StandardCharsets.UTF_8));
     }
-    private static ResponseEntity<?> denied() { return ResponseEntity.status(403).body(Map.of("message", "허용되지 않은 요청입니다.")); }
+
+    private static ResponseEntity<?> denied() {
+        return ResponseEntity.status(403).body(Map.of("message", "허용되지 않은 요청입니다."));
+    }
 }

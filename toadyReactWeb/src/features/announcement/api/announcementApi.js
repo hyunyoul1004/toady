@@ -27,13 +27,12 @@ const TYPE_TO_RCEPT_SE = {
   urban: '05',
   remaining: '06',
   'public-rental': '04',
-  optional: '07'
+  optional: '07',
 };
 
 /** 취소후재공급 상세는 remaining이며 경쟁률은 별도 리소스를 사용한다. */
 export function getCompetitionType(detail = {}) {
-  return detail.type === 'remaining' && String(detail.houseSecd) === '06'
-    ? 'cancel-resupply' : (detail.type || 'apt');
+  return detail.type === 'remaining' && String(detail.houseSecd) === '06' ? 'cancel-resupply' : detail.type || 'apt';
 }
 
 /** 목록에 보일 접수 구분 코드. remaining은 houseSecd로 무순위(06)·불법행위재공급(08)을 나눈다. */
@@ -129,7 +128,8 @@ const KEY_PART = /^[a-zA-Z0-9_-]{1,40}$/;
  * 로그인 토큰을 실은 요청이 다른 API 경로로 갈 수 있기 때문이다.
  */
 function announcementPath(type, houseManageNo, pblancNo) {
-  if (!TYPE_PART.test(type || '') || !KEY_PART.test(houseManageNo || '') || !KEY_PART.test(pblancNo || '')) throw new Error('공고 주소가 올바르지 않습니다.');
+  if (!TYPE_PART.test(type || '') || !KEY_PART.test(houseManageNo || '') || !KEY_PART.test(pblancNo || ''))
+    throw new Error('공고 주소가 올바르지 않습니다.');
   // 형식 검사를 통과한 값만 쓰지만, 경로 조각은 항상 인코딩해 둔다(검사 규칙이 바뀌어도 경로가 깨지지 않게).
   return `/api/v1/${encodeURIComponent(type)}/announcements/${encodeURIComponent(houseManageNo)}/${encodeURIComponent(pblancNo)}`;
 }
@@ -141,7 +141,8 @@ function commentPath(type, houseManageNo, pblancNo, commentSeq) {
 }
 /** parseSubscriptId의 마지막 확인: 형식이 틀리면 빈 값으로 돌려 상세를 열지 않는다. */
 function safeParts(parts) {
-  if (!TYPE_PART.test(parts.type) || !KEY_PART.test(parts.houseManageNo) || !KEY_PART.test(parts.pblancNo)) return { type: 'apt', houseManageNo: '', pblancNo: '' };
+  if (!TYPE_PART.test(parts.type) || !KEY_PART.test(parts.houseManageNo) || !KEY_PART.test(parts.pblancNo))
+    return { type: 'apt', houseManageNo: '', pblancNo: '' };
   return parts;
 }
 
@@ -165,7 +166,8 @@ export const announcementApi = {
       const totalPages = res.data?.totalPages || 1;
       const lastPage = Math.min(totalPages, Math.floor(MAX_LIST_ITEMS / size));
       truncated = totalPages > lastPage;
-      if (truncated) console.warn(`공고가 ${MAX_LIST_ITEMS}건을 넘어 접수 시작일이 오래된 일부 공고는 달력에 빠질 수 있습니다.`);
+      if (truncated)
+        console.warn(`공고가 ${MAX_LIST_ITEMS}건을 넘어 접수 시작일이 오래된 일부 공고는 달력에 빠질 수 있습니다.`);
       for (let page = 1; page < lastPage; page += 1) {
         const next = await apiClient.get('/api/v1/announcements', { ...queryParams, page });
         content.push(...(next.data?.content || []));
@@ -175,7 +177,7 @@ export const announcementApi = {
     // UI 컴포넌트 호환 매핑: 공고 한 건(row)을 신청 가능일마다 한 행으로 펼친다(규칙: features/announcement/applyDays.js).
     // - APT: 특별공급/1순위/2순위 접수일. 순위 날짜가 없으면 접수 기간 전체.
     // - 그 외 유형: 접수 시작일~종료일의 모든 날. 이튿날부터는 ongoing(달력의 연한 '접수 중' 줄).
-    const resultList = content.flatMap((item) => {
+    const resultList = content.flatMap(item => {
       const type = item.type || 'apt';
       const houseManageNo = item.houseManageNo;
       const pblancNo = item.pblancNo || item.houseManageNo;
@@ -193,11 +195,14 @@ export const announcementApi = {
         hssplyAdres: item.hssplyAdres || '',
         subscriptCommentCnt: item.commentCount || 0,
         // 접수처: LH청약플러스 접수면 'LH'(서버 receiptChannel, 예전 서버면 null). 달력 줄에 작은 'LH 접수' 표시를 붙인다.
-        receiptChannel: receiptChannel(item)
+        receiptChannel: receiptChannel(item),
       };
 
-      return scheduleRows({ ...item, type }, displayRceptSe || TYPE_TO_RCEPT_SE[type] || '01')
-        .map((row) => ({ ...base, ...row, displayRceptSe: row.rceptSe }));
+      return scheduleRows({ ...item, type }, displayRceptSe || TYPE_TO_RCEPT_SE[type] || '01').map(row => ({
+        ...base,
+        ...row,
+        displayRceptSe: row.rceptSe,
+      }));
     });
 
     return {
@@ -210,9 +215,9 @@ export const announcementApi = {
           page: res.data?.page || 0,
           size: res.data?.size || resultList.length,
           totalElements: res.data?.totalElements || resultList.length,
-          totalPages: res.data?.totalPages || 1
-        }
-      }
+          totalPages: res.data?.totalPages || 1,
+        },
+      },
     };
   },
 
@@ -253,8 +258,15 @@ export const announcementApi = {
       rceptSe,
       hssplyAdres: anno.hssplyAdres || anno.hssplyHshldco || anno.hssply_adres || anno.supplyLocation || '',
       supplyLocation: anno.hssplyAdres || anno.hssplyHshldco || anno.hssply_adres || anno.subscrptAreaCodeNm || '-',
-      unitPrices: modelPrices(models,type),
-      priceSummary: type === 'apt' ? models.filter(m => m.lttotTopAmount).slice(0,5).map(m => `${m.houseTy || m.modelNo}: ${m.lttotTopAmount}만원 (최고가)`).join(' / ') : '',
+      unitPrices: modelPrices(models, type),
+      priceSummary:
+        type === 'apt'
+          ? models
+              .filter(m => m.lttotTopAmount)
+              .slice(0, 5)
+              .map(m => `${m.houseTy || m.modelNo}: ${m.lttotTopAmount}만원 (최고가)`)
+              .join(' / ')
+          : '',
       receiptChannel: channel,
       recruitHouseholds: recruit,
       supplyScale: scale.value ? scale.text : '-',
@@ -262,13 +274,16 @@ export const announcementApi = {
       contractor: anno.cnstrctEntrpsNm || anno.contractor || '-',
       businessPhoneNumber: anno.mdhsTelno || anno.businessPhoneNumber || '-',
       upcomingMonth: formatDate(anno.mvnPrearngeYm),
-      recruitmentNoticeFileUrl: (anno.pblancUrl && String(anno.pblancUrl).trim() !== '' && anno.pblancUrl !== '#')
-        ? String(anno.pblancUrl).trim()
-        : getFallbackPblancUrl(type, anno.houseManageNo || houseManageNo, anno.pblancNo || pblancNo),
+      recruitmentNoticeFileUrl:
+        anno.pblancUrl && String(anno.pblancUrl).trim() !== '' && anno.pblancUrl !== '#'
+          ? String(anno.pblancUrl).trim()
+          : getFallbackPblancUrl(type, anno.houseManageNo || houseManageNo, anno.pblancNo || pblancNo),
       applicationDate: formatDate(anno.rcritPblancDe),
       // 상시 접수(마감일 9999-12-31 등)는 마감일 대신 '상시 접수'로(공유 문구·검색 설명에 가짜 마감일이 나오지 않게).
       subscriptDate: isAlwaysOpenEnd(anno.rceptEndde || anno.subscrptRceptEndde)
-        ? ((anno.rceptBgnde || anno.subscrptRceptBgnde) ? `${formatDate(anno.rceptBgnde || anno.subscrptRceptBgnde)} ~ 상시 접수` : '상시 접수')
+        ? anno.rceptBgnde || anno.subscrptRceptBgnde
+          ? `${formatDate(anno.rceptBgnde || anno.subscrptRceptBgnde)} ~ 상시 접수`
+          : '상시 접수'
         : formatDateRange(anno.rceptBgnde || anno.subscrptRceptBgnde, anno.rceptEndde || anno.subscrptRceptEndde),
       specialPriorityArea: formatDateRange(anno.spsplyRceptBgnde, anno.spsplyRceptEndde),
       specialOtherAreas: formatDateRange(anno.spsplyRceptBgnde, anno.spsplyRceptEndde),
@@ -284,7 +299,7 @@ export const announcementApi = {
       housingDivision: anno.houseSecdNm || anno.houseSecd || '-',
       subscriptCommentCnt: commentCount,
       // 운영자 안내(정정·취소 공고)와 숨김 여부. 관리자 사이트에서 정한다.
-      operatorNotice: detailRes.data?.operatorNotice || null
+      operatorNotice: detailRes.data?.operatorNotice || null,
     };
 
     // 아래 세 목록은 주택형(models)을 공급 세대수·공급금액·특별공급 표 모양으로 바꾼 것이다.
@@ -292,34 +307,49 @@ export const announcementApi = {
       const normalCnt = Number(m.suplyHshldco || m.gnsplyHshldco) || 0;
       const specialCnt = Number(m.spsplyHshldco) || 0;
       return {
-        subscriptSupplySeq: m.id ?? m.modelNo ?? (idx + 1),
+        subscriptSupplySeq: m.id ?? m.modelNo ?? idx + 1,
         housingType: m.houseTy || m.tp || '-',
         housingSupplyArea: m.suplyAr || m.supplyAr || m.excluseAr || m.houseTy || '-',
         supplyNormalCnt: normalCnt,
         supplySpecialCnt: specialCnt,
         supplyTotalCnt: normalCnt + specialCnt > 0 ? normalCnt + specialCnt : normalCnt,
-        housingModelNo: m.modelNo || (idx + 1),
-        note: m.note || ''
+        housingModelNo: m.modelNo || idx + 1,
+        note: m.note || '',
       };
     });
 
     const subscriptNumberTwo = models.map((m, idx) => ({
-      subscriptNumberTwoSeq: m.id ?? m.modelNo ?? (idx + 1),
+      subscriptNumberTwoSeq: m.id ?? m.modelNo ?? idx + 1,
       twoHousingType: m.houseTy || m.tp || '-',
-      twoSupplyAmount: m.lttotTopAmount || m.suplyAmount || '-'
+      twoSupplyAmount: m.lttotTopAmount || m.suplyAmount || '-',
     }));
 
     const subscriptSpecial = models.map((m, idx) => ({
       subscriptSpecialSeq: m.modelNo || idx + 1,
       specialHousingType: m.houseTy || m.tp || '-',
       specialMultiFamily: m.mnychHshldco != null ? Number(m.mnychHshldco) : 0,
-      specialHoneymoon: m.nwwdsHshldco != null ? Number(m.nwwdsHshldco) : (m.spsplyNewMrrgHshldco != null ? Number(m.spsplyNewMrrgHshldco) : 0),
+      specialHoneymoon:
+        m.nwwdsHshldco != null
+          ? Number(m.nwwdsHshldco)
+          : m.spsplyNewMrrgHshldco != null
+            ? Number(m.spsplyNewMrrgHshldco)
+            : 0,
       specialFirstTimeInLife: m.lfeFrstHshldco != null ? Number(m.lfeFrstHshldco) : 0,
-      specialOldParents: m.oldParntsSuportHshldco != null ? Number(m.oldParntsSuportHshldco) : (m.spsplyAgedHshldco != null ? Number(m.spsplyAgedHshldco) : 0),
-      specialRecommendation: m.insttRecomendHshldco != null ? Number(m.insttRecomendHshldco) : (m.spsplyYgmnHshldco != null ? Number(m.spsplyYgmnHshldco) : 0),
+      specialOldParents:
+        m.oldParntsSuportHshldco != null
+          ? Number(m.oldParntsSuportHshldco)
+          : m.spsplyAgedHshldco != null
+            ? Number(m.spsplyAgedHshldco)
+            : 0,
+      specialRecommendation:
+        m.insttRecomendHshldco != null
+          ? Number(m.insttRecomendHshldco)
+          : m.spsplyYgmnHshldco != null
+            ? Number(m.spsplyYgmnHshldco)
+            : 0,
       specialFormerInstitution: m.transrInsttEnfsnHshldco != null ? Number(m.transrInsttEnfsnHshldco) : 0,
       specialOther: m.etcHshldco != null ? Number(m.etcHshldco) : 0,
-      specialTotal: m.spsplyHshldco != null ? Number(m.spsplyHshldco) : 0
+      specialTotal: m.spsplyHshldco != null ? Number(m.spsplyHshldco) : 0,
     }));
 
     return {
@@ -329,8 +359,8 @@ export const announcementApi = {
         subscriptDetail,
         subscriptSupply,
         subscriptNumberTwo,
-        subscriptSpecial
-      }
+        subscriptSpecial,
+      },
     };
   },
 
@@ -360,13 +390,17 @@ export const announcementApi = {
           throw new Error('댓글 페이지 정보를 확인할 수 없습니다. 다시 조회해 주세요.');
         }
         previousCursor = beforeCommentSeq;
-        const next = await apiClient.get(`${announcementPath(type, houseManageNo, pblancNo)}/comments`, { page: 0, size, beforeCommentSeq });
+        const next = await apiClient.get(`${announcementPath(type, houseManageNo, pblancNo)}/comments`, {
+          page: 0,
+          size,
+          beforeCommentSeq,
+        });
         current = next.data;
         content.push(...(current?.content || []));
       }
     }
 
-    const subscriptCommentList = content.map((c) => ({
+    const subscriptCommentList = content.map(c => ({
       ...c,
       // 운영팀 글과 맨 위 고정 여부(관리자 사이트에서 정함).
       official: Boolean(c.official),
@@ -379,15 +413,15 @@ export const announcementApi = {
       parentSubscriptCommentSeq: c.parentCommentSeq,
       parentCommentSeq: c.parentCommentSeq,
       createDt: c.regDt,
-      regDt: c.regDt
+      regDt: c.regDt,
     }));
 
     return {
       ...res,
       data: {
         ...res.data,
-        subscriptCommentList
-      }
+        subscriptCommentList,
+      },
     };
   },
 
@@ -404,14 +438,14 @@ export const announcementApi = {
 
     const payload = {
       parentCommentSeq: params.parentCommentSeq || params.parentSubscriptCommentSeq || null,
-      content: params.content
+      content: params.content,
     };
 
     const res = await apiClient.post(`${announcementPath(type, houseManageNo, pblancNo)}/comments`, payload);
     return {
       ...res,
       resultCode: res.resultCode || 'SUCCESS',
-      resultMessage: res.resultMessage || '댓글이 성공적으로 등록되었습니다.'
+      resultMessage: res.resultMessage || '댓글이 성공적으로 등록되었습니다.',
     };
   },
 
@@ -432,7 +466,7 @@ export const announcementApi = {
     return {
       ...res,
       resultCode: res.resultCode || 'SUCCESS',
-      resultMessage: res.resultMessage || '댓글이 수정되었습니다.'
+      resultMessage: res.resultMessage || '댓글이 수정되었습니다.',
     };
   },
 
@@ -452,7 +486,7 @@ export const announcementApi = {
     return {
       ...res,
       resultCode: res?.resultCode || 'SUCCESS',
-      resultMessage: res?.resultMessage || '댓글이 삭제되었습니다.'
+      resultMessage: res?.resultMessage || '댓글이 삭제되었습니다.',
     };
   },
 
@@ -472,7 +506,7 @@ export const announcementApi = {
     return {
       resultCode: res.data?.resultCode || 'SUCCESS',
       resultMessage: res.data?.resultMessage || '성공',
-      data: list
+      data: list,
     };
   },
 
@@ -490,7 +524,7 @@ export const announcementApi = {
     return {
       resultCode: res.data?.resultCode || 'SUCCESS',
       resultMessage: res.data?.resultMessage || '성공',
-      data: list
+      data: list,
     };
   },
 
@@ -505,13 +539,13 @@ export const announcementApi = {
     }
     const res = await apiClient.get('/api/v1/announcements/suggestions', {
       keyword: params.keyword.trim(),
-      limit: params.limit || 10
+      limit: params.limit || 10,
     });
     const list = res.data?.data || (Array.isArray(res.data) ? res.data : []);
     return {
       resultCode: res.data?.resultCode || 'SUCCESS',
       resultMessage: res.data?.resultMessage || '성공',
-      data: list
+      data: list,
     };
   },
 
@@ -529,9 +563,9 @@ export const announcementApi = {
     return {
       resultCode: res.data?.resultCode || 'SUCCESS',
       resultMessage: res.data?.resultMessage || '성공',
-      data: list
+      data: list,
     };
-  }
+  },
 };
 
 export default announcementApi;

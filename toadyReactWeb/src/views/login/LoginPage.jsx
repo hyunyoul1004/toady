@@ -27,7 +27,7 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { authApi } from '@/features/auth/api/authApi';
 import { formatServerMessage, isEmail } from '@/utils/text.util';
 
-export const LoginPage = (props) => {
+export const LoginPage = props => {
   // 입력칸 DOM을 잡아 두는 ref. 검사에 걸린 칸으로 커서를 옮길 때 쓴다(값이 바뀌어도 다시 그리지 않음).
   const userEmailFocus = useRef(null);
   const userPasswordFocus = useRef(null);
@@ -40,22 +40,24 @@ export const LoginPage = (props) => {
     userEmailCheck: true,
     userEmailMsg: null,
     userPasswordCheck: true,
-    userPasswordMsg: null
+    userPasswordMsg: null,
   });
   const [errorMessage, setErrorMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // 두 입력칸이 함께 쓰는 변경 처리. input의 name 속성으로 어떤 칸인지 구분해 그 값만 바꾼다.
-  const handleChange = (e) => {
+  const handleChange = e => {
     const { name, value } = e.target;
-    setLoginInfo((prev) => ({ ...prev, [name]: value }));
+    setLoginInfo(prev => ({ ...prev, [name]: value }));
     setErrorMessage(null);
     // 고친 칸의 빨간 표시·안내는 바로 지운다(다시 제출할 때 새로 검사한다).
-    setValidationInfo((prev) => (prev[`${name}Check`] === false ? { ...prev, [`${name}Check`]: true, [`${name}Msg`]: null } : prev));
+    setValidationInfo(prev =>
+      prev[`${name}Check`] === false ? { ...prev, [`${name}Check`]: true, [`${name}Msg`]: null } : prev
+    );
   };
 
   // form 제출(버튼 클릭·엔터). 기본 동작인 페이지 새로고침을 막고 직접 검사·요청한다.
-  const handleSubmit = async (e) => {
+  const handleSubmit = async e => {
     e.preventDefault();
     const { userEmail, userPassword } = loginInfo;
 
@@ -64,7 +66,7 @@ export const LoginPage = (props) => {
         userEmailCheck: false,
         userEmailMsg: '이메일을 입력해 주세요.',
         userPasswordCheck: true,
-        userPasswordMsg: null
+        userPasswordMsg: null,
       });
       userEmailFocus.current?.focus();
       return;
@@ -74,7 +76,7 @@ export const LoginPage = (props) => {
         userEmailCheck: false,
         userEmailMsg: '올바른 이메일 형식을 입력해 주세요.',
         userPasswordCheck: true,
-        userPasswordMsg: null
+        userPasswordMsg: null,
       });
       userEmailFocus.current?.focus();
       return;
@@ -84,7 +86,7 @@ export const LoginPage = (props) => {
         userEmailCheck: true,
         userEmailMsg: null,
         userPasswordCheck: false,
-        userPasswordMsg: '비밀번호를 입력해 주세요.'
+        userPasswordMsg: '비밀번호를 입력해 주세요.',
       });
       userPasswordFocus.current?.focus();
       return;
@@ -128,7 +130,7 @@ export const LoginPage = (props) => {
             p: 0.5,
             bgcolor: '#eff6ff',
             boxShadow: '0 2px 8px rgba(37, 99, 235, 0.1)',
-            mb: 1.5
+            mb: 1.5,
           }}
         />
         <Typography
@@ -138,7 +140,7 @@ export const LoginPage = (props) => {
             color: '#0f172a',
             fontSize: '1.4rem',
             letterSpacing: '-0.02em',
-            mb: 0.5
+            mb: 0.5,
           }}
         >
           로그인
@@ -158,7 +160,7 @@ export const LoginPage = (props) => {
             fontSize: '0.82rem',
             bgcolor: '#fef2f2',
             color: '#991b1b',
-            '& .MuiAlert-icon': { color: '#ef4444' }
+            '& .MuiAlert-icon': { color: '#ef4444' },
           }}
         >
           {formatServerMessage(errorMessage)}
@@ -169,7 +171,11 @@ export const LoginPage = (props) => {
       <Box component="form" onSubmit={handleSubmit} noValidate>
         {/* 이메일 인풋 */}
         <Box sx={{ mb: 2 }}>
-          <Typography component="label" htmlFor="login-email" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.6 }}>
+          <Typography
+            component="label"
+            htmlFor="login-email"
+            sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', mb: 0.6 }}
+          >
             이메일 아이디
           </Typography>
           <TextField
@@ -190,7 +196,7 @@ export const LoginPage = (props) => {
                 <InputAdornment position="start">
                   <MailOutlineIcon sx={{ color: '#94a3b8', fontSize: '1.2rem' }} />
                 </InputAdornment>
-              )
+              ),
             }}
             sx={{
               '& .MuiOutlinedInput-root': {
@@ -202,9 +208,9 @@ export const LoginPage = (props) => {
                 '&:hover fieldset': { borderColor: '#cbd5e1' },
                 '&.Mui-focused': {
                   bgcolor: '#ffffff',
-                  '& fieldset': { borderColor: '#2563eb', borderWidth: '1.5px' }
-                }
-              }
+                  '& fieldset': { borderColor: '#2563eb', borderWidth: '1.5px' },
+                },
+              },
             }}
           />
         </Box>
@@ -212,12 +218,16 @@ export const LoginPage = (props) => {
         {/* 비밀번호 인풋 */}
         <Box sx={{ mb: 1 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.6 }}>
-            <Typography component="label" htmlFor="login-password" sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+            <Typography
+              component="label"
+              htmlFor="login-password"
+              sx={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}
+            >
               비밀번호
             </Typography>
             <Button
               variant="text"
-              onClick={(e) => {
+              onClick={e => {
                 e.preventDefault();
                 props.handleFindPwModalOpen?.();
               }}
@@ -227,7 +237,7 @@ export const LoginPage = (props) => {
                 fontSize: '0.78rem',
                 fontWeight: 600,
                 color: '#64748b',
-                '&:hover': { bgcolor: 'transparent', color: '#2563eb' }
+                '&:hover': { bgcolor: 'transparent', color: '#2563eb' },
               }}
             >
               비밀번호를 잊으셨나요?
@@ -256,7 +266,7 @@ export const LoginPage = (props) => {
                 <InputAdornment position="end">
                   <IconButton
                     aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onClick={() => setShowPassword(prev => !prev)}
                     edge="end"
                     size="small"
                     sx={{ color: '#94a3b8' }}
@@ -264,7 +274,7 @@ export const LoginPage = (props) => {
                     {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
                   </IconButton>
                 </InputAdornment>
-              )
+              ),
             }}
             sx={{
               '& .MuiOutlinedInput-root': {
@@ -276,9 +286,9 @@ export const LoginPage = (props) => {
                 '&:hover fieldset': { borderColor: '#cbd5e1' },
                 '&.Mui-focused': {
                   bgcolor: '#ffffff',
-                  '& fieldset': { borderColor: '#2563eb', borderWidth: '1.5px' }
-                }
-              }
+                  '& fieldset': { borderColor: '#2563eb', borderWidth: '1.5px' },
+                },
+              },
             }}
           />
         </Box>
@@ -302,15 +312,21 @@ export const LoginPage = (props) => {
             '&:hover': {
               bgcolor: '#1d4ed8',
               boxShadow: '0 6px 20px rgba(37, 99, 235, 0.38)',
-              transform: 'translateY(-1px)'
-            }
+              transform: 'translateY(-1px)',
+            },
           }}
         >
           {isLoading ? <CircularProgress size={24} color="inherit" /> : '로그인'}
         </Button>
 
         {/* 앱 안에서 이동해 보던 화면을 다시 불러오지 않는다. 적어 둔 이메일은 주소가 아닌 화면 상태로 넘긴다. */}
-        <Button component={RouterLink} to="/certify" state={{ resendEmail: isEmail(loginInfo.userEmail) ? loginInfo.userEmail : '' }} variant="text" sx={{ alignSelf: 'center' }}>
+        <Button
+          component={RouterLink}
+          to="/certify"
+          state={{ resendEmail: isEmail(loginInfo.userEmail) ? loginInfo.userEmail : '' }}
+          variant="text"
+          sx={{ alignSelf: 'center' }}
+        >
           가입 인증 메일 다시 받기
         </Button>
 
@@ -320,7 +336,7 @@ export const LoginPage = (props) => {
             아직 두껍아 회원이 아니신가요?{' '}
             <Button
               variant="text"
-              onClick={(e) => {
+              onClick={e => {
                 e.preventDefault();
                 props.handleSignUpModalOpen?.();
               }}
@@ -331,7 +347,7 @@ export const LoginPage = (props) => {
                 color: '#2563eb',
                 fontSize: '0.85rem',
                 textDecoration: 'underline',
-                '&:hover': { bgcolor: 'transparent', color: '#1d4ed8' }
+                '&:hover': { bgcolor: 'transparent', color: '#1d4ed8' },
               }}
             >
               회원가입

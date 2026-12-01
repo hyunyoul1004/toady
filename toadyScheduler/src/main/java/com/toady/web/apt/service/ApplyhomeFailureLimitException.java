@@ -8,8 +8,10 @@ import java.util.List;
  * 마지막 실패의 원인은 cause로 남겨 서버 로그에서 확인한다.
  */
 public class ApplyhomeFailureLimitException extends IllegalStateException {
-	public ApplyhomeFailureLimitException(String what, int limit, List<String> failures, Throwable cause) {
-		super(what + " 실패가 " + limit + "건에 이르러 중단했습니다(실패 공고: "
-				+ ApplyhomePartialFailureException.firstKeys(failures) + ")", cause);
-	}
+    public ApplyhomeFailureLimitException(String what, int limit, List<String> failures, Throwable cause) {
+        super(
+                what + " 실패가 " + limit + "건에 이르러 중단했습니다(실패 공고: " + ApplyhomePartialFailureException.firstKeys(failures)
+                        + ")",
+                cause);
+    }
 }

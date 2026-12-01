@@ -14,19 +14,22 @@ export const HOUSING_OPTIONS = [
   { label: '해당 없음', hint: '유주택자이거나 만 30세 미만 미혼', points: 0 },
   { label: '1년 미만', points: 2 },
   ...Array.from({ length: 14 }, (_, i) => ({ label: years(i + 1, i + 2), points: (i + 2) * 2 })),
-  { label: '15년 이상', points: 32 }
+  { label: '15년 이상', points: 32 },
 ];
-export const DEPENDENT_OPTIONS = Array.from({ length: 7 }, (_, n) => ({ label: n === 6 ? '6명 이상' : `${n}명`, points: 5 + n * 5 }));
+export const DEPENDENT_OPTIONS = Array.from({ length: 7 }, (_, n) => ({
+  label: n === 6 ? '6명 이상' : `${n}명`,
+  points: 5 + n * 5,
+}));
 export const ACCOUNT_OPTIONS = [
   { label: '6개월 미만', points: 1 },
   { label: '6개월 이상 ~ 1년 미만', points: 2 },
   ...Array.from({ length: 14 }, (_, i) => ({ label: years(i + 1, i + 2), points: i + 3 })),
-  { label: '15년 이상', points: 17 }
+  { label: '15년 이상', points: 17 },
 ];
 export const SCORE_PARTS = [
   { key: 'housing', title: '무주택 기간', max: 32, options: HOUSING_OPTIONS },
   { key: 'dependents', title: '부양가족 수', max: 35, options: DEPENDENT_OPTIONS },
-  { key: 'account', title: '청약통장 가입기간', max: 17, options: ACCOUNT_OPTIONS }
+  { key: 'account', title: '청약통장 가입기간', max: 17, options: ACCOUNT_OPTIONS },
 ];
 
 // 선택 순번이 그 표 안의 올바른 정수인지 확인한다. 아니면 null.
@@ -37,14 +40,20 @@ const pick = (options, index) => {
 };
 /** 입력 순번을 검증한다. 하나라도 비었거나 범위를 벗어나면 null. */
 export function normalizeSelection(selection = {}) {
-  const housing = pick(HOUSING_OPTIONS, selection.housing), dependents = pick(DEPENDENT_OPTIONS, selection.dependents), account = pick(ACCOUNT_OPTIONS, selection.account);
+  const housing = pick(HOUSING_OPTIONS, selection.housing),
+    dependents = pick(DEPENDENT_OPTIONS, selection.dependents),
+    account = pick(ACCOUNT_OPTIONS, selection.account);
   return housing === null || dependents === null || account === null ? null : { housing, dependents, account };
 }
 /** 선택 순번으로 항목별 점수와 총점을 계산한다. 입력이 다 차지 않았으면 null. */
 export function scoreOf(selection) {
   const valid = normalizeSelection(selection);
   if (!valid) return null;
-  const parts = { housing: HOUSING_OPTIONS[valid.housing].points, dependents: DEPENDENT_OPTIONS[valid.dependents].points, account: ACCOUNT_OPTIONS[valid.account].points };
+  const parts = {
+    housing: HOUSING_OPTIONS[valid.housing].points,
+    dependents: DEPENDENT_OPTIONS[valid.dependents].points,
+    account: ACCOUNT_OPTIONS[valid.account].points,
+  };
   return { ...parts, total: parts.housing + parts.dependents + parts.account };
 }
 
@@ -70,13 +79,20 @@ export function publicRange(rows = []) {
 export function compareToRange(total, range) {
   if (!Number.isFinite(total) || !range) return { status: 'unknown', gap: null, text: '공개된 당첨가점이 없어요' };
   const { low, high } = range;
-  if (high !== null && total >= high) return { status: 'above', gap: total - high, text: '공개 최고 당첨가점 이상이에요' };
-  if (low !== null && total >= low) return { status: 'within', gap: total - low, text: low === total ? '공개 최저 당첨가점과 같아요' : `공개 최저 당첨가점보다 ${fmt(total - low)}점 높아요` };
-  if (low !== null) return { status: 'below', gap: low - total, text: `공개 최저 당첨가점보다 ${fmt(low - total)}점 낮아요` };
+  if (high !== null && total >= high)
+    return { status: 'above', gap: total - high, text: '공개 최고 당첨가점 이상이에요' };
+  if (low !== null && total >= low)
+    return {
+      status: 'within',
+      gap: total - low,
+      text: low === total ? '공개 최저 당첨가점과 같아요' : `공개 최저 당첨가점보다 ${fmt(total - low)}점 높아요`,
+    };
+  if (low !== null)
+    return { status: 'below', gap: low - total, text: `공개 최저 당첨가점보다 ${fmt(low - total)}점 낮아요` };
   return { status: 'unknown', gap: null, text: '공개 최저 당첨가점이 없어요' };
 }
 // 점수 표시: 정수면 그대로, 소수면 한 자리(끝의 .0은 뺀다).
-export const fmt = value => Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, '');
+export const fmt = value => (Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, ''));
 
 /** 공유 주소(?h=&d=&a=)와 저장값이 같은 형식을 쓴다. */
 export function selectionFromParams(params) {
@@ -85,13 +101,18 @@ export function selectionFromParams(params) {
 /** 공유 링크를 만들 때 쓴다. 입력이 덜 찼으면 빈 파라미터. */
 export function selectionToParams(selection) {
   const valid = normalizeSelection(selection);
-  return valid ? new URLSearchParams({ h: String(valid.housing), d: String(valid.dependents), a: String(valid.account) }) : new URLSearchParams();
+  return valid
+    ? new URLSearchParams({ h: String(valid.housing), d: String(valid.dependents), a: String(valid.account) })
+    : new URLSearchParams();
 }
 
 /* ---------- 날짜로 구간 고르기 ---------- */
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // 'YYYY-MM-DD' 형식이면서 실제로 있는 날짜인지(예: 2023-02-30은 거짓). 문자열 비교로 날짜 순서를 판단하므로 형식이 중요하다.
-const validDate = value => DATE.test(value || '') && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+const validDate = value =>
+  DATE.test(value || '') &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 /** YYYY-MM-DD에 n년을 더한다. 2월 29일은 다음 해 3월 1일로 넘긴다(만 나이 계산과 같다). */
 export function addYears(value, years) {
   const [y, m, d] = value.split('-').map(Number);
@@ -100,13 +121,15 @@ export function addYears(value, years) {
 }
 /** from부터 to까지 꽉 찬 개월 수. */
 export function fullMonths(from, to) {
-  const [fy, fm, fd] = from.split('-').map(Number), [ty, tm, td] = to.split('-').map(Number);
+  const [fy, fm, fd] = from.split('-').map(Number),
+    [ty, tm, td] = to.split('-').map(Number);
   let months = (ty - fy) * 12 + (tm - fm);
   if (td < fd) months -= 1;
   return Math.max(0, months);
 }
 // 개월 수를 '3년 2개월', '5개월', '2년'처럼 읽기 쉽게 만든다.
-export const periodText = months => `${Math.floor(months / 12) ? `${Math.floor(months / 12)}년` : ''}${Math.floor(months / 12) && months % 12 ? ' ' : ''}${months % 12 || !Math.floor(months / 12) ? `${months % 12}개월` : ''}`;
+export const periodText = months =>
+  `${Math.floor(months / 12) ? `${Math.floor(months / 12)}년` : ''}${Math.floor(months / 12) && months % 12 ? ' ' : ''}${months % 12 || !Math.floor(months / 12) ? `${months % 12}개월` : ''}`;
 const dot = value => value.replaceAll('-', '.');
 
 /**
@@ -117,20 +140,30 @@ const dot = value => value.replaceAll('-', '.');
 export function housingFromDates({ birth, married, marriageDate, owned, soldDate }, today) {
   if (!validDate(birth) || birth > today) return { error: '생년월일을 입력해 주세요.' };
   if (married && (!validDate(marriageDate) || marriageDate > today)) return { error: '혼인신고일을 입력해 주세요.' };
-  if (owned && (!validDate(soldDate) || soldDate > today)) return { error: '집을 처분한(무주택이 된) 날을 입력해 주세요.' };
+  if (owned && (!validDate(soldDate) || soldDate > today))
+    return { error: '집을 처분한(무주택이 된) 날을 입력해 주세요.' };
   const age30 = addYears(birth, 30);
   const marriedEarly = married && marriageDate < age30;
-  let start = marriedEarly ? marriageDate : age30, reason = marriedEarly ? `만 30세 전에 혼인해 혼인신고일(${dot(marriageDate)})부터` : `만 30세가 된 날(${dot(age30)})부터`;
-  if (start > today) return { index: 0, start: null, months: 0, reason: '만 30세 미만 미혼이라 무주택 기간 점수가 없어요(0점).' };
-  if (owned && soldDate > start) { start = soldDate; reason = `마지막으로 무주택이 된 날(${dot(soldDate)})부터`; }
-  const months = fullMonths(start, today), years = Math.floor(months / 12);
+  let start = marriedEarly ? marriageDate : age30,
+    reason = marriedEarly
+      ? `만 30세 전에 혼인해 혼인신고일(${dot(marriageDate)})부터`
+      : `만 30세가 된 날(${dot(age30)})부터`;
+  if (start > today)
+    return { index: 0, start: null, months: 0, reason: '만 30세 미만 미혼이라 무주택 기간 점수가 없어요(0점).' };
+  if (owned && soldDate > start) {
+    start = soldDate;
+    reason = `마지막으로 무주택이 된 날(${dot(soldDate)})부터`;
+  }
+  const months = fullMonths(start, today),
+    years = Math.floor(months / 12);
   // 순번: 1 = 1년 미만, 2 = 1~2년 … 16 = 15년 이상. 0(해당 없음)은 위에서 따로 처리했다.
   return { index: years < 1 ? 1 : Math.min(16, years + 1), start, months, reason: `${reason} ${periodText(months)}` };
 }
 /** 청약통장 가입기간 구간을 가입일로 정한다. */
 export function accountFromDate(joined, today) {
   if (!validDate(joined) || joined > today) return { error: '청약통장 가입일을 입력해 주세요.' };
-  const months = fullMonths(joined, today), years = Math.floor(months / 12);
+  const months = fullMonths(joined, today),
+    years = Math.floor(months / 12);
   const index = months < 6 ? 0 : years < 1 ? 1 : Math.min(16, years + 1);
   return { index, months, reason: `가입일(${dot(joined)})부터 ${periodText(months)}` };
 }
@@ -154,33 +187,63 @@ export function nextRise(kind, form, result, today) {
   if (kind === 'housing') {
     if (result.index >= HOUSING_OPTIONS.length - 1) return null;
     // 만 30세 미만 미혼: 만 30세가 되는 날 1년 미만 구간(2점)이 된다.
-    const date = result.start ? addYears(result.start, Math.floor(result.months / 12) + 1) : validDate(form.birth) ? addYears(form.birth, 30) : null;
+    const date = result.start
+      ? addYears(result.start, Math.floor(result.months / 12) + 1)
+      : validDate(form.birth)
+        ? addYears(form.birth, 30)
+        : null;
     if (!date || date <= today) return null;
     const next = result.start ? Math.min(HOUSING_OPTIONS.length - 1, result.index + 1) : 1;
     return { date, plus: HOUSING_OPTIONS[next].points - HOUSING_OPTIONS[result.index].points, label: '무주택 기간' };
   }
   if (result.index >= ACCOUNT_OPTIONS.length - 1 || !validDate(form.joined)) return null;
-  const date = result.months < 6 ? addMonths(form.joined, 6) : addYears(form.joined, Math.floor(result.months / 12) + 1);
+  const date =
+    result.months < 6 ? addMonths(form.joined, 6) : addYears(form.joined, Math.floor(result.months / 12) + 1);
   if (date <= today) return null;
-  return { date, plus: ACCOUNT_OPTIONS[result.index + 1].points - ACCOUNT_OPTIONS[result.index].points, label: '청약통장 가입기간' };
+  return {
+    date,
+    plus: ACCOUNT_OPTIONS[result.index + 1].points - ACCOUNT_OPTIONS[result.index].points,
+    label: '청약통장 가입기간',
+  };
 }
 /** 가점이 오르는 날 하루 일정(오전 9시 알림)을 담은 캘린더 파일 내용. */
 export function riseCalendarText(rise, origin = 'https://www.toady.co.kr') {
   const day = rise.date.replaceAll('-', '');
-  const end = new Date(`${rise.date}T00:00:00Z`); end.setUTCDate(end.getUTCDate() + 1);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOADY//Score//KO', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:score-${rise.label === '무주택 기간' ? 'housing' : 'account'}-${day}@toady.co.kr`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
-    `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replaceAll('-', '')}`,
-    `SUMMARY:청약 가점 +${rise.plus}점 (${rise.label})`,
-    `DESCRIPTION:오늘부터 ${rise.label} 구간이 올라 가점이 ${rise.plus}점 늘어요. 공개 당첨가점과 다시 비교해 보세요.`,
-    `URL:${origin}/score`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:청약 가점이 올랐어요', 'TRIGGER:PT9H', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  const end = new Date(`${rise.date}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return (
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//TOADY//Score//KO',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:score-${rise.label === '무주택 기간' ? 'housing' : 'account'}-${day}@toady.co.kr`,
+      `DTSTAMP:${new Date()
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d{3}/, '')}`,
+      `DTSTART;VALUE=DATE:${day}`,
+      `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replaceAll('-', '')}`,
+      `SUMMARY:청약 가점 +${rise.plus}점 (${rise.label})`,
+      `DESCRIPTION:오늘부터 ${rise.label} 구간이 올라 가점이 ${rise.plus}점 늘어요. 공개 당첨가점과 다시 비교해 보세요.`,
+      `URL:${origin}/score`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:청약 가점이 올랐어요',
+      'TRIGGER:PT9H',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n') + '\r\n'
+  );
 }
 
 /** 숫자만 받아 YYYY.MM.DD로 보여 준다. 8자리가 되면 YYYY-MM-DD로 넘기고, 아니면 빈 값을 넘긴다. */
 export function formatDigits(raw) {
-  const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+  const digits = String(raw || '')
+    .replace(/\D/g, '')
+    .slice(0, 8);
   return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('.');
 }
 /** 'YYYY.MM.DD'(화면 글자)를 'YYYY-MM-DD'로. 8자리가 아니거나 없는 날짜면 빈 값. */
@@ -191,7 +254,6 @@ export function toIsoDate(display) {
   const parsed = new Date(`${iso}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : '';
 }
-
 
 /** 입력칸 글자를 부모에게 넘길 값으로 바꾼다. 올바른 날짜이고 max 이하일 때만 YYYY-MM-DD, 아니면 빈 값. */
 export function normalizeDateInput(display, max) {
@@ -208,7 +270,8 @@ export function normalizeDateInput(display, max) {
 export function periodPickUpdate(result, value, dirty, lastPicked) {
   if (result.index !== undefined) return result.index !== value ? result.index : undefined;
   // 날짜 입력이 직접 자동으로 골랐던 값일 때만 지운다. 직접 고른 값이나 예전에 저장된 값은 건드리지 않는다.
-  if (dirty && result.error && value !== undefined && value !== null && value !== '' && value === lastPicked) return null;
+  if (dirty && result.error && value !== undefined && value !== null && value !== '' && value === lastPicked)
+    return null;
   return undefined;
 }
 

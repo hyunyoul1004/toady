@@ -1,6 +1,5 @@
 package com.toady.web.core.response;
 
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,23 +18,22 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ResData<T> {
 
-	private T data;
-	private String resultCode;
-	private String resultMessage;
+    private T data;
+    private String resultCode;
+    private String resultMessage;
 
+    public ResData(String resultCode, String resultMessage) {
+        this.resultCode = resultCode;
+        this.resultMessage = resultMessage;
+    }
 
-	public ResData(String resultCode, String resultMessage) {
-		this.resultCode = resultCode;
-		this.resultMessage = resultMessage;
-	}
+    /** 데이터와 결과 코드를 함께 담은 응답을 만든다. */
+    public static <T> ResData of(final T data, final String resultCode, final String resultMessage) {
+        return new ResData<>(data, resultCode, resultMessage);
+    }
 
-	/** 데이터와 결과 코드를 함께 담은 응답을 만든다. */
-	public static <T> ResData of(final T data, final String resultCode, final String resultMessage) {
-		return new ResData<>(data, resultCode, resultMessage);
-	}
-
-	/** 데이터 없이 결과 코드만 담은 응답을 만든다. */
-	public static ResData of(final String resultCode, final String resultMessage) {
-		return new ResData<>(resultCode, resultMessage);
-	}
+    /** 데이터 없이 결과 코드만 담은 응답을 만든다. */
+    public static ResData of(final String resultCode, final String resultMessage) {
+        return new ResData<>(resultCode, resultMessage);
+    }
 }

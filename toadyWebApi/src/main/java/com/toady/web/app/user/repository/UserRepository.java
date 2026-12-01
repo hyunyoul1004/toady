@@ -1,11 +1,11 @@
 package com.toady.web.app.user.repository;
 
 import com.toady.web.app.user.entity.UserEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import jakarta.persistence.LockModeType;
 
 /**
  * packageName    : com.toady.web.app.user.repository
@@ -24,7 +24,7 @@ import jakarta.persistence.LockModeType;
  */
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
-    //사용자 정보 조회.
+    // 사용자 정보 조회.
     /** 이메일 주소로 사용자 계정을 조회합니다. */
     public UserEntity findByUserEmail(String userEmail);
 
@@ -35,8 +35,7 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     @Query("select u from UserEntity u where u.userEmail = :email")
     UserEntity findByEmailForUpdate(@Param("email") String email);
 
-    //닉네임 조회.
+    // 닉네임 조회.
     /** 가입 시 닉네임 중복 여부를 확인합니다. */
     public UserEntity findByUserNicName(String userNicName);
-
 }

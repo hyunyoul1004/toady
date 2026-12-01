@@ -3,17 +3,10 @@ package com.toady.web.admin;
 import com.toady.web.apt.api.ApplyhomeApiClient.ProviderRejectedException;
 import com.toady.web.apt.service.ApplyhomeCompetitionSyncService;
 import com.toady.web.apt.service.ApplyhomeFailureLimitException;
-import com.toady.web.apt.service.ApplyhomeSyncBusyException;
 import com.toady.web.apt.service.ApplyhomePartialFailureException;
+import com.toady.web.apt.service.ApplyhomeSyncBusyException;
 import com.toady.web.apt.service.ApplyhomeSyncService;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -21,6 +14,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
 
 /**
  * 수동 요청과 자동 스케줄을 같은 백그라운드 실행 경로로 처리한다.
@@ -41,8 +40,8 @@ public class AdminJobService {
     private final AtomicReference<String> localJob = new AtomicReference<>();
     // 대기 공간 하나는 이전 Runnable이 반환되는 짧은 전환 구간을 위한 것이다.
     // 사용자 요청을 무제한으로 적재하지 않으며, 실제 수집은 전용 스레드 하나에서 실행한다.
-    private final ExecutorService worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1), runnable -> {
+    private final ExecutorService worker =
+            new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1), runnable -> {
                 Thread thread = new Thread(runnable, "scheduler-admin-worker");
                 thread.setDaemon(true);
                 return thread;
@@ -60,7 +59,9 @@ public class AdminJobService {
     static final Duration LEFTOVER_STALE_AFTER = Duration.ofMillis(HEARTBEAT_INTERVAL_MILLIS * 5 / 2);
 
     // @Value: 설정값을 읽는다. 값이 없으면 콜론 뒤 기본값(15초)을 쓴다.
-    public AdminJobService(AdminJobRepository repository, ApplyhomeSyncService announcements,
+    public AdminJobService(
+            AdminJobRepository repository,
+            ApplyhomeSyncService announcements,
             ApplyhomeCompetitionSyncService competition,
             @Value("${applyhome.admin.busy-wait-seconds:15}") long busyWaitSeconds) {
         this.repository = repository;
@@ -77,14 +78,25 @@ public class AdminJobService {
      */
     static final int SCHEDULE_MAX_DAYS = 366;
     // 관리자에서 허용하는 조회 하한이며, 이 날짜 이후의 모든 원본 데이터 제공을 보장하는 값은 아니다.
-    static LocalDate earliestDate() { return LocalDate.of(2017, 1, 1); }
+    static LocalDate earliestDate() {
+        return LocalDate.of(2017, 1, 1);
+    }
     // 서버 OS의 시간대와 무관하게 화면·이력·자동 스케줄의 날짜 기준을 한국시간으로 맞춘다.
     static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
-    static LocalDate today() { return LocalDate.now(ZONE); }
-    static LocalDateTime now() { return LocalDateTime.now(ZONE); }
+
+    static LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+
+    static LocalDateTime now() {
+        return LocalDateTime.now(ZONE);
+    }
     /** 청약홈이 공고를 모집공고일보다 먼저 등록해 두는 경우가 있어, 오늘 이후 이 일수까지의 모집공고일도 수집할 수 있게 한다. */
     static final int FUTURE_DAYS = 7;
-    static LocalDate latestDate() { return today().plusDays(FUTURE_DAYS); }
+
+    static LocalDate latestDate() {
+        return today().plusDays(FUTURE_DAYS);
+    }
 
     /**
      * 실행 이력을 먼저 저장한 뒤 작업 ID를 반환한다. 반환 성공은 수집 완료가 아니라 접수 완료를 뜻한다.
@@ -92,8 +104,12 @@ public class AdminJobService {
      * 비동기 실행기가 이력을 즉시 읽으므로 이력 INSERT를 감싼 장기 트랜잭션을 만들지 않는다.
      */
     public String submit(JobKind kind, LocalDate start, LocalDate end, String user, String source) {
-        if (kind == null || start == null || end == null || start.isAfter(end)
-                || start.isBefore(earliestDate()) || end.isAfter(latestDate())) {
+        if (kind == null
+                || start == null
+                || end == null
+                || start.isAfter(end)
+                || start.isBefore(earliestDate())
+                || end.isAfter(latestDate())) {
             throw new IllegalArgumentException("2017년 1월 1일부터 오늘 이후 " + FUTURE_DAYS + "일까지의 올바른 모집공고일 범위를 선택하세요.");
         }
         // 수동 실행은 기간을 제한하지 않는다. 1년이 넘는 기간도 아래 chunks()가 월 단위로 나눠 한 작업 안에서 차례로 처리한다.
@@ -104,7 +120,8 @@ public class AdminJobService {
         String id = UUID.randomUUID().toString();
         if (!localJob.compareAndSet(null, id)) throw new IllegalStateException("이미 수집 작업이 진행 중입니다.");
         try {
-            repository.insert(id, kind, source, start, end, chunks(kind, start, end).size(), user, now());
+            repository.insert(
+                    id, kind, source, start, end, chunks(kind, start, end).size(), user, now());
         } catch (DuplicateKeyException exception) {
             localJob.compareAndSet(id, null);
             throw new IllegalStateException("다른 수집 작업이 진행 중입니다. 진행 중인 작업을 확인하세요.");
@@ -126,11 +143,22 @@ public class AdminJobService {
      * 실행 전에 거절된 요청(기간 초과 등)을 실패 이력으로 남긴다. 자동 일정이 설정 문제로 거절될 때
      * 로그에만 남으면 관리자가 수집이 멈춘 것을 알 수 없어서다. 같은 분에 이미 남겼으면 다시 남기지 않는다.
      */
-    public void recordRejected(JobKind kind, LocalDate start, LocalDate end, String user, String source, String message) {
+    public void recordRejected(
+            JobKind kind, LocalDate start, LocalDate end, String user, String source, String message) {
         try {
-            repository.insertFinished(UUID.randomUUID().toString(), kind, source, start, end, "FAILED", user,
-                    message.length() > 900 ? message.substring(0, 900) + "…" : message, now());
-        } catch (DuplicateKeyException ignored) { /* 같은 분의 자동 실행이 이미 기록됐다. */ }
+            repository.insertFinished(
+                    UUID.randomUUID().toString(),
+                    kind,
+                    source,
+                    start,
+                    end,
+                    "FAILED",
+                    user,
+                    message.length() > 900 ? message.substring(0, 900) + "…" : message,
+                    now());
+        } catch (DuplicateKeyException ignored) {
+            /* 같은 분의 자동 실행이 이미 기록됐다. */
+        }
     }
 
     /**
@@ -166,12 +194,18 @@ public class AdminJobService {
                     if (!current.isActive()) return;
                     // 진행 중인 수집 트랜잭션을 강제로 끊지 않는다. 중지는 다음 구간 시작 전에 반영한다.
                     if (closing || Thread.currentThread().isInterrupted() || current.cancelRequested()) {
-                        repository.finish(id, closing ? "INTERRUPTED" : "CANCELLED",
-                                withNotes("작업을 중지했습니다. 완료된 기간의 데이터는 유지됩니다." + remainingNote(chronological, completed), partialFailures, chunkPartial), now());
+                        repository.finish(
+                                id,
+                                closing ? "INTERRUPTED" : "CANCELLED",
+                                withNotes(
+                                        "작업을 중지했습니다. 완료된 기간의 데이터는 유지됩니다." + remainingNote(chronological, completed),
+                                        partialFailures,
+                                        chunkPartial),
+                                now());
                         return;
                     }
-                    if (!repository.update(id, "RUNNING", completed,
-                            chunk.start() + " ~ " + chunk.end() + " 수집 중", now())) return;
+                    if (!repository.update(
+                            id, "RUNNING", completed, chunk.start() + " ~ " + chunk.end() + " 수집 중", now())) return;
                     try {
                         switch (job.kind()) {
                             case ALL -> {
@@ -202,7 +236,10 @@ public class AdminJobService {
                         // 가점 수집은 실패 전까지 반영한 건수도 더한다(일부 실패해도 저장된 행이 0건처럼 보이지 않게).
                         if (job.kind() == JobKind.SCORES) scoreRows += failure.savedRows();
                         // 공고 단계와 경쟁률 단계가 모두 일부 실패하면 둘 다 남긴다.
-                        partial = partial == null ? failure : new ApplyhomePartialFailureException(partial.getMessage() + " / " + failure.getMessage());
+                        partial = partial == null
+                                ? failure
+                                : new ApplyhomePartialFailureException(
+                                        partial.getMessage() + " / " + failure.getMessage());
                         done = true;
                     } catch (ApplyhomeSyncBusyException exception) {
                         // 관리자 테이블을 사용하지 않는 기존 자동 수집이나 다른 인스턴스가 잠금을 가진 경우다.
@@ -212,7 +249,12 @@ public class AdminJobService {
                     }
                 }
                 if (partial != null) {
-                    log.warn("Manual scheduler job partially failed: id={}, range={}~{}, {}", id, chunk.start(), chunk.end(), partial.getMessage());
+                    log.warn(
+                            "Manual scheduler job partially failed: id={}, range={}~{}, {}",
+                            id,
+                            chunk.start(),
+                            chunk.end(),
+                            partial.getMessage());
                     partialFailures.add(chunk.start() + "~" + chunk.end() + ": " + partial.getMessage());
                 }
                 chunkPartial = null;
@@ -221,28 +263,47 @@ public class AdminJobService {
                 if (!repository.update(id, "RUNNING", completed, "해당 기간 수집 완료", now())) return;
             }
             // 가점 건수는 API 응답 처리 건수다. 기존 행 갱신도 포함하므로 신규 INSERT 건수는 아니다.
-            String message = switch (job.kind()) {
-                case SCORES -> "가점 " + scoreRows + "건 반영 완료. 0건인 경우 모집공고일 범위와 원본 공개 여부를 확인하세요.";
-                case SCHEDULED_RESULTS -> scheduledAnnouncements == 0
-                        ? "결과를 받을 공고가 없어 호출하지 않았습니다."
-                        : "접수·발표 일정에 걸린 공고 " + scheduledAnnouncements + "건(항목 " + scheduledCalls + "개)을 갱신했습니다.";
-                default -> "선택한 전체 기간을 수집했습니다. 같은 키의 기존 데이터는 갱신됩니다.";
-            };
+            String message =
+                    switch (job.kind()) {
+                        case SCORES -> "가점 " + scoreRows + "건 반영 완료. 0건인 경우 모집공고일 범위와 원본 공개 여부를 확인하세요.";
+                        case SCHEDULED_RESULTS ->
+                            scheduledAnnouncements == 0
+                                    ? "결과를 받을 공고가 없어 호출하지 않았습니다."
+                                    : "접수·발표 일정에 걸린 공고 " + scheduledAnnouncements + "건(항목 " + scheduledCalls
+                                            + "개)을 갱신했습니다.";
+                        default -> "선택한 전체 기간을 수집했습니다. 같은 키의 기존 데이터는 갱신됩니다.";
+                    };
             if (!partialFailures.isEmpty()) {
                 // 일부 실패는 전체 실패와 구분해 어느 기간·공고가 빠졌는지 남긴다(키와 건수만, 응답 원문 없음).
-                String detail = (job.kind() == JobKind.SCORES ? "가점 " + scoreRows + "건 반영. " : "") + String.join(" / ", partialFailures);
-                repository.finish(id, "FAILED", "일부 공고만 실패했습니다(나머지는 저장됨). " + (detail.length() > 400 ? detail.substring(0, 400) + "…" : detail), now());
+                String detail = (job.kind() == JobKind.SCORES ? "가점 " + scoreRows + "건 반영. " : "")
+                        + String.join(" / ", partialFailures);
+                repository.finish(
+                        id,
+                        "FAILED",
+                        "일부 공고만 실패했습니다(나머지는 저장됨). " + (detail.length() > 400 ? detail.substring(0, 400) + "…" : detail),
+                        now());
                 return;
             }
             repository.finish(id, "SUCCEEDED", message, now());
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            repository.finish(id, "INTERRUPTED", withNotes("실행이 중단되었습니다." + remainingNote(chronological, completed), partialFailures, chunkPartial), now());
+            repository.finish(
+                    id,
+                    "INTERRUPTED",
+                    withNotes("실행이 중단되었습니다." + remainingNote(chronological, completed), partialFailures, chunkPartial),
+                    now());
         } catch (Exception exception) {
             // 배포·종료로 실행기를 멈추면 HTTP 호출 중의 인터럽트가 일반 예외로 바뀌어 온다. 실제 장애와 구분해 중단으로 기록한다.
             if (closing || Thread.currentThread().isInterrupted()) {
                 log.warn("Manual scheduler job interrupted by shutdown: id={}", id);
-                repository.finish(id, "INTERRUPTED", withNotes("실행이 중단되었습니다." + remainingNote(chronological, completed), partialFailures, chunkPartial), now());
+                repository.finish(
+                        id,
+                        "INTERRUPTED",
+                        withNotes(
+                                "실행이 중단되었습니다." + remainingNote(chronological, completed),
+                                partialFailures,
+                                chunkPartial),
+                        now());
                 return;
             }
             // 상세 예외는 작업 ID와 함께 서버 로그에 남기고, 화면에는 원본 응답·인증정보를 노출하지 않는다.
@@ -251,16 +312,30 @@ public class AdminJobService {
             while (cause != null && !(cause instanceof ProviderRejectedException)) cause = cause.getCause();
             if (cause instanceof ProviderRejectedException rejected) {
                 // 인증키 오류·일일 한도 초과는 원인을 그대로 알려 운영자가 다시 실행할 시점을 판단하게 한다.
-                repository.finish(id, "FAILED", withNotes("청약홈 API가 요청을 거절해 중단했습니다(HTTP " + rejected.status()
-                        + "). 인증키와 일일 호출 한도를 확인하세요. 완료된 기간은 유지됩니다." + remainingNote(chronological, completed), partialFailures, chunkPartial), now());
+                repository.finish(
+                        id,
+                        "FAILED",
+                        withNotes(
+                                "청약홈 API가 요청을 거절해 중단했습니다(HTTP " + rejected.status()
+                                        + "). 인증키와 일일 호출 한도를 확인하세요. 완료된 기간은 유지됩니다."
+                                        + remainingNote(chronological, completed),
+                                partialFailures,
+                                chunkPartial),
+                        now());
                 return;
             }
             // 공고·경쟁률 수집이 실패 한도를 넘어 멈춘 경우는 실패 공고 키를 담은 사유를 그대로 보여 준다(응답 원문·인증정보 없음).
             String reason = exception instanceof ApplyhomeFailureLimitException
                     ? " " + exception.getMessage() + ". 원인은 서버 로그에서 작업 ID로 확인하세요."
                     : " 서버 로그에서 작업 ID로 원인을 확인하세요.";
-            repository.finish(id, "FAILED", withNotes("수집에 실패했습니다." + reason + " 완료된 기간은 유지됩니다."
-                    + remainingNote(chronological, completed), partialFailures, chunkPartial), now());
+            repository.finish(
+                    id,
+                    "FAILED",
+                    withNotes(
+                            "수집에 실패했습니다." + reason + " 완료된 기간은 유지됩니다." + remainingNote(chronological, completed),
+                            partialFailures,
+                            chunkPartial),
+                    now());
         } finally {
             localJob.compareAndSet(id, null);
         }
@@ -292,9 +367,12 @@ public class AdminJobService {
      */
     static DateRange remainingRange(List<DateRange> chronological, int completed) {
         int total = chronological.size();
-        DateRange whole = new DateRange(chronological.get(0).start(), chronological.get(total - 1).end());
+        DateRange whole = new DateRange(
+                chronological.get(0).start(), chronological.get(total - 1).end());
         if (completed <= 0 || completed >= total) return whole;
-        return new DateRange(chronological.get(0).start(), chronological.get(total - completed - 1).end());
+        return new DateRange(
+                chronological.get(0).start(),
+                chronological.get(total - completed - 1).end());
     }
 
     /**
@@ -309,8 +387,14 @@ public class AdminJobService {
         // 실패 문구가 잘렸으면(… 로 끝남) 앞부분(최근 구간)만 남아 있으므로 더 이른 실패 구간을 놓치지 않게 시작을 작업 시작일로 둔다.
         boolean truncated = job.message() != null && job.message().endsWith("…");
         if (failed.isEmpty()) return remainingRange(chronological, completed);
-        LocalDate start = truncated ? job.startDate() : failed.stream().map(DateRange::start).min(LocalDate::compareTo).orElseThrow();
-        LocalDate end = failed.stream().map(DateRange::end).max(LocalDate::compareTo).orElseThrow();
+        LocalDate start = truncated
+                ? job.startDate()
+                : failed.stream()
+                        .map(DateRange::start)
+                        .min(LocalDate::compareTo)
+                        .orElseThrow();
+        LocalDate end =
+                failed.stream().map(DateRange::end).max(LocalDate::compareTo).orElseThrow();
         if (completed < total) {
             // 끝내지 못한 앞쪽 기간도 함께(완료 0이면 전체).
             DateRange left = remainingRange(chronological, completed);
@@ -323,15 +407,19 @@ public class AdminJobService {
     }
 
     // 일부 실패 기록 한 건의 앞부분(run()이 '구간시작~구간끝: 사유'로 남긴다). 남은 기간 안내(' ~ ', 공백 있음)와는 겹치지 않는다.
-    private static final java.util.regex.Pattern PARTIAL = java.util.regex.Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2}):");
+    private static final java.util.regex.Pattern PARTIAL =
+            java.util.regex.Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2}):");
     /** 작업 결과 문구에 남은 일부 실패 구간들. 없거나 읽을 수 없으면 빈 목록. */
     static List<DateRange> partialRanges(String message) {
         List<DateRange> ranges = new ArrayList<>();
         if (message == null) return ranges;
         var matcher = PARTIAL.matcher(message);
         while (matcher.find()) {
-            try { ranges.add(new DateRange(LocalDate.parse(matcher.group(1)), LocalDate.parse(matcher.group(2)))); }
-            catch (java.time.format.DateTimeParseException ignored) { /* 형식이 맞지 않는 글자는 건너뛴다 */ }
+            try {
+                ranges.add(new DateRange(LocalDate.parse(matcher.group(1)), LocalDate.parse(matcher.group(2))));
+            } catch (java.time.format.DateTimeParseException ignored) {
+                /* 형식이 맞지 않는 글자는 건너뛴다 */
+            }
         }
         return ranges;
     }
@@ -361,7 +449,7 @@ public class AdminJobService {
         return ranges;
     }
     /** 시작·종료일을 모두 포함하는 조회 구간 하나. */
-    record DateRange(LocalDate start, LocalDate end) { }
+    record DateRange(LocalDate start, LocalDate end) {}
     /**
      * 시작 시 이전 프로세스가 남긴 활성 작업을 중단 상태로 정리한다. 생존 신호가 LEFTOVER_STALE_AFTER보다
      * 오래된 작업만 대상으로 해, 아직 살아 있는 다른 프로세스(예: 교체 중 잠시 겹친 이전 컨테이너)의 작업은 건드리지 않는다.
@@ -370,17 +458,20 @@ public class AdminJobService {
     public int interruptLeftovers() {
         LocalDateTime now = now();
         int cleaned = repository.interruptLeftovers(localJob.get(), now.minus(LEFTOVER_STALE_AFTER), now);
-        if (cleaned > 0) log.warn("Marked {} leftover scheduler job(s) from a previous process as INTERRUPTED", cleaned);
+        if (cleaned > 0)
+            log.warn("Marked {} leftover scheduler job(s) from a previous process as INTERRUPTED", cleaned);
         return cleaned;
     }
     // 앱 종료 시 실행기를 닫는다. 중단 작업은 자동 재개하지 않고 관리자가 이력을 확인해 다시 실행한다.
     // 작업 스레드가 중단 상태를 기록할 수 있도록 DB 연결이 닫히기 전에 잠시 기다린다(compose stop_grace_period 30초 안).
     // @PreDestroy: 앱이 꺼지면서 이 빈을 없애기 직전에 스프링이 한 번 호출한다.
-    @PreDestroy public void close() {
+    @PreDestroy
+    public void close() {
         closing = true;
         worker.shutdownNow();
         try {
-            if (!worker.awaitTermination(20, TimeUnit.SECONDS)) log.warn("Scheduler admin worker did not stop within 20 seconds");
+            if (!worker.awaitTermination(20, TimeUnit.SECONDS))
+                log.warn("Scheduler admin worker did not stop within 20 seconds");
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }

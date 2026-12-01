@@ -1,10 +1,9 @@
 package com.toady.web.core.logging;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 /** SQL 자리표시자 계산과 바인딩 값 삽입 동작을 검증합니다. */
 class BoundSqlLoggingAppenderTests {
@@ -13,13 +12,11 @@ class BoundSqlLoggingAppenderTests {
         String sql = "select '?' as marker where name = ? and created_at >= ?";
         Map<Integer, BoundSqlLoggingAppender.BoundValue> values = Map.of(
                 1, new BoundSqlLoggingAppender.BoundValue("VARCHAR", "O'Reilly"),
-                2, new BoundSqlLoggingAppender.BoundValue("DATE", "2026-11-02")
-        );
+                2, new BoundSqlLoggingAppender.BoundValue("DATE", "2026-11-02"));
 
         assertEquals(
                 "select '?' as marker where name = 'O''Reilly' and created_at >= '2026-11-02'",
-                BoundSqlLoggingAppender.interpolate(sql, values)
-        );
+                BoundSqlLoggingAppender.interpolate(sql, values));
     }
 
     @Test

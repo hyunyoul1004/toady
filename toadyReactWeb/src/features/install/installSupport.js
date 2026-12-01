@@ -31,4 +31,3 @@ export function androidBrowser(ua = '') {
   if (/EdgA/i.test(ua)) return 'edge';
   return 'chrome';
 }
-

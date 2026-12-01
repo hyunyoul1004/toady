@@ -8,7 +8,10 @@ import { SIDO, parseBirthYear } from './eligibilityRules.js';
 
 // 저장된 값이 꼭 true/false인지, 정해진 범위의 정수인지 확인하는 작은 도우미. 아니면 null(모름)로 바꾼다.
 const bool = value => (value === true || value === false ? value : null);
-const int = (value, min, max) => { const n = Number(value); return value === null || value === '' || !Number.isInteger(n) || n < min || n > max ? null : n; };
+const int = (value, min, max) => {
+  const n = Number(value);
+  return value === null || value === '' || !Number.isInteger(n) || n < min || n > max ? null : n;
+};
 /** 저장값을 검증한다. 모르는 키·잘못된 값은 버린다. */
 export function normalizeProfile(raw = {}) {
   if (!raw || typeof raw !== 'object') return {};
@@ -27,7 +30,7 @@ export function normalizeProfile(raw = {}) {
     parents: bool(raw.parents),
     accountMonths: int(raw.accountMonths, -1, 600),
     won5y: bool(raw.won5y),
-    usedSpecial: bool(raw.usedSpecial)
+    usedSpecial: bool(raw.usedSpecial),
   };
 }
 /** 자격 진단 입력은 서버로 보내지 않고 이 브라우저에만 둔다(가점 계산기와 같은 방식). */

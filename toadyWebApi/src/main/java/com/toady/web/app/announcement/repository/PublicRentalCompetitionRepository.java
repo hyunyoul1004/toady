@@ -2,9 +2,8 @@ package com.toady.web.app.announcement.repository;
 
 import com.toady.web.app.announcement.entity.PublicRentalCompetitionEntity;
 import com.toady.web.app.announcement.entity.id.PublicRentalCompetitionId;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  * 공공지원 민간임대 공고의 공급유형별 경쟁률을 조회합니다.
@@ -15,6 +14,5 @@ public interface PublicRentalCompetitionRepository
         extends JpaRepository<PublicRentalCompetitionEntity, PublicRentalCompetitionId> {
     // 메서드 이름으로 쿼리를 만드는 파생 쿼리. 한 공고의 행을 모델번호 → 공급유형 코드 순으로 정렬해 돌려준다.
     List<PublicRentalCompetitionEntity> findByHouseManageNoAndPblancNoOrderByModelNoAscSpsplyKndCodeAsc(
-            String houseManageNo, String pblancNo
-    );
+            String houseManageNo, String pblancNo);
 }

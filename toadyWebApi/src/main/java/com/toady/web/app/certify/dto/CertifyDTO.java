@@ -1,10 +1,9 @@
 package com.toady.web.app.certify.dto;
 
-import lombok.*;
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.*;
 
 /**
  * packageName    : com.toady.web.app.certify.dto
@@ -42,7 +41,6 @@ public class CertifyDTO {
         private String certifyType;
 
         private String sendType;
-
     }
 
     /**
@@ -69,9 +67,11 @@ public class CertifyDTO {
         @Size(max = 100)
         private String userPassword;
 
-        public CheckParam(String userEmail, String certifyCode) { this.userEmail = userEmail; this.certifyCode = certifyCode; }
+        public CheckParam(String userEmail, String certifyCode) {
+            this.userEmail = userEmail;
+            this.certifyCode = certifyCode;
+        }
     }
-
 
     /**
      * 비밀번호 찾기 인증번호 요청 DTO.
@@ -79,16 +79,14 @@ public class CertifyDTO {
     @Setter
     @Getter
     @AllArgsConstructor
-    @NoArgsConstructor (access = AccessLevel.PROTECTED)
+    @NoArgsConstructor(access = AccessLevel.PROTECTED)
     public static class UserInfo {
 
         @NotBlank(message = "이메일을 입력해 주세요.")
         @Email(message = "올바른 이메일을 입력해 주세요.")
         @Size(max = 100)
         private String userEmail;
-
     }
-
 
     /**
      * 인증번호 확인 및 비밀번호 변경.
@@ -96,7 +94,7 @@ public class CertifyDTO {
     @Setter
     @Getter
     @AllArgsConstructor
-    @NoArgsConstructor (access = AccessLevel.PROTECTED)
+    @NoArgsConstructor(access = AccessLevel.PROTECTED)
     public static class PasswordChange {
 
         @NotBlank(message = "이메일을 입력해 주세요.")
@@ -105,7 +103,7 @@ public class CertifyDTO {
         private String userEmail;
 
         @NotBlank(message = "비밀번호를 입력해 주세요.")
-        @Size(min=6, max=20, message = "비밀번호는 6~20자리 이내로 입력해주세요.")
+        @Size(min = 6, max = 20, message = "비밀번호는 6~20자리 이내로 입력해주세요.")
         private String userPassword;
 
         @NotBlank(message = "비밀번호 확인을 입력해 주세요.")
@@ -114,7 +112,5 @@ public class CertifyDTO {
         @NotBlank(message = "인증코드를 넣어주세요.")
         @Size(max = 50)
         private String certifyCode;
-
     }
-
 }

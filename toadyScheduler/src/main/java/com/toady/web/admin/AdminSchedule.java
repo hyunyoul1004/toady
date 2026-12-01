@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
  * TB_SCHEDULER_ADMIN_SCHEDULE 한 행에 해당하며, AdminScheduleManager가 만들어 내부 API로 관리자 사이트에 내려준다.
  * cronExpression에는 cron 여러 개를 '|'로 이어 둘 수 있다.
  */
-public record AdminSchedule(JobKind kind, boolean enabled, String cronExpression, int lookbackDays,
-        LocalDateTime updatedAt, LocalDateTime nextRun) {
-}
+public record AdminSchedule(
+        JobKind kind,
+        boolean enabled,
+        String cronExpression,
+        int lookbackDays,
+        LocalDateTime updatedAt,
+        LocalDateTime nextRun) {}

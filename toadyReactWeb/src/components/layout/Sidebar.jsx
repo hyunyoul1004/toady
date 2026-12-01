@@ -55,8 +55,18 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { MAIN_NAV, MORE_NAV, isNavActive, replaceHomeLink, retapAction } from './navItems';
 import BrandLogo from './BrandLogo';
 
-const MAIN_ICONS = { calendar: <CalendarMonthIcon />, match: <FactCheckOutlinedIcon />, score: <CalculateOutlinedIcon />, my: <BookmarkBorderIcon /> };
-const MORE_ICONS = { weekly: <EventNoteOutlinedIcon />, areas: <PlaceOutlinedIcon />, faq: <HelpOutlineIcon />, push: <NotificationsNoneOutlinedIcon /> };
+const MAIN_ICONS = {
+  calendar: <CalendarMonthIcon />,
+  match: <FactCheckOutlinedIcon />,
+  score: <CalculateOutlinedIcon />,
+  my: <BookmarkBorderIcon />,
+};
+const MORE_ICONS = {
+  weekly: <EventNoteOutlinedIcon />,
+  areas: <PlaceOutlinedIcon />,
+  faq: <HelpOutlineIcon />,
+  push: <NotificationsNoneOutlinedIcon />,
+};
 
 export const DRAWER_WIDTH = 240;
 
@@ -70,8 +80,11 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
   // 모바일 메뉴(히스토리 한 단계)를 먼저 닫고 안내를 연다. 메뉴 위에 겹치지 않고, 뒤로가기 한 번에 안내만 닫힌다.
   // popstate: 뒤로가기(navigate(-1))가 실제로 끝났을 때 브라우저가 보내는 이벤트. once: 한 번만 듣고 저절로 떨어진다.
   // setTimeout 0으로 한 박자 늦춰 React Router가 바뀐 location을 먼저 반영하게 한다.
-  const openInstallGuide = (kind) => {
-    if (!mobileOpen) { setInstallGuide(kind); return; }
+  const openInstallGuide = kind => {
+    if (!mobileOpen) {
+      setInstallGuide(kind);
+      return;
+    }
     window.addEventListener('popstate', () => setTimeout(() => setInstallGuide(kind), 0), { once: true });
     navigate(-1);
   };
@@ -79,7 +92,9 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
   // 띄울 수 없으면 기기·브라우저별 추가 방법을 보여 준다.
   const addToHome = () => {
     if (installMode === 'prompt') {
-      promptInstall().then(outcome => { if (outcome === 'accepted') openInstallGuide('done'); });
+      promptInstall().then(outcome => {
+        if (outcome === 'accepted') openInstallGuide('done');
+      });
       return;
     }
     trackAction('app_install', 'tool/install-guide');
@@ -87,7 +102,9 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
   };
   // 안내 창 안의 '홈 화면에 설치' 버튼(설치 창을 띄울 수 있게 된 뒤). 누른 순간 띄워야 브라우저가 막지 않는다.
   const installFromGuide = () => {
-    promptInstall().then(outcome => { if (outcome === 'accepted') setInstallGuide('done'); });
+    promptInstall().then(outcome => {
+      if (outcome === 'accepted') setInstallGuide('done');
+    });
   };
 
   // zustand selector: 필요한 값만 하나씩 꺼낸다. 그 값이 바뀔 때만 사이드바가 다시 그려진다.
@@ -113,14 +130,31 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
     if (going.current) return;
     const layers = (location.state?.overlayLayers || []).filter(layer => layer.id !== 'layout');
     const action = retapAction(path, { ...location, state: { ...location.state, overlayLayers: layers } });
-    if (action === 'push') { navigate(path, { replace: mobileOpen, state }); return; }
+    if (action === 'push') {
+      navigate(path, { replace: mobileOpen, state });
+      return;
+    }
     const apply = () => {
       if (action === 'back') navigate(-1);
-      else { if (action === 'replace' || state) navigate(path, { replace: true, state }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else {
+        if (action === 'replace' || state) navigate(path, { replace: true, state });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     };
-    if (!mobileOpen) { apply(); return; }
+    if (!mobileOpen) {
+      apply();
+      return;
+    }
     going.current = true;
-    window.addEventListener('popstate', () => setTimeout(() => { going.current = false; apply(); }, 0), { once: true });
+    window.addEventListener(
+      'popstate',
+      () =>
+        setTimeout(() => {
+          going.current = false;
+          apply();
+        }, 0),
+      { once: true }
+    );
     navigate(-1);
   }
   /** 더보기 항목. overlay가 있는 항목(알림 설정)은 그 화면으로 간 뒤 팝업 레이어를 열린 채로 쌓는다. */
@@ -128,7 +162,10 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
     if (item.overlay) {
       // 나의 청약을 한 단계 쌓은 뒤 알림 설정 창을 연다(닫으면 나의 청약에 머문다).
       if (location.pathname !== item.path) navigate(item.path, { replace: mobileOpen });
-      navigate(item.path, { replace: mobileOpen && location.pathname === item.path, state: { overlayLayers: [{ id: item.overlay, value: true }] } });
+      navigate(item.path, {
+        replace: mobileOpen && location.pathname === item.path,
+        state: { overlayLayers: [{ id: item.overlay, value: true }] },
+      });
       return;
     }
     go(item.path);
@@ -144,13 +181,25 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
           alignItems: 'center',
           justifyContent: 'space-between',
           px: 2.5,
-          borderBottom: '1px solid #f1f5f9'
+          borderBottom: '1px solid #f1f5f9',
         }}
       >
         {/* 로고: 휴대폰 메뉴(히스토리 층)에서는 메뉴 칸을 바꿔 쓰고, PC에서는 이미 첫 화면(쿼리 없는 '/')이면 바꿔 써서
             누를 때마다 같은 화면이 히스토리에 쌓이지 않게 한다. 다른 화면에서 누르면 새 칸으로 이동해 뒤로가기로 돌아갈 수 있다. */}
-        <Box component={Link} to="/" replace={mobileOpen || replaceHomeLink(location)} state={{browseView:'calendar'}} aria-label="TOADY 홈으로"
-          sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer', gap: 1,color:'inherit',textDecoration:'none' }}
+        <Box
+          component={Link}
+          to="/"
+          replace={mobileOpen || replaceHomeLink(location)}
+          state={{ browseView: 'calendar' }}
+          aria-label="TOADY 홈으로"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            cursor: 'pointer',
+            gap: 1,
+            color: 'inherit',
+            textDecoration: 'none',
+          }}
         >
           <BrandLogo size={30} />
         </Box>
@@ -174,12 +223,12 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
           MENU
         </Typography>
         <List disablePadding>
-          {menuItems.map((item) => {
+          {menuItems.map(item => {
             const isSelected = isNavActive(item.path, location.pathname);
             return (
               <ListItem key={item.key} disablePadding sx={{ mb: 0.5 }}>
                 <ListItemButton
-                  aria-current={isSelected?'page':undefined}
+                  aria-current={isSelected ? 'page' : undefined}
                   selected={isSelected}
                   onClick={() => {
                     go(item.path, item.path === '/' ? { browseView: 'calendar' } : null);
@@ -191,8 +240,8 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
                     bgcolor: isSelected ? '#eff6ff' : 'transparent',
                     color: isSelected ? '#2563eb' : '#475569',
                     '&:hover': {
-                      bgcolor: isSelected ? '#eff6ff' : '#f8fafc'
-                    }
+                      bgcolor: isSelected ? '#eff6ff' : '#f8fafc',
+                    },
                   }}
                 >
                   <ListItemIcon sx={{ minWidth: 36, color: isSelected ? '#2563eb' : '#64748b' }}>
@@ -202,7 +251,7 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
                     primary={item.text}
                     primaryTypographyProps={{
                       fontWeight: isSelected ? 800 : 600,
-                      fontSize: '0.9rem'
+                      fontSize: '0.9rem',
                     }}
                   />
                 </ListItemButton>
@@ -211,26 +260,79 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
           })}
         </List>
         {/* 더보기: 주요 메뉴와 구분해 아래에 둔다. 하단 탭의 '더보기'도 이 목록을 연다. */}
-        <Typography variant="caption" sx={{ px: 1.5, mt: 2, mb: 1, display: 'block', fontWeight: 700, color: '#94a3b8', fontSize: '0.72rem' }}>더보기</Typography>
+        <Typography
+          variant="caption"
+          sx={{ px: 1.5, mt: 2, mb: 1, display: 'block', fontWeight: 700, color: '#94a3b8', fontSize: '0.72rem' }}
+        >
+          더보기
+        </Typography>
         <List disablePadding>
           {MORE_NAV.map(item => {
             // 지역 주소(/regions/경기도/파주시)도 '지역별 청약'으로 표시한다.
-            const selected = !item.overlay && (location.pathname === item.path || (item.path === '/regions' && location.pathname.startsWith('/regions/')));
-            return <ListItem key={item.key} disablePadding sx={{ mb: 0.25 }}>
-              <ListItemButton aria-current={selected ? 'page' : undefined} selected={selected} onClick={() => openMore(item)}
-                sx={{ borderRadius: 1.5, py: 0.75, px: 1.5, bgcolor: selected ? '#eff6ff' : 'transparent', color: selected ? '#2563eb' : '#475569', '&:hover': { bgcolor: selected ? '#eff6ff' : '#f8fafc' } }}>
-                <ListItemIcon sx={{ minWidth: 36, color: selected ? '#2563eb' : '#64748b' }}>{MORE_ICONS[item.key]}</ListItemIcon>
-                <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: selected ? 800 : 600, fontSize: '0.86rem' }} />
-                {item.key === 'push' && pushDot && <Box component="span" sx={{ fontSize: '0.7rem', fontWeight: 800, color: '#dc2626', bgcolor: '#fef2f2', borderRadius: 999, px: 0.9, py: 0.2 }}>꺼짐</Box>}
-              </ListItemButton>
-            </ListItem>;
+            const selected =
+              !item.overlay &&
+              (location.pathname === item.path ||
+                (item.path === '/regions' && location.pathname.startsWith('/regions/')));
+            return (
+              <ListItem key={item.key} disablePadding sx={{ mb: 0.25 }}>
+                <ListItemButton
+                  aria-current={selected ? 'page' : undefined}
+                  selected={selected}
+                  onClick={() => openMore(item)}
+                  sx={{
+                    borderRadius: 1.5,
+                    py: 0.75,
+                    px: 1.5,
+                    bgcolor: selected ? '#eff6ff' : 'transparent',
+                    color: selected ? '#2563eb' : '#475569',
+                    '&:hover': { bgcolor: selected ? '#eff6ff' : '#f8fafc' },
+                  }}
+                >
+                  <ListItemIcon sx={{ minWidth: 36, color: selected ? '#2563eb' : '#64748b' }}>
+                    {MORE_ICONS[item.key]}
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={item.label}
+                    primaryTypographyProps={{ fontWeight: selected ? 800 : 600, fontSize: '0.86rem' }}
+                  />
+                  {item.key === 'push' && pushDot && (
+                    <Box
+                      component="span"
+                      sx={{
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        color: '#dc2626',
+                        bgcolor: '#fef2f2',
+                        borderRadius: 999,
+                        px: 0.9,
+                        py: 0.2,
+                      }}
+                    >
+                      꺼짐
+                    </Box>
+                  )}
+                </ListItemButton>
+              </ListItem>
+            );
           })}
-          {showInstallEntry(installMode) && <ListItem disablePadding sx={{ mb: 0.25 }}>
-            <ListItemButton onClick={addToHome} sx={{ borderRadius: 1.5, py: 0.75, px: 1.5, color: '#475569', '&:hover': { bgcolor: '#f8fafc' } }}>
-              <ListItemIcon sx={{ minWidth: 36, color: '#64748b' }}><AddToHomeScreenRoundedIcon /></ListItemIcon>
-              <ListItemText primary="홈 화면에 추가" secondary="앱처럼 바로 열기" primaryTypographyProps={{ fontWeight: 600, fontSize: '0.86rem' }} secondaryTypographyProps={{ fontSize: '0.72rem' }} />
-            </ListItemButton>
-          </ListItem>}
+          {showInstallEntry(installMode) && (
+            <ListItem disablePadding sx={{ mb: 0.25 }}>
+              <ListItemButton
+                onClick={addToHome}
+                sx={{ borderRadius: 1.5, py: 0.75, px: 1.5, color: '#475569', '&:hover': { bgcolor: '#f8fafc' } }}
+              >
+                <ListItemIcon sx={{ minWidth: 36, color: '#64748b' }}>
+                  <AddToHomeScreenRoundedIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary="홈 화면에 추가"
+                  secondary="앱처럼 바로 열기"
+                  primaryTypographyProps={{ fontWeight: 600, fontSize: '0.86rem' }}
+                  secondaryTypographyProps={{ fontSize: '0.72rem' }}
+                />
+              </ListItemButton>
+            </ListItem>
+          )}
         </List>
       </Box>
 
@@ -254,7 +356,7 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
                 fontSize: '0.85rem',
                 py: 0.8,
                 borderRadius: 1.5,
-                '&:hover': { bgcolor: '#1d4ed8' }
+                '&:hover': { bgcolor: '#1d4ed8' },
               }}
             >
               로그인
@@ -273,7 +375,7 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
                 fontSize: '0.85rem',
                 py: 0.8,
                 borderRadius: 1.5,
-                '&:hover': { borderColor: '#94a3b8', bgcolor: '#fff' }
+                '&:hover': { borderColor: '#94a3b8', bgcolor: '#fff' },
               }}
             >
               회원가입
@@ -303,7 +405,25 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
               sx={{ fontWeight: 700, borderRadius: 1.5, mt: 0.5 }}
             >
               내 정보
-              {replyUnread > 0 && <Box component="span" sx={{ ml: 0.75, px: 0.75, minWidth: 20, borderRadius: 999, bgcolor: '#ef4444', color: '#fff', fontSize: 11, fontWeight: 800, lineHeight: '18px' }} aria-label={`새 답글 ${replyUnread}개`}>{replyUnread > 99 ? '99+' : replyUnread}</Box>}
+              {replyUnread > 0 && (
+                <Box
+                  component="span"
+                  sx={{
+                    ml: 0.75,
+                    px: 0.75,
+                    minWidth: 20,
+                    borderRadius: 999,
+                    bgcolor: '#ef4444',
+                    color: '#fff',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    lineHeight: '18px',
+                  }}
+                  aria-label={`새 답글 ${replyUnread}개`}
+                >
+                  {replyUnread > 99 ? '99+' : replyUnread}
+                </Box>
+              )}
             </Button>
             <Button
               fullWidth
@@ -316,7 +436,25 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
               sx={{ fontWeight: 700, borderRadius: 1.5 }}
             >
               쪽지함
-              {messageUnread > 0 && <Box component="span" sx={{ ml: 0.75, px: 0.75, minWidth: 20, borderRadius: 999, bgcolor: '#ef4444', color: '#fff', fontSize: 11, fontWeight: 800, lineHeight: '18px' }} aria-label={`안 읽은 쪽지 ${messageUnread}개`}>{messageUnread > 99 ? '99+' : messageUnread}</Box>}
+              {messageUnread > 0 && (
+                <Box
+                  component="span"
+                  sx={{
+                    ml: 0.75,
+                    px: 0.75,
+                    minWidth: 20,
+                    borderRadius: 999,
+                    bgcolor: '#ef4444',
+                    color: '#fff',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    lineHeight: '18px',
+                  }}
+                  aria-label={`안 읽은 쪽지 ${messageUnread}개`}
+                >
+                  {messageUnread > 99 ? '99+' : messageUnread}
+                </Box>
+              )}
             </Button>
             <Button
               fullWidth
@@ -355,8 +493,8 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
             boxSizing: 'border-box',
             width: DRAWER_WIDTH,
             borderRight: '1px solid #e2e8f0',
-            boxShadow: '4px 0 24px rgba(0,0,0,0.1)'
-          }
+            boxShadow: '4px 0 24px rgba(0,0,0,0.1)',
+          },
         }}
       >
         {drawerContent}
@@ -371,18 +509,22 @@ export function Sidebar({ mobileOpen, onMobileClose, onOpenLogin, onOpenSignUp }
             boxSizing: 'border-box',
             width: DRAWER_WIDTH,
             borderRight: '1px solid #e2e8f0',
-            bgcolor: '#ffffff'
-          }
+            bgcolor: '#ffffff',
+          },
         }}
         open
       >
         {drawerContent}
       </Drawer>
       {/* 홈 화면 추가 안내 창. 사이드바가 두 벌(모바일·PC)이라 창은 Drawer 밖에 한 번만 둔다. */}
-      <InstallGuideDialog open={Boolean(installGuide)} onClose={() => setInstallGuide(false)} mode={installGuide === 'done' ? 'done' : installMode} onInstall={installFromGuide} />
+      <InstallGuideDialog
+        open={Boolean(installGuide)}
+        onClose={() => setInstallGuide(false)}
+        mode={installGuide === 'done' ? 'done' : installMode}
+        onInstall={installFromGuide}
+      />
     </Box>
   );
 }
 
 export default Sidebar;
-

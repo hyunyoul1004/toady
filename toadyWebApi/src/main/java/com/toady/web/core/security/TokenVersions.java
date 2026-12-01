@@ -1,12 +1,11 @@
 package com.toady.web.core.security;
 
 import com.toady.web.core.util.SqlErrors;
+import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-
-import java.time.Instant;
 
 /**
  * 회원별 토큰 버전(database.sql 33번 TB_USER.TOKEN_VERSION).
@@ -25,7 +24,9 @@ public class TokenVersions {
     // 컬럼이 없다고 판단한 시각. 이 뒤 5분 동안은 조회하지 않는다(요청마다 SQL 오류가 나지 않게)
     private volatile Instant missingSince;
 
-    public TokenVersions(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public TokenVersions(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     /**
      * 지금 버전. 컬럼이 없으면 null(알 수 없음 → 호출하는 쪽은 비교하지 않는다).
@@ -34,7 +35,10 @@ public class TokenVersions {
     public Long current(long userSeq) {
         if (paused()) return null;
         try {
-            return jdbc.query("SELECT TOKEN_VERSION FROM TB_USER WHERE USER_SEQ=?", rs -> rs.next() ? rs.getLong(1) : 0L, userSeq);
+            return jdbc.query(
+                    "SELECT TOKEN_VERSION FROM TB_USER WHERE USER_SEQ=?",
+                    rs -> rs.next() ? rs.getLong(1) : 0L,
+                    userSeq);
         } catch (DataAccessException failure) {
             if (!columnUnavailable(failure)) throw failure;
             markMissing(failure);
@@ -54,7 +58,9 @@ public class TokenVersions {
     }
 
     /** 테스트에서 컬럼을 만든 뒤 바로 다시 확인하게 한다. */
-    public void recheck() { missingSince = null; }
+    public void recheck() {
+        missingSince = null;
+    }
 
     /** 33번 미적용(컬럼 없음) 또는 컬럼 권한 미부여인가. 둘 다 배포 순서 문제라 고정 상태다. */
     static boolean columnUnavailable(Throwable failure) {
@@ -67,7 +73,10 @@ public class TokenVersions {
     }
 
     private void markMissing(DataAccessException failure) {
-        if (missingSince == null) log.warn("토큰 버전 컬럼을 읽지 못해 서버 로그아웃 없이 동작합니다(database.sql 33번 확인): {}", failure.getMostSpecificCause().getMessage());
+        if (missingSince == null)
+            log.warn(
+                    "토큰 버전 컬럼을 읽지 못해 서버 로그아웃 없이 동작합니다(database.sql 33번 확인): {}",
+                    failure.getMostSpecificCause().getMessage());
         missingSince = Instant.now();
     }
 }

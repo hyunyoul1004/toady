@@ -2,16 +2,15 @@ package com.toady.web.app.announcement.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.AccessLevel;
-
-import java.time.LocalDateTime;
 
 /**
  * 도시형·오피스텔 공고에 속한 주택형별 상세 정보를 매핑합니다.
@@ -36,7 +35,6 @@ public class UrbanAnnouncementModelEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID", nullable = false)
     private Long id;
-
 
     @Column(name = "HOUSE_MANAGE_NO", length = 40)
     private String houseManageNo;

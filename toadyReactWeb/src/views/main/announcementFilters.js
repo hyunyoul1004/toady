@@ -21,7 +21,7 @@ export const REGION_METRO = [
   { code: '600', name: '부산', matchNames: ['부산광역시', '부산'] },
   { code: '338', name: '세종', matchNames: ['세종특별자치시', '세종'] },
   { code: '680', name: '울산', matchNames: ['울산광역시', '울산'] },
-  { code: '400', name: '인천', matchNames: ['인천광역시', '인천'] }
+  { code: '400', name: '인천', matchNames: ['인천광역시', '인천'] },
 ];
 
 export const REGION_PROVINCE = [
@@ -33,7 +33,7 @@ export const REGION_PROVINCE = [
   { code: '560', name: '전북', matchNames: ['전북특별자치도', '전라북도', '전북'] },
   { code: '690', name: '제주', matchNames: ['제주특별자치도', '제주'] },
   { code: '312', name: '충남', matchNames: ['충청남도', '충남'] },
-  { code: '360', name: '충북', matchNames: ['충청북도', '충북'] }
+  { code: '360', name: '충북', matchNames: ['충청북도', '충북'] },
 ];
 
 export const ALL_REGIONS = [REGION_SEOUL, ...REGION_METRO, ...REGION_PROVINCE];
@@ -46,21 +46,29 @@ export const ALL_REGIONS = [REGION_SEOUL, ...REGION_METRO, ...REGION_PROVINCE];
 export function matchesRegions(item, selectedRegions) {
   const found = regionOf(item.hssplyAdres, item.regionName);
   const short = found ? sidoShortName(found.cityName) : null;
-  if (short) return selectedRegions.some((reg) => reg.name === short);
+  if (short) return selectedRegions.some(reg => reg.name === short);
   const code = item.regionCode ? String(item.regionCode).trim() : '';
-  const sido = String(item.supplyLocation || '').trim().split(/\s+/)[0] || '';
-  return selectedRegions.some((reg) => (code ? code === reg.code : reg.matchNames.some((name) => sido.startsWith(name))));
+  const sido =
+    String(item.supplyLocation || '')
+      .trim()
+      .split(/\s+/)[0] || '';
+  return selectedRegions.some(reg => (code ? code === reg.code : reg.matchNames.some(name => sido.startsWith(name))));
 }
 
 // Citys.js의 계층형 데이터를 Autocomplete용 플랫(flat) 리스트로 변환 (시/도 + 시/군/구)
 // Citys에 없는 실제 시·군·구(districts.js, 지역 판정 기준 목록. 예: 고양시·도봉구·인천 제물포구, 일반구가 있는 시의 시 전체)도 동·읍·면 없이 넣는다.
 // 그래야 지역별 청약 칩(/?search=경기도 고양시)이 글자 검색이 아니라 지역 검색이 된다.
-export const FLAT_CITY_OPTIONS = Citys.flatMap((c) => {
-  const listed = new Set((c.districts || []).map((d) => d.districtName));
-  const districtList = [...(c.districts || []), ...(DISTRICTS[c.cityName] || []).filter((name) => !listed.has(name)).map((name) => ({ districtName: name, towns: [] }))]
-    .sort((a, b) => a.districtName.localeCompare(b.districtName, 'ko'));
+export const FLAT_CITY_OPTIONS = Citys.flatMap(c => {
+  const listed = new Set((c.districts || []).map(d => d.districtName));
+  const districtList = [
+    ...(c.districts || []),
+    ...(DISTRICTS[c.cityName] || []).filter(name => !listed.has(name)).map(name => ({ districtName: name, towns: [] })),
+  ].sort((a, b) => a.districtName.localeCompare(b.districtName, 'ko'));
   // 시/도 전체 항목: 하위 구/군 목록을 괄호 예시로 요약 표시 (예: "강남구, 강동구, 강북구 외 20개")
-  const districtNamesPreview = districtList.slice(0, 3).map((d) => d.districtName).join(', ');
+  const districtNamesPreview = districtList
+    .slice(0, 3)
+    .map(d => d.districtName)
+    .join(', ');
   const moreCount = districtList.length > 3 ? ` 외 ${districtList.length - 3}개` : '';
   const subText = districtList.length > 0 ? `(${districtNamesPreview}${moreCount})` : '';
 
@@ -71,10 +79,10 @@ export const FLAT_CITY_OPTIONS = Citys.flatMap((c) => {
     subText,
     cityName: c.cityName,
     districtName: '',
-    searchText: `${c.cityName} ${districtList.map((d) => d.districtName).join(' ')}`
+    searchText: `${c.cityName} ${districtList.map(d => d.districtName).join(' ')}`,
   };
 
-  const districtItems = districtList.map((d) => {
+  const districtItems = districtList.map(d => {
     const fullLabel = `${c.cityName} ${d.districtName}`;
     const townsList = d.towns || [];
     // 구/군 항목: 하위 동/읍/면 목록을 괄호 예시로 요약 표시 (예: "(개포동, 대치동, 도곡동 외 4개)")
@@ -90,7 +98,7 @@ export const FLAT_CITY_OPTIONS = Citys.flatMap((c) => {
       cityName: c.cityName,
       districtName: d.districtName,
       towns: townsList,
-      searchText: `${fullLabel} ${townsList.join(' ')}`
+      searchText: `${fullLabel} ${townsList.join(' ')}`,
     };
   });
 
@@ -98,5 +106,6 @@ export const FLAT_CITY_OPTIONS = Citys.flatMap((c) => {
 });
 
 // 공급 유형 필터 칩 목록. 색·이름은 달력과 같은 RCEPT_SE_META를 그대로 쓴다(필터 색과 달력 일정 색이 어긋나지 않게).
-export const SUPPLY_FILTER_ITEMS = Object.keys(RCEPT_SE_META).sort((a, b) => RCEPT_SE_META[a].order - RCEPT_SE_META[b].order)
+export const SUPPLY_FILTER_ITEMS = Object.keys(RCEPT_SE_META)
+  .sort((a, b) => RCEPT_SE_META[a].order - RCEPT_SE_META[b].order)
   .map(id => ({ id, label: RCEPT_SE_META[id].label, color: RCEPT_SE_META[id].accent }));

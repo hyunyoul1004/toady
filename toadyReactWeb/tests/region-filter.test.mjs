@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_REGIONS, matchesRegions } from '../src/views/main/announcementFilters.js';
 
-const only = (...codes) => ALL_REGIONS.filter((r) => codes.includes(r.code));
+const only = (...codes) => ALL_REGIONS.filter(r => codes.includes(r.code));
 
 test('공급지역 코드가 있으면 코드로만 판정해 경기도 광주시를 광주광역시로 오인하지 않는다', () => {
   const gyeonggiGwangju = { regionCode: '410', supplyLocation: '경기도 광주시 오포읍 신현리 1' };
@@ -34,7 +34,16 @@ test('주소·공급지역명이 있으면 지역별 청약과 같은 시·도 �
 test('일반구가 괄호 안에 있는 주소도 일반구 검색에 맞는다', async () => {
   const { matchesRegionTarget } = await import('../src/features/explore/regionRules.js');
   const target = { cityName: '경기도', districtName: '고양시 덕양구' };
-  assert.equal(matchesRegionTarget({ hssplyAdres: '경기도 고양시(덕양구) 향동동 1', regionName: '경기' }, target), true);
-  assert.equal(matchesRegionTarget({ hssplyAdres: '경기도 고양시 덕양구(향동지구)', regionName: '경기' }, target), true);
-  assert.equal(matchesRegionTarget({ hssplyAdres: '경기도 고양시 일산동구 장항동', regionName: '경기' }, target), false);
+  assert.equal(
+    matchesRegionTarget({ hssplyAdres: '경기도 고양시(덕양구) 향동동 1', regionName: '경기' }, target),
+    true
+  );
+  assert.equal(
+    matchesRegionTarget({ hssplyAdres: '경기도 고양시 덕양구(향동지구)', regionName: '경기' }, target),
+    true
+  );
+  assert.equal(
+    matchesRegionTarget({ hssplyAdres: '경기도 고양시 일산동구 장항동', regionName: '경기' }, target),
+    false
+  );
 });

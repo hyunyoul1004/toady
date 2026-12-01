@@ -7,16 +7,23 @@
  * 상세 요약 칸·공고 기본 정보·이미지 저장이 모두 이 함수를 써서 같은 숫자를 보여 준다.
  */
 
-const positive = (value) => {
-  const number = Number(String(value ?? '').replace(/,/g, '').trim());
+const positive = value => {
+  const number = Number(
+    String(value ?? '')
+      .replace(/,/g, '')
+      .trim()
+  );
   return Number.isFinite(number) && number > 0 ? Math.round(number) : null;
 };
-const fmt = (number) => number.toLocaleString('ko-KR');
+const fmt = number => number.toLocaleString('ko-KR');
 
 /** 주택형 목록(상세 응답 models)의 일반+특별 공급 세대 합. 주택형이 없거나 합이 0이면 null. */
 export function recruitHouseholds(models = []) {
   if (!Array.isArray(models) || !models.length) return null;
-  const sum = models.reduce((acc, model) => acc + (Number(model.suplyHshldco ?? model.gnsplyHshldco) || 0) + (Number(model.spsplyHshldco) || 0), 0);
+  const sum = models.reduce(
+    (acc, model) => acc + (Number(model.suplyHshldco ?? model.gnsplyHshldco) || 0) + (Number(model.spsplyHshldco) || 0),
+    0
+  );
   return sum > 0 ? sum : null;
 }
 
@@ -32,19 +39,33 @@ export function supplyScale({ total, recruit } = {}) {
   const now = positive(recruit);
   if (all && now && now < all) {
     return {
-      value: now, total: all, recruit: now, split: true,
+      value: now,
+      total: all,
+      recruit: now,
+      split: true,
       text: `이번 모집 ${fmt(now)}세대 (전체 ${fmt(all)}세대)`,
       short: `전체 ${fmt(all)}세대 중 이번 모집`,
-      note: '전체 세대에는 사전청약 당첨자 몫 등 이번에 모집하지 않는 세대가 들어 있을 수 있어요.'
+      note: '전체 세대에는 사전청약 당첨자 몫 등 이번에 모집하지 않는 세대가 들어 있을 수 있어요.',
     };
   }
   const value = all || now;
-  return { value: value || null, total: all, recruit: now, split: false, text: value ? `${fmt(value)}세대` : '미제공', short: '', note: '' };
+  return {
+    value: value || null,
+    total: all,
+    recruit: now,
+    split: false,
+    text: value ? `${fmt(value)}세대` : '미제공',
+    short: '',
+    note: '',
+  };
 }
 
 /** 상세(subscriptDetail) → 공급 규모. announcementApi가 넣은 recruitHouseholds와 totSuplyHshldco를 쓴다. */
 export function detailSupplyScale(detail = {}) {
-  return supplyScale({ total: detail.totSuplyHshldco ?? detail.totalSupplyHouseholds, recruit: detail.recruitHouseholds });
+  return supplyScale({
+    total: detail.totSuplyHshldco ?? detail.totalSupplyHouseholds,
+    recruit: detail.recruitHouseholds,
+  });
 }
 
 /**
@@ -52,5 +73,9 @@ export function detailSupplyScale(detail = {}) {
  * caption: 나눠 보일 때는 '전체 N세대 중 이번 모집', 아니면 fallback(주택 구분 등).
  */
 export function supplyMetric(scale, fallback = '') {
-  return { number: scale?.value ? fmt(scale.value) : '미제공', unit: scale?.value ? '세대' : '', caption: scale?.split ? scale.short : fallback };
+  return {
+    number: scale?.value ? fmt(scale.value) : '미제공',
+    unit: scale?.value ? '세대' : '',
+    caption: scale?.split ? scale.short : fallback,
+  };
 }

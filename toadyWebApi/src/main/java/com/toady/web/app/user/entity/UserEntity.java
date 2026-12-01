@@ -1,13 +1,12 @@
 package com.toady.web.app.user.entity;
 
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
-
-import jakarta.persistence.*;
-import java.time.LocalDateTime;
 
 /**
  * packageName    : com.toady.web.app.user.entity
@@ -39,16 +38,13 @@ import java.time.LocalDateTime;
 @Table(
         name = "TB_USER",
         uniqueConstraints = {
-                @UniqueConstraint(
-                        name="uk_subscript_email",
-                        columnNames={"userEmail"}
-                ),
-                @UniqueConstraint(
-                        name="uk_subscript_userNicName",
-                        columnNames={"userNicName"}
-                )
-        }
-)
+            @UniqueConstraint(
+                    name = "uk_subscript_email",
+                    columnNames = {"userEmail"}),
+            @UniqueConstraint(
+                    name = "uk_subscript_userNicName",
+                    columnNames = {"userNicName"})
+        })
 public class UserEntity {
 
     // @Id: 기본 키. @GeneratedValue(IDENTITY): DB의 AUTO_INCREMENT로 번호를 받는다(INSERT 후 값이 채워진다)
@@ -101,5 +97,4 @@ public class UserEntity {
 
     @Comment("수정일시")
     private LocalDateTime updateDt;
-
 }

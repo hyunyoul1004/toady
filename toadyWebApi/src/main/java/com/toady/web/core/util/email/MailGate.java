@@ -1,11 +1,10 @@
 package com.toady.web.core.util.email;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * 메일을 보내는 요청(가입·가입 메일 재발송·비밀번호 찾기)의 동시 실행 수를 트랜잭션 밖에서 제한한다.
@@ -19,8 +18,9 @@ public class MailGate {
     private final long waitMillis;
 
     /** 동시 처리 수(기본 4)와 최대 대기 시간(기본 8초)을 설정에서 받는다. Semaphore의 true는 먼저 온 순서대로 허가를 준다는 뜻이다. */
-    public MailGate(@Value("${toady.security.mail-concurrency:4}") int concurrency,
-                    @Value("${toady.security.mail-gate-wait-ms:8000}") long waitMillis) {
+    public MailGate(
+            @Value("${toady.security.mail-concurrency:4}") int concurrency,
+            @Value("${toady.security.mail-gate-wait-ms:8000}") long waitMillis) {
         if (concurrency < 1) throw new IllegalArgumentException("메일 동시 처리 수는 1 이상이어야 합니다.");
         this.permits = new Semaphore(concurrency, true);
         this.waitMillis = Math.max(0, waitMillis);

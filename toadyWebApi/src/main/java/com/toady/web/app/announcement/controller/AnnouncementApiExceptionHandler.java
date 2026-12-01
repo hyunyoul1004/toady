@@ -11,9 +11,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
@@ -32,8 +32,7 @@ public class AnnouncementApiExceptionHandler {
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ResData<?>> notFound(EntityNotFoundException exception) {
         log.warn("분양 API 요청 대상 없음: {}", exception.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ResData.of(null, "NOT_FOUND", exception.getMessage()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResData.of(null, "NOT_FOUND", exception.getMessage()));
     }
 
     // 잘못된 유형 경로, 날짜 범위, 커서 조건 같은 값 오류 → 400. 메시지는 화면에 보여 줄 문구다.
@@ -48,24 +47,22 @@ public class AnnouncementApiExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ResData<?>> accessDenied(AccessDeniedException exception) {
         log.warn("분양 API 접근 거부");
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ResData.of(null, "FORBIDDEN", exception.getMessage()));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResData.of(null, "FORBIDDEN", exception.getMessage()));
     }
 
     // 파라미터 타입 오류·본문 해석 실패·@Valid/@Validated 검증 실패 → 400.
     // 내부 사정이 드러나지 않게 메시지는 하나로 통일한다.
     @ExceptionHandler({
-            MethodArgumentTypeMismatchException.class,
-            HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class,
-            MethodArgumentNotValidException.class,
-            ConstraintViolationException.class,
-            HandlerMethodValidationException.class
+        MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class,
+        MissingServletRequestParameterException.class,
+        MethodArgumentNotValidException.class,
+        ConstraintViolationException.class,
+        HandlerMethodValidationException.class
     })
     public ResponseEntity<ResData<?>> invalidRequest(Exception exception) {
         log.warn("분양 API 요청 검증 실패: {}", exception.getClass().getSimpleName());
-        return ResponseEntity.badRequest()
-                .body(ResData.of(null, ResultCode.VALID_ERROR.getCode(), "요청 값이 유효하지 않습니다."));
+        return ResponseEntity.badRequest().body(ResData.of(null, ResultCode.VALID_ERROR.getCode(), "요청 값이 유효하지 않습니다."));
     }
 
     // 그 밖의 예상 못 한 오류 → 500. 원인은 로그에만 남긴다.

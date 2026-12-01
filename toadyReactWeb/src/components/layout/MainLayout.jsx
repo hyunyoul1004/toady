@@ -48,7 +48,9 @@ import SectionErrorBoundary from '@/components/error/SectionErrorBoundary';
 // .then(...)은 이름 있는 내보내기(export function LoginPage)를 lazy가 원하는 { default } 모양으로 바꾸는 것이다.
 const LoginPage = React.lazy(() => import('@/views/login/LoginPage').then(module => ({ default: module.LoginPage })));
 const SignUp = React.lazy(() => import('@/views/signup/SignUp').then(module => ({ default: module.SignUp })));
-const FindPassword = React.lazy(() => import('@/views/signup/FindPassword').then(module => ({ default: module.FindPassword })));
+const FindPassword = React.lazy(() =>
+  import('@/views/signup/FindPassword').then(module => ({ default: module.FindPassword }))
+);
 
 /** 계정 창 내용을 내려받는 동안: 제목·입력칸·버튼 자리를 잡아 창 크기가 덜컥 바뀌지 않게 한다. */
 function AccountDialogSkeleton() {
@@ -63,7 +65,11 @@ function AccountDialogSkeleton() {
 }
 /** 계정 창 내용: 파일을 받지 못하거나 오류가 나도 창 안에서만 안내한다. */
 function AccountDialogBody({ children }) {
-  return <SectionErrorBoundary compact title="창을 열지 못했어요"><React.Suspense fallback={<AccountDialogSkeleton />}>{children}</React.Suspense></SectionErrorBoundary>;
+  return (
+    <SectionErrorBoundary compact title="창을 열지 못했어요">
+      <React.Suspense fallback={<AccountDialogSkeleton />}>{children}</React.Suspense>
+    </SectionErrorBoundary>
+  );
 }
 
 export function MainLayout() {
@@ -77,7 +83,7 @@ export function MainLayout() {
   const findPwModalOpen = overlay === 'password';
   // 닫기는 최신 레이어 값이 자기 자신일 때만 적용한다(비동기 로그인 뒤 늦게 온 닫기가 다른 창을 닫지 않게).
   // toggleLayer('login')(true)는 로그인 창 열기, (false)는 닫기. 각 창의 setXxxOpen을 이걸로 만든다.
-  const toggleLayer = name => open => setOverlay(current => open ? name : current === name ? null : current);
+  const toggleLayer = name => open => setOverlay(current => (open ? name : current === name ? null : current));
   const setMobileOpen = toggleLayer('menu');
   const setLoginModalOpen = toggleLayer('login');
   const setSignUpModalOpen = toggleLayer('signup');
@@ -116,10 +122,17 @@ export function MainLayout() {
           display: { md: 'none' },
           bgcolor: '#ffffff',
           color: '#1e293b',
-          borderBottom: '1px solid #e2e8f0'
+          borderBottom: '1px solid #e2e8f0',
         }}
       >
-        <Toolbar sx={{ minHeight: '56px !important', px: 2, pl: 'max(16px, env(safe-area-inset-left))', pr: 'max(16px, env(safe-area-inset-right))' }}>
+        <Toolbar
+          sx={{
+            minHeight: '56px !important',
+            px: 2,
+            pl: 'max(16px, env(safe-area-inset-left))',
+            pr: 'max(16px, env(safe-area-inset-right))',
+          }}
+        >
           <IconButton
             color="inherit"
             aria-label={newCount > 0 ? `메뉴 열기 (새 답글·쪽지 ${newCount}개)` : '메뉴 열기'}
@@ -127,10 +140,19 @@ export function MainLayout() {
             onClick={handleDrawerToggle}
             sx={{ mr: 1.5 }}
           >
-            <Badge color="error" variant="dot" invisible={!newCount}><MenuIcon /></Badge>
+            <Badge color="error" variant="dot" invisible={!newCount}>
+              <MenuIcon />
+            </Badge>
           </IconButton>
           {/* Sidebar 로고와 같은 규칙: 이미 첫 화면(쿼리 없는 '/')이면 바꿔 써서 누를 때마다 히스토리가 쌓이지 않게 한다. */}
-          <Box component={Link} to="/" replace={atHome} state={{browseView:'calendar'}} aria-label="TOADY 홈으로" sx={{ display: 'flex', alignItems: 'center', gap: 1,color:'inherit',textDecoration:'none' }}>
+          <Box
+            component={Link}
+            to="/"
+            replace={atHome}
+            state={{ browseView: 'calendar' }}
+            aria-label="TOADY 홈으로"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'inherit', textDecoration: 'none' }}
+          >
             <BrandLogo size={26} />
           </Box>
         </Toolbar>
@@ -150,24 +172,32 @@ export function MainLayout() {
         sx={{
           flexGrow: 1,
           minWidth: 0,
-          maxWidth:'100%',
+          maxWidth: '100%',
           p: { xs: 1.5, sm: 2.5 },
           // 아이폰 가로 모드의 노치 영역(viewport-fit=cover)을 피한다.
           pl: { xs: 'max(12px, env(safe-area-inset-left))', sm: 'max(20px, env(safe-area-inset-left))' },
           pr: { xs: 'max(12px, env(safe-area-inset-right))', sm: 'max(20px, env(safe-area-inset-right))' },
-          width: { xs:'100%',md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { xs: '100%', md: `calc(100% - ${DRAWER_WIDTH}px)` },
           mt: { xs: '56px', md: 0 }, // 모바일 상단 바 높이만큼 여백 확보
           display: 'flex',
           flexDirection: 'column',
-          minHeight: '100vh'
+          minHeight: '100vh',
         }}
       >
-        <Box sx={{ flexGrow: 1,minWidth:0,maxWidth:'100%' }}>
+        <Box sx={{ flexGrow: 1, minWidth: 0, maxWidth: '100%' }}>
           <SiteNotices />
           <OperationNotices />
           <Outlet />
         </Box>
-        <Box component="footer" sx={{ py: 3, mt: 4, mb: { xs: 'calc(64px + env(safe-area-inset-bottom))', md: 0 }, borderTop: '1px solid #f1f5f9' }}>
+        <Box
+          component="footer"
+          sx={{
+            py: 3,
+            mt: 4,
+            mb: { xs: 'calc(64px + env(safe-area-inset-bottom))', md: 0 },
+            borderTop: '1px solid #f1f5f9',
+          }}
+        >
           <Copyright />
         </Box>
       </Box>
@@ -189,14 +219,14 @@ export function MainLayout() {
             p: { xs: 2.5, sm: 3.5 },
             bgcolor: '#ffffff',
             boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-            position: 'relative'
-          }
+            position: 'relative',
+          },
         }}
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(6px)',
-            bgcolor: 'rgba(15, 23, 42, 0.45)'
-          }
+            bgcolor: 'rgba(15, 23, 42, 0.45)',
+          },
         }}
       >
         <IconButton
@@ -211,7 +241,7 @@ export function MainLayout() {
             bgcolor: '#f8fafc',
             border: '1px solid #e2e8f0',
             transition: 'all 0.15s ease',
-            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' }
+            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' },
           }}
         >
           <CloseIcon fontSize="small" />
@@ -242,14 +272,14 @@ export function MainLayout() {
             p: { xs: 2.5, sm: 3.5 },
             bgcolor: '#ffffff',
             boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-            position: 'relative'
-          }
+            position: 'relative',
+          },
         }}
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(6px)',
-            bgcolor: 'rgba(15, 23, 42, 0.45)'
-          }
+            bgcolor: 'rgba(15, 23, 42, 0.45)',
+          },
         }}
       >
         <IconButton
@@ -264,7 +294,7 @@ export function MainLayout() {
             bgcolor: '#f8fafc',
             border: '1px solid #e2e8f0',
             transition: 'all 0.15s ease',
-            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' }
+            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' },
           }}
         >
           <CloseIcon fontSize="small" />
@@ -291,14 +321,14 @@ export function MainLayout() {
             p: { xs: 2.5, sm: 3.5 },
             bgcolor: '#ffffff',
             boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-            position: 'relative'
-          }
+            position: 'relative',
+          },
         }}
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(6px)',
-            bgcolor: 'rgba(15, 23, 42, 0.45)'
-          }
+            bgcolor: 'rgba(15, 23, 42, 0.45)',
+          },
         }}
       >
         <IconButton
@@ -313,7 +343,7 @@ export function MainLayout() {
             bgcolor: '#f8fafc',
             border: '1px solid #e2e8f0',
             transition: 'all 0.15s ease',
-            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' }
+            '&:hover': { color: '#0f172a', bgcolor: '#f1f5f9', transform: 'rotate(90deg)' },
           }}
         >
           <CloseIcon fontSize="small" />
@@ -332,10 +362,29 @@ export function MainLayout() {
       <SignupPromptHost openSignup={() => setSignUpModalOpen(true)} />
       <GuestImportPrompt />
       {/* 로그인 만료 안내. 바깥을 눌러 닫히지 않게(clickaway 무시) 하고, 모바일은 하단 탭 위로 띄운다. */}
-      <Snackbar open={sessionExpired} autoHideDuration={8000} onClose={(_, reason) => { if (reason !== 'clickaway') setSessionExpired(false); }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ bottom: { xs: 'calc(76px + env(safe-area-inset-bottom))', md: 24 } }}
+      <Snackbar
+        open={sessionExpired}
+        autoHideDuration={8000}
+        onClose={(_, reason) => {
+          if (reason !== 'clickaway') setSessionExpired(false);
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 'calc(76px + env(safe-area-inset-bottom))', md: 24 } }}
         message="로그인이 만료됐어요. 다시 로그인해 주세요."
-        action={<Button color="inherit" size="small" sx={{ fontWeight: 800 }} onClick={() => { setSessionExpired(false); setLoginModalOpen(true); }}>다시 로그인</Button>} />
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            sx={{ fontWeight: 800 }}
+            onClick={() => {
+              setSessionExpired(false);
+              setLoginModalOpen(true);
+            }}
+          >
+            다시 로그인
+          </Button>
+        }
+      />
     </Box>
   );
 }

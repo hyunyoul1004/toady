@@ -6,12 +6,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Comment;
-
-import java.time.LocalDateTime;
 
 /**
  * 취소 후 재공급 공고의 공급유형별 경쟁률을 매핑합니다.
@@ -34,29 +33,78 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CancelResupplyCompetitionEntity {
     // @Id가 붙은 필드들(주택관리번호·공고번호·모델번호)이 모여 복합키가 된다. @Column은 필드와 컬럼 이름을 잇는다.
-    @Id @Column(name = "HOUSE_MANAGE_NO", length = 40) private String houseManageNo;
-    @Id @Column(name = "PBLANC_NO", length = 40) private String pblancNo;
-    @Id @Column(name = "MODEL_NO", length = 2) private String modelNo;
-    @Column(name = "HOUSE_TY", length = 17) private String houseTy;
-    @Column(name = "SUPLY_HSHLDCO", length = 10) private String suplyHshldco;
-    @Column(name = "NORMAL_HSHLDCO", length = 10) private String normalHshldco;
-    @Column(name = "MNYCH_HSHLDCO", length = 10) private String mnychHshldco;
-    @Column(name = "NWWDS_HSHLDCO", length = 10) private String nwwdsHshldco;
-    @Column(name = "LFE_FRST_HSHLDCO", length = 10) private String lfeFrstHshldco;
-    @Column(name = "OLD_PARNTS_SUPORT_HSHLDCO", length = 10) private String oldParntsSuportHshldco;
-    @Column(name = "INSTT_RECOMEND_HSHLDCO", length = 10) private String insttRecomendHshldco;
-    @Column(name = "NORMAL_REQ_CNT", length = 20) private String normalReqCnt;
-    @Column(name = "MNYCH_REQ_CNT", length = 20) private String mnychReqCnt;
-    @Column(name = "NWWDS_REQ_CNT", length = 20) private String nwwdsReqCnt;
-    @Column(name = "LFE_FRST_REQ_CNT", length = 20) private String lfeFrstReqCnt;
-    @Column(name = "OLD_PARNTS_SUPORT_REQ_CNT", length = 20) private String oldParntsSuportReqCnt;
-    @Column(name = "INSTT_RECOMEND_REQ_CNT", length = 20) private String insttRecomendReqCnt;
-    @Column(name = "NORMAL_CMPET_RATE", length = 20) private String normalCmpetRate;
-    @Column(name = "MNYCH_CMPET_RATE", length = 20) private String mnychCmpetRate;
-    @Column(name = "NWWDS_CMPET_RATE", length = 20) private String nwwdsCmpetRate;
-    @Column(name = "LFE_FRST_CMPET_RATE", length = 20) private String lfeFrstCmpetRate;
-    @Column(name = "OLD_PARNTS_SUPORT_CMPET_RATE", length = 20) private String oldParntsSuportCmpetRate;
-    @Column(name = "INSTT_RECOMEND_CMPET_RATE", length = 20) private String insttRecomendCmpetRate;
+    @Id
+    @Column(name = "HOUSE_MANAGE_NO", length = 40)
+    private String houseManageNo;
+
+    @Id
+    @Column(name = "PBLANC_NO", length = 40)
+    private String pblancNo;
+
+    @Id
+    @Column(name = "MODEL_NO", length = 2)
+    private String modelNo;
+
+    @Column(name = "HOUSE_TY", length = 17)
+    private String houseTy;
+
+    @Column(name = "SUPLY_HSHLDCO", length = 10)
+    private String suplyHshldco;
+
+    @Column(name = "NORMAL_HSHLDCO", length = 10)
+    private String normalHshldco;
+
+    @Column(name = "MNYCH_HSHLDCO", length = 10)
+    private String mnychHshldco;
+
+    @Column(name = "NWWDS_HSHLDCO", length = 10)
+    private String nwwdsHshldco;
+
+    @Column(name = "LFE_FRST_HSHLDCO", length = 10)
+    private String lfeFrstHshldco;
+
+    @Column(name = "OLD_PARNTS_SUPORT_HSHLDCO", length = 10)
+    private String oldParntsSuportHshldco;
+
+    @Column(name = "INSTT_RECOMEND_HSHLDCO", length = 10)
+    private String insttRecomendHshldco;
+
+    @Column(name = "NORMAL_REQ_CNT", length = 20)
+    private String normalReqCnt;
+
+    @Column(name = "MNYCH_REQ_CNT", length = 20)
+    private String mnychReqCnt;
+
+    @Column(name = "NWWDS_REQ_CNT", length = 20)
+    private String nwwdsReqCnt;
+
+    @Column(name = "LFE_FRST_REQ_CNT", length = 20)
+    private String lfeFrstReqCnt;
+
+    @Column(name = "OLD_PARNTS_SUPORT_REQ_CNT", length = 20)
+    private String oldParntsSuportReqCnt;
+
+    @Column(name = "INSTT_RECOMEND_REQ_CNT", length = 20)
+    private String insttRecomendReqCnt;
+
+    @Column(name = "NORMAL_CMPET_RATE", length = 20)
+    private String normalCmpetRate;
+
+    @Column(name = "MNYCH_CMPET_RATE", length = 20)
+    private String mnychCmpetRate;
+
+    @Column(name = "NWWDS_CMPET_RATE", length = 20)
+    private String nwwdsCmpetRate;
+
+    @Column(name = "LFE_FRST_CMPET_RATE", length = 20)
+    private String lfeFrstCmpetRate;
+
+    @Column(name = "OLD_PARNTS_SUPORT_CMPET_RATE", length = 20)
+    private String oldParntsSuportCmpetRate;
+
+    @Column(name = "INSTT_RECOMEND_CMPET_RATE", length = 20)
+    private String insttRecomendCmpetRate;
     // insertable·updatable = false: JPA는 이 컬럼에 값을 쓰지 않는다. 등록일시는 DB 기본값(CURRENT_TIMESTAMP)이 채운다.
-    @Column(name = "REG_DT", insertable = false, updatable = false) private LocalDateTime regDt;
+    @Column(name = "REG_DT", insertable = false, updatable = false)
+    private LocalDateTime regDt;
 }

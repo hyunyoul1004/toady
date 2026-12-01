@@ -35,7 +35,7 @@ export function bindAuthQueryCache(queryClient) {
     if (identity(next) !== identity(previous)) {
       void Promise.all([
         queryClient.resetQueries({ predicate: query => isUserScopedQuery(query.queryKey) }),
-        queryClient.invalidateQueries({ predicate: query => !isUserScopedQuery(query.queryKey) })
+        queryClient.invalidateQueries({ predicate: query => !isUserScopedQuery(query.queryKey) }),
       ]).catch(error => console.error('[Auth] 조회 초기화 실패:', error));
     }
   });

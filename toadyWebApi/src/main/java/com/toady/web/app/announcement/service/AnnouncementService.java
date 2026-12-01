@@ -6,13 +6,12 @@ import com.toady.web.app.announcement.dto.AnnouncementListItem;
 import com.toady.web.app.announcement.dto.AnnouncementSearch;
 import com.toady.web.app.announcement.dto.AnnouncementSuggestionResponse;
 import com.toady.web.app.announcement.entity.*;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 공고 조회의 공개 진입점. 검색, 상세, 경쟁률 처리는 전담 서비스에 위임합니다.

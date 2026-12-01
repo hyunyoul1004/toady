@@ -12,14 +12,6 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataAccessException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -30,6 +22,13 @@ import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 
 /**
  * 서명된 JWT 발급·검증과 클레임에서 Spring Security 인증 정보를 복원합니다.
@@ -78,8 +77,13 @@ public class JwtProviderImpl implements JwtProvider {
         } catch (RuntimeException exception) {
             throw new IllegalStateException("JWT_SECRET must be valid Base64", exception);
         }
-        if (decoded.length < 64 || tokenExpireMs <= 0 || sessionMaxMs < tokenExpireMs || authoritiesKey.isBlank() || tokenCreatedAtKey.isBlank()) {
-            throw new IllegalStateException("JWT_SECRET must contain at least 64 bytes and token settings must be valid");
+        if (decoded.length < 64
+                || tokenExpireMs <= 0
+                || sessionMaxMs < tokenExpireMs
+                || authoritiesKey.isBlank()
+                || tokenCreatedAtKey.isBlank()) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must contain at least 64 bytes and token settings must be valid");
         }
         signingKey();
     }
@@ -140,7 +144,8 @@ public class JwtProviderImpl implements JwtProvider {
 
         Claims claims = parse(header.substring(BEARER_PREFIX.length()));
         // 토큰을 계속 갱신해도 최초 로그인부터 최대 유지 기간이 지나면 다시 로그인하게 한다(탈취 토큰의 무기한 연장 방지).
-        if (createdAt(claims).plusMillis(sessionMaxMs).isBefore(Instant.now())) throw new JwtException("Session expired");
+        if (createdAt(claims).plusMillis(sessionMaxMs).isBefore(Instant.now()))
+            throw new JwtException("Session expired");
         Object rawAuthorities = claims.get(authoritiesKey);
         if (!(rawAuthorities instanceof String authoritiesValue)) {
             return null;
@@ -150,17 +155,20 @@ public class JwtProviderImpl implements JwtProvider {
         if (!(rawUserSeq instanceof Number userSeq)) {
             throw new JwtException("Missing user identifier");
         }
-        var account = userRepository.findById(userSeq.longValue())
+        var account = userRepository
+                .findById(userSeq.longValue())
                 .orElseThrow(() -> new JwtException("Account is unavailable"));
         if (!account.getUserEmail().equals(claims.getSubject())
-                || !"N".equals(account.getLockYn()) || !"N".equals(account.getWithdrawalYn())
+                || !"N".equals(account.getLockYn())
+                || !"N".equals(account.getWithdrawalYn())
                 || !"Y".equals(account.getEmailCertifyYn())) {
             throw new JwtException("Account is unavailable");
         }
         String version = claims.get("credentialVersion", String.class);
-        if (version == null || !MessageDigest.isEqual(
-                version.getBytes(StandardCharsets.UTF_8),
-                credentialVersion(account.getUserPassword()).getBytes(StandardCharsets.UTF_8))) {
+        if (version == null
+                || !MessageDigest.isEqual(
+                        version.getBytes(StandardCharsets.UTF_8),
+                        credentialVersion(account.getUserPassword()).getBytes(StandardCharsets.UTF_8))) {
             throw new JwtException("Credentials have changed");
         }
         // 로그아웃으로 버전이 올라갔으면 그 전에 발급한 토큰은 거부한다. 버전 값이 없는 예전 토큰은 0으로 본다.
@@ -175,8 +183,7 @@ public class JwtProviderImpl implements JwtProvider {
             Number issued = claims.get(TOKEN_VERSION, Number.class);
             if ((issued == null ? 0L : issued.longValue()) != current) throw new JwtException("Signed out");
         }
-        Collection<? extends GrantedAuthority> authorities =
-                SecUtils.mapToGrantedAuthorities(authoritiesValue);
+        Collection<? extends GrantedAuthority> authorities = SecUtils.mapToGrantedAuthorities(authoritiesValue);
         CustomUserDetails user = new CustomUserDetails(account.getUserEmail(), account.getUserPassword(), authorities);
         user.setUserSeq(account.getUserSeq());
         user.setUserNicName(account.getUserNicName());

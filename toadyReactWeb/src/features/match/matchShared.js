@@ -13,8 +13,13 @@ import { RCEPT_SE_META } from '@/views/main/calendar/calendarGroup';
  * enabled가 false면 요청 자체를 하지 않는다(상세 카드에서 판정 대상이 아닌 공고일 때).
  */
 export function useEligibilityFeed(enabled = true) {
-  return useQuery({ queryKey: ['eligibilityFeed'], queryFn: () => apiClient.get('/api/v1/public/eligibility/announcements'),
-    staleTime: 600000, retry: 1, enabled });
+  return useQuery({
+    queryKey: ['eligibilityFeed'],
+    queryFn: () => apiClient.get('/api/v1/public/eligibility/announcements'),
+    staleTime: 600000,
+    retry: 1,
+    enabled,
+  });
 }
 
 /**
@@ -34,7 +39,8 @@ export function receiptBadge(item, today) {
 export function priceRange(units = []) {
   const amounts = units.map(unit => unit.amountManwon).filter(value => Number.isFinite(value) && value > 0);
   if (!amounts.length) return null;
-  const min = Math.min(...amounts), max = Math.max(...amounts);
+  const min = Math.min(...amounts),
+    max = Math.max(...amounts);
   return min === max ? formatManwon(max) : `${formatManwon(min)} ~ ${formatManwon(max)}`;
 }
 

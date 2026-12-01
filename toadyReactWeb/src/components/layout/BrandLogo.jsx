@@ -6,8 +6,18 @@
  * alt=""는 옆에 TOADY 글자가 있어 화면 낭독기가 로고를 두 번 읽지 않게 하려는 것이다.
  */
 export default function BrandLogo({ size = 30 }) {
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.34), lineHeight: 1 }}>
-    <img src="/brand/toady-mark.png" alt="" width={Math.round(size * 1.125)} height={size} style={{ display: 'block', height: size, width: 'auto' }} />
-    <span style={{ fontWeight: 900, fontSize: Math.round(size * 0.74), letterSpacing: '-0.02em', color: '#1e293b' }}>TOADY</span>
-  </span>;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.34), lineHeight: 1 }}>
+      <img
+        src="/brand/toady-mark.png"
+        alt=""
+        width={Math.round(size * 1.125)}
+        height={size}
+        style={{ display: 'block', height: size, width: 'auto' }}
+      />
+      <span style={{ fontWeight: 900, fontSize: Math.round(size * 0.74), letterSpacing: '-0.02em', color: '#1e293b' }}>
+        TOADY
+      </span>
+    </span>
+  );
 }

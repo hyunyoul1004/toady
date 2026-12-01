@@ -12,7 +12,10 @@ import { SIDOS, SIDO_ALIASES, canonicalDistrict, districtOf } from './districts.
  * 공고별 예외 규칙은 두지 않는다.
  */
 const SIDO_BY_SHORT = new Map(SIDOS.map(sido => [sido.shortName, sido]));
-const headOf = text => String(text || '').trim().split(/\s+/)[0] || '';
+const headOf = text =>
+  String(text || '')
+    .trim()
+    .split(/\s+/)[0] || '';
 /** 정확한 시·도 이름·줄임말·예전 이름일 때만 그 시·도(서버 Regions.strict). */
 function strictSido(token) {
   const text = String(token || '').trim();
@@ -20,7 +23,14 @@ function strictSido(token) {
   return SIDOS.find(sido => sido.name === text) || SIDO_BY_SHORT.get(SIDO_ALIASES[text] || text) || null;
 }
 // '충청북도'·'경상남도'처럼 줄임말로 시작하지 않는 이름은 앞부분으로 따로 맞춘다(서버 Regions.loose).
-const LOOSE_PREFIX = [['충청북', '충북'], ['충청남', '충남'], ['전라북', '전북'], ['전라남', '전남'], ['경상북', '경북'], ['경상남', '경남']];
+const LOOSE_PREFIX = [
+  ['충청북', '충북'],
+  ['충청남', '충남'],
+  ['전라북', '전북'],
+  ['전라남', '전남'],
+  ['경상북', '경북'],
+  ['경상남', '경남'],
+];
 /** 공급지역명('경기', '서울특별시')처럼 시·도 분류 값은 앞부분으로도 찾는다. */
 function looseSido(token) {
   const exact = strictSido(token);
@@ -48,7 +58,13 @@ export function mergedSidos(token) {
   }
   return found.length >= 2 ? found : [];
 }
-const words = text => { const list = String(text ?? '').trim().split(/\s+/).filter(Boolean); return list.length ? list : ['']; };
+const words = text => {
+  const list = String(text ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return list.length ? list : [''];
+};
 /** 첫 낱말이 시·도(또는 통합특별시)인 주소만 판정한다(서버 Regions.headed). 아니면 null. */
 function headed(tokens, region) {
   const [head, next] = tokens;
@@ -107,13 +123,20 @@ export function groupByRegion(items = [], today = '') {
   let other = 0;
   for (const item of items) {
     const found = regionOf(item.address, item.region);
-    if (!found) { other += 1; continue; }
+    if (!found) {
+      other += 1;
+      continue;
+    }
     const city = cities.get(found.cityName) || { cityName: found.cityName, total: 0, open: 0, districts: new Map() };
     city.total += 1;
     if (item.status === 'OPEN') city.open += 1;
     firstMonth(city, item);
     if (found.districtName) {
-      const district = city.districts.get(found.districtName) || { districtName: found.districtName, total: 0, open: 0 };
+      const district = city.districts.get(found.districtName) || {
+        districtName: found.districtName,
+        total: 0,
+        open: 0,
+      };
       district.total += 1;
       if (item.status === 'OPEN') district.open += 1;
       firstMonth(district, item);
@@ -122,7 +145,13 @@ export function groupByRegion(items = [], today = '') {
     cities.set(found.cityName, city);
   }
   const order = (a, b) => b.total - a.total || b.open - a.open;
-  const list = [...cities.values()].map(city => ({ ...city, districts: [...city.districts.values()].sort((a, b) => order(a, b) || a.districtName.localeCompare(b.districtName, 'ko')) }))
+  const list = [...cities.values()]
+    .map(city => ({
+      ...city,
+      districts: [...city.districts.values()].sort(
+        (a, b) => order(a, b) || a.districtName.localeCompare(b.districtName, 'ko')
+      ),
+    }))
     .sort((a, b) => order(a, b) || a.cityName.localeCompare(b.cityName, 'ko'));
   return { cities: list, other };
 }
@@ -155,7 +184,12 @@ export function regionPath(target) {
 }
 
 // 주소에 낱말 단위로 들어 있는지 본다. 괄호는 공백으로 바꿔 '고양시(덕양구)'의 구 이름도 찾는다.
-const hasWord = (text, word) => ` ${String(text || '').replace(/[()]/g, ' ').replace(/,/g, ' ').replace(/\s+/g, ' ').trim()} `.includes(` ${word} `);
+const hasWord = (text, word) =>
+  ` ${String(text || '')
+    .replace(/[()]/g, ' ')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()} `.includes(` ${word} `);
 /**
  * 캘린더 검색의 시·도/시·군·구 대상과 공고가 맞는지. 지역별 청약 건수·서버 공개 페이지와 같은 판정(regionOf = Regions.of(주소, 공급지역명))만 쓴다.
  * 글자 포함·단지명으로는 맞추지 않는다('부산 남구'가 '서울 강남구'에, 단지명에 지역 이름이 든 다른 지역 공고가 걸리지 않게).
@@ -171,5 +205,9 @@ export function matchesRegionTarget(item, target) {
   if (!found.districtName) return false;
   if (found.districtName === target.districtName) return true;
   const [cityPart, ...rest] = String(target.districtName).split(/\s+/);
-  return rest.length > 0 && found.districtName === canonicalDistrict(cityPart) && hasWord(item.hssplyAdres ?? item.address, rest.join(' '));
+  return (
+    rest.length > 0 &&
+    found.districtName === canonicalDistrict(cityPart) &&
+    hasWord(item.hssplyAdres ?? item.address, rest.join(' '))
+  );
 }

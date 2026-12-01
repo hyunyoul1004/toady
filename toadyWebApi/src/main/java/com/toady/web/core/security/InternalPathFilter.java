@@ -4,13 +4,12 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
-
-import java.io.IOException;
 
 /**
  * /internal/**(배포 확인용 상태·스키마)은 서버 안에서 컨테이너로 직접 부를 때만 응답한다.
@@ -31,7 +30,8 @@ public class InternalPathFilter extends OncePerRequestFilter {
 
     /** 프록시 헤더가 있으면 외부에서 온 요청으로 보고 404로 끝낸다(주소가 있다는 사실도 숨긴다). */
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         if (request.getHeader("X-Real-IP") != null || request.getHeader("X-Forwarded-For") != null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;

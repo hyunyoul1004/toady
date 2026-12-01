@@ -6,5 +6,7 @@ package com.toady.web.app.planner;
  * RuntimeException이라 throws 선언 없이 던질 수 있다.
  */
 public class PlannerLimitException extends RuntimeException {
-    public PlannerLimitException(String message) { super(message); }
+    public PlannerLimitException(String message) {
+        super(message);
+    }
 }

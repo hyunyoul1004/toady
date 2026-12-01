@@ -29,12 +29,17 @@ function Copyright() {
       </nav>
       <nav className="site-footer-links is-policy" aria-label="정책">
         <span className="site-footer-heading">정책·문의</span>
-        <RouterLink to="/privacy"><b>개인정보처리방침</b></RouterLink>
+        <RouterLink to="/privacy">
+          <b>개인정보처리방침</b>
+        </RouterLink>
         <RouterLink to="/terms">이용약관</RouterLink>
         <a href="mailto:dukkeoba@gmail.com">문의 dukkeoba@gmail.com</a>
       </nav>
       <div className="site-footer-bottom">
-        <p className="site-footer-note">청약홈·국토교통부 공개 데이터를 바탕으로 한 참고 정보입니다. 청약 신청과 자격 확인은 청약홈과 공식 모집공고에서 해 주세요.</p>
+        <p className="site-footer-note">
+          청약홈·국토교통부 공개 데이터를 바탕으로 한 참고 정보입니다. 청약 신청과 자격 확인은 청약홈과 공식
+          모집공고에서 해 주세요.
+        </p>
         <p className="site-footer-copy">© {new Date().getFullYear()} TOADY</p>
       </div>
     </div>

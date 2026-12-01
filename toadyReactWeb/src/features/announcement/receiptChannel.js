@@ -36,7 +36,9 @@ export function receiptChannelOf(item = {}) {
   const owner = String(item.bsnsMbyNm || '').replace(/\s+/g, '');
   const host = hostOf(item.hmpgAdres);
   const hasSpecial = Boolean(String(item.spsplyRceptBgnde || '').trim());
-  return owner.includes('한국토지주택공사') && (host === LH_HOST || host === `www.${LH_HOST}`) && !hasSpecial ? 'LH' : null;
+  return owner.includes('한국토지주택공사') && (host === LH_HOST || host === `www.${LH_HOST}`) && !hasSpecial
+    ? 'LH'
+    : null;
 }
 
 /**
@@ -44,7 +46,8 @@ export function receiptChannelOf(item = {}) {
  * 주지 않으면(상세 응답, 예전 서버) 원본 필드로 직접 판정한다.
  */
 export function receiptChannel(item = {}) {
-  if (item && Object.prototype.hasOwnProperty.call(item, 'receiptChannel')) return item.receiptChannel === 'LH' ? 'LH' : null;
+  if (item && Object.prototype.hasOwnProperty.call(item, 'receiptChannel'))
+    return item.receiptChannel === 'LH' ? 'LH' : null;
   return receiptChannelOf(item);
 }
 

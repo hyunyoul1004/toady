@@ -3,7 +3,10 @@
 const sent = new Map();
 /** 보낼 값이면 다듬은 검색어(공백 정리·소문자)를, 보내지 않을 값이면 null을 돌려준다. trackSearch가 쓴다. */
 export function shouldTrackSearch(term, now = Date.now()) {
-  const text = String(term || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const text = String(term || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
   if (text.length < 2 || text.length > 60) return null;
   if (/^[\d\s-]{6,}$/.test(text)) return null;
   const last = sent.get(text);

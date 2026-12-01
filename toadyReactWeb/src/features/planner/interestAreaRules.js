@@ -8,8 +8,13 @@ export const MAX_INTEREST_AREAS = 3;
  * ({ type:'living_area', label, key:'area_라벨', terms })이라 저장·복원·필터가 그대로 동작한다.
  */
 export function interestAreaTargets(areas = [], labels = []) {
-  const picked = labels.slice(0, MAX_INTEREST_AREAS).map(label => areas.find(area => area?.label === label)).filter(Boolean);
-  return normalizeSearchTargets(picked.map(area => ({ type: 'living_area', label: area.label, key: `area_${area.label}`, terms: area.terms })));
+  const picked = labels
+    .slice(0, MAX_INTEREST_AREAS)
+    .map(label => areas.find(area => area?.label === label))
+    .filter(Boolean);
+  return normalizeSearchTargets(
+    picked.map(area => ({ type: 'living_area', label: area.label, key: `area_${area.label}`, terms: area.terms }))
+  );
 }
 
 /** 관심 지역 고르기는 저장한 공고도, 검색 조건도 없는 처음 상태에서만 보여 준다(이미 고른 사람에게 반복하지 않는다). */

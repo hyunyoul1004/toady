@@ -1,58 +1,260 @@
 /* 경쟁률 탭 전용 스타일. MobileCompetitionCards.jsx에서 불러온다.
    flex·grid 자식은 기본 최소 너비가 내용 길이라 긴 글자가 있으면 화면 밖으로 밀린다. 그래서 곳곳에 min-width:0을 둔다. */
-.competition-mobile-cards{display:flex;flex-direction:column;gap:14px;min-width:0}
-.competition-mobile-card{border:1px solid #dfe7f2;background:#fff;border-radius:14px;padding:17px 15px;color:#243c59;min-width:0}
-.competition-mobile-card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.competition-mobile-card h3{font-size:17px;margin:0;font-weight:750;letter-spacing:-.3px}
-.competition-mobile-card header>span{font-size:11px;color:#627891}
+.competition-mobile-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.competition-mobile-card {
+  border: 1px solid #dfe7f2;
+  background: #fff;
+  border-radius: 14px;
+  padding: 17px 15px;
+  color: #243c59;
+  min-width: 0;
+}
+.competition-mobile-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.competition-mobile-card h3 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+.competition-mobile-card header > span {
+  font-size: 11px;
+  color: #627891;
+}
 /* resultLabel이 돌려주는 '\n'을 줄바꿈으로 보이게 pre-line을 쓴다 */
-.competition-card-result{font-size:11px;line-height:1.8;color:#637b97;white-space:pre-line;margin:10px 0}
-.competition-rank-group{margin-top:14px}
-.competition-rank-group h4{font-size:12px;margin:0 0 8px;font-weight:700}
-.competition-card-columns,.competition-card-row{display:grid;grid-template-columns:1fr .8fr 1fr;gap:7px;align-items:center;font-size:12px;line-height:1.7}
-.competition-card-columns{font-size:10px;color:#73869d;background:#f3f6fb;padding:7px 8px;border-radius:6px}
-.competition-card-row{padding:10px 8px;border-bottom:1px solid #eef2f7}
-.competition-card-columns>*:nth-child(n+2),.competition-card-row>*:nth-child(n+2){text-align:right}
-.competition-card-row strong{font-size:14px;color:#245e9d;font-variant-numeric:tabular-nums}
-.competition-scores{margin-top:16px}
-.competition-card-columns--score,.competition-card-row--score{grid-template-columns:1.1fr .8fr .8fr .8fr}
-.competition-card-row--score strong{font-size:13px}
-.competition-scores-empty{margin:0;font-size:12px;line-height:1.7;color:#73869d}
-.special-supply-counts{margin:14px 0 0;font-size:12px}
-.special-supply-counts>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eef2f7}
-.special-supply-counts dt{color:#647a93}.special-supply-counts dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.competition-card-result {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #637b97;
+  white-space: pre-line;
+  margin: 10px 0;
+}
+.competition-rank-group {
+  margin-top: 14px;
+}
+.competition-rank-group h4 {
+  font-size: 12px;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.competition-card-columns,
+.competition-card-row {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1fr;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.competition-card-columns {
+  font-size: 10px;
+  color: #73869d;
+  background: #f3f6fb;
+  padding: 7px 8px;
+  border-radius: 6px;
+}
+.competition-card-row {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eef2f7;
+}
+.competition-card-columns > *:nth-child(n + 2),
+.competition-card-row > *:nth-child(n + 2) {
+  text-align: right;
+}
+.competition-card-row strong {
+  font-size: 14px;
+  color: #245e9d;
+  font-variant-numeric: tabular-nums;
+}
+.competition-scores {
+  margin-top: 16px;
+}
+.competition-card-columns--score,
+.competition-card-row--score {
+  grid-template-columns: 1.1fr 0.8fr 0.8fr 0.8fr;
+}
+.competition-card-row--score strong {
+  font-size: 13px;
+}
+.competition-scores-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #73869d;
+}
+.special-supply-counts {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+.special-supply-counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef2f7;
+}
+.special-supply-counts dt {
+  color: #647a93;
+}
+.special-supply-counts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
 /* 긴 지역명이 칸을 넘지 않도록 어느 글자에서든 줄을 바꿀 수 있게 한다 */
-.competition-card-row>*{min-width:0;overflow-wrap:anywhere}
+.competition-card-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 /* 경쟁률 값: 숫자 강조 · 미달 배지 · 빈 값 흐림
    tabular-nums는 숫자 폭을 같게 맞춰 세로로 줄 세웠을 때 자릿수가 어긋나지 않게 한다 */
-.rate-number{font-weight:800;color:#1d4f8f;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rate-number--compact{font-size:14px}
-.rate-badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:750;white-space:nowrap;line-height:1}
-.rate-badge--short{background:#fff1f0;color:#c2410c;border:1px solid #fed7c7}
-.rate-muted{color:#94a3b8;font-size:12px;white-space:nowrap}
+.rate-number {
+  font-weight: 800;
+  color: #1d4f8f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rate-number--compact {
+  font-size: 14px;
+}
+.rate-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+  line-height: 1;
+}
+.rate-badge--short {
+  background: #fff1f0;
+  color: #c2410c;
+  border: 1px solid #fed7c7;
+}
+.rate-muted {
+  color: #94a3b8;
+  font-size: 12px;
+  white-space: nowrap;
+}
 
 /* 표 위 요약 띠. auto-fit + minmax로 폭이 되는 만큼 칸 수가 자동으로 정해진다 */
-.rate-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 12px;min-width:0}
-.rate-summary-item{display:flex;flex-direction:column;gap:3px;border:1px solid #dfe7f2;background:#fff;border-radius:12px;padding:12px 14px;min-width:0}
-.rate-summary-item--top{background:#f4f8ff;border-color:#d6e4fb}
-.rate-summary-label{font-size:11.5px;color:#62778f;font-weight:650}
-.rate-summary-value{font-size:19px;font-weight:800;color:#12355f;letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.rate-summary-value small{font-size:12px;font-weight:600;color:#7a8ca3}
-.rate-summary-value--short{color:#c2410c}
-.rate-summary-value--muted{font-size:15px;color:#64748b}
-.rate-summary-sub{font-size:11.5px;color:#6b7f96;line-height:1.5;overflow-wrap:anywhere}
-.rate-summary-note{grid-column:1/-1;margin:0;font-size:11px;color:#7a8ca3;line-height:1.6}
-@media (max-width:599px){
-  .rate-summary{grid-template-columns:1fr 1fr;gap:8px}
-  .rate-summary-item--top{grid-column:1/-1}
-  .rate-summary-item{padding:11px 12px}
-  .rate-summary-value{font-size:17px}
+.rate-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+.rate-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid #dfe7f2;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.rate-summary-item--top {
+  background: #f4f8ff;
+  border-color: #d6e4fb;
+}
+.rate-summary-label {
+  font-size: 11.5px;
+  color: #62778f;
+  font-weight: 650;
+}
+.rate-summary-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #12355f;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rate-summary-value small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a8ca3;
+}
+.rate-summary-value--short {
+  color: #c2410c;
+}
+.rate-summary-value--muted {
+  font-size: 15px;
+  color: #64748b;
+}
+.rate-summary-sub {
+  font-size: 11.5px;
+  color: #6b7f96;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rate-summary-note {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 11px;
+  color: #7a8ca3;
+  line-height: 1.6;
+}
+@media (max-width: 599px) {
+  .rate-summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .rate-summary-item--top {
+    grid-column: 1/-1;
+  }
+  .rate-summary-item {
+    padding: 11px 12px;
+  }
+  .rate-summary-value {
+    font-size: 17px;
+  }
 }
 
 /* APT 외 공고 모바일 카드 */
-.competition-card-category{display:inline-block;margin:10px 0 0;font-size:11px;font-weight:700;color:#3b5f8a;background:#eef4fc;border-radius:6px;padding:3px 8px}
-.competition-card-stat{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 0 2px;border-top:1px solid #eef2f7;font-size:12px;color:#506d8e}
-.competition-card-stat .rate-number{font-size:16px}
-.competition-scroll-hint{display:block;font-size:12px;color:#607995;margin:0 0 8px}
+.competition-card-category {
+  display: inline-block;
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3b5f8a;
+  background: #eef4fc;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.competition-card-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 0 2px;
+  border-top: 1px solid #eef2f7;
+  font-size: 12px;
+  color: #506d8e;
+}
+.competition-card-stat .rate-number {
+  font-size: 16px;
+}
+.competition-scroll-hint {
+  display: block;
+  font-size: 12px;
+  color: #607995;
+  margin: 0 0 8px;
+}

@@ -10,19 +10,27 @@ import { useDirectDetailHistory } from '@/hooks/useDirectDetailHistory';
  * 쓰는 곳: ThisWeekPage.jsx.
  */
 export function useInPageDetail(base, marker) {
-  const location = useLocation(), navigate = useNavigate();
+  const location = useLocation(),
+    navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const detailId = searchParams.get('subscriptSeq');
   useDirectDetailHistory(Boolean(detailId), marker, base);
   // tabType: 'rate'처럼 상세의 특정 탭으로 바로 열 때 쓴다.
   const open = (id, tabType) => {
-    const next = new URLSearchParams(searchParams); next.set('subscriptSeq', id);
-    if (tabType) next.set('tabType', tabType); else next.delete('tabType');
+    const next = new URLSearchParams(searchParams);
+    next.set('subscriptSeq', id);
+    if (tabType) next.set('tabType', tabType);
+    else next.delete('tabType');
     navigate(`${base}?${next}`, { state: { ...location.state, overlayLayers: [], [marker]: true } });
   };
   const close = () => {
-    if (location.state?.[marker]) { navigate(-detailCloseSteps(location.state)); return; }
-    const next = new URLSearchParams(searchParams); next.delete('subscriptSeq'); next.delete('tabType');
+    if (location.state?.[marker]) {
+      navigate(-detailCloseSteps(location.state));
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('subscriptSeq');
+    next.delete('tabType');
     setSearchParams(next, { replace: true });
   };
   return { detailId, open, close };

@@ -16,8 +16,7 @@ public final class ReceiptChannel {
     public static final String LH = "LH";
     private static final String LH_HOST = "apply.lh.or.kr";
 
-    private ReceiptChannel() {
-    }
+    private ReceiptChannel() {}
 
     /** APT 공고의 접수처. LH청약플러스 접수면 "LH", 아니면 null. */
     public static String of(String businessOwner, String homepage, String specialSupplyStart) {
@@ -32,7 +31,8 @@ public final class ReceiptChannel {
         if (value == null || value.isBlank()) return "";
         String raw = value.trim();
         try {
-            String host = URI.create(raw.matches("(?i)^https?://.*") ? raw : "https://" + raw).getHost();
+            String host = URI.create(raw.matches("(?i)^https?://.*") ? raw : "https://" + raw)
+                    .getHost();
             return host == null ? "" : host.toLowerCase(Locale.ROOT);
         } catch (IllegalArgumentException e) {
             return "";

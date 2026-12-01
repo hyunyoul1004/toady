@@ -9,7 +9,9 @@ function reloadFailedScript(target) {
   const script = doc.createElement('script');
   script.id = 'kakao-maps-sdk';
   script.async = true;
-  script.onerror = () => { script.dataset.failed = 'true'; };
+  script.onerror = () => {
+    script.dataset.failed = 'true';
+  };
   const url = new URL(failed.src);
   url.searchParams.set('retry', String(Date.now()));
   script.src = url.toString();
@@ -31,11 +33,13 @@ export function ensureKakaoLoaded(target = window, timeoutMs = 8000) {
     let reloaded = false;
     let settled = false;
     // 성공·실패·시간 초과 중 먼저 온 것 하나만 처리하고 타이머를 모두 정리한다(settled로 두 번 처리 방지).
-    const finish = (error) => {
+    const finish = error => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer); clearInterval(interval);
-      if (error) reject(error); else resolve(target.kakao);
+      clearTimeout(timer);
+      clearInterval(interval);
+      if (error) reject(error);
+      else resolve(target.kakao);
     };
     const check = () => {
       const maps = target.kakao?.maps;
@@ -50,7 +54,10 @@ export function ensureKakaoLoaded(target = window, timeoutMs = 8000) {
         }
       }
     };
-    timer = setTimeout(() => finish(new Error('카카오 지도 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.')), timeoutMs);
+    timer = setTimeout(
+      () => finish(new Error('카카오 지도 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.')),
+      timeoutMs
+    );
     interval = setInterval(check, 100);
     check();
   });

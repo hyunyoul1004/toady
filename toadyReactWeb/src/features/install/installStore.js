@@ -22,16 +22,40 @@ let installed = false;
 let promptDismissed = false;
 let version = 0;
 const listeners = new Set();
-function emit() { version += 1; listeners.forEach(listener => listener()); }
-function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }
+function emit() {
+  version += 1;
+  listeners.forEach(listener => listener());
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', event => { deferred = event; emit(); });
+  window.addEventListener('beforeinstallprompt', event => {
+    deferred = event;
+    emit();
+  });
   // 이미 이 기기에 설치돼 있으면(브라우저 탭으로 다시 연 경우) 메뉴를 숨긴다. manifest의 related_applications(webapp)와 짝이다.
   try {
-    window.navigator.getInstalledRelatedApps?.().then(apps => { if (apps?.length) { installed = true; emit(); } }).catch(() => {});
-  } catch { /* 지원하지 않는 브라우저 */ }
-  window.addEventListener('appinstalled', () => { deferred = null; installed = true; trackAction('app_install', 'tool/install-done'); emit(); });
+    window.navigator
+      .getInstalledRelatedApps?.()
+      .then(apps => {
+        if (apps?.length) {
+          installed = true;
+          emit();
+        }
+      })
+      .catch(() => {});
+  } catch {
+    /* 지원하지 않는 브라우저 */
+  }
+  window.addEventListener('appinstalled', () => {
+    deferred = null;
+    installed = true;
+    trackAction('app_install', 'tool/install-done');
+    emit();
+  });
 }
 
 /** 받아 둔 설치 창을 띄운다. 사용자 동작(클릭) 안에서 바로 불러야 한다. 결과: 'accepted' | 'dismissed' | 'unavailable'. */
@@ -43,7 +67,10 @@ export async function promptInstall() {
   try {
     event.prompt();
     const { outcome } = await event.userChoice;
-    if (outcome !== 'accepted') { promptDismissed = true; emit(); }
+    if (outcome !== 'accepted') {
+      promptDismissed = true;
+      emit();
+    }
     trackAction('app_install', outcome === 'accepted' ? 'tool/install-accepted' : 'tool/install-dismissed');
     return outcome;
   } catch {
@@ -54,12 +81,16 @@ export async function promptInstall() {
 /** 지금 기기·브라우저에서 홈 화면 추가 방식. */
 export function useInstallMode() {
   // 반환값은 쓰지 않는다. version이 바뀔 때 다시 그려지게 구독만 하고, 실제 값은 아래에서 매번 계산한다.
-  useSyncExternalStore(subscribe, () => version, () => 0);
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => 0
+  );
   if (typeof window === 'undefined') return 'none';
   if (installed) return 'installed';
   return installMode(detectPlatform(window.navigator, window), {
     canPrompt: Boolean(deferred),
     promptDismissed,
-    android: /Android/i.test(window.navigator.userAgent || '')
+    android: /Android/i.test(window.navigator.userAgent || ''),
   });
 }

@@ -13,7 +13,7 @@ import { rceptSeMeta } from './calendarGroup';
  * aria-hidden인 이유: 같은 내용을 일정 버튼의 aria-label(describeGroup)로 이미 읽어 주므로 두 번 읽지 않게 한다.
  */
 export function StageBadges({ group, size = 'sm' }) {
-  const active = new Set(group.stages.map((stage) => stage.rceptSe));
+  const active = new Set(group.stages.map(stage => stage.rceptSe));
   // 달력 칸(sm)에서는 그날 해당하는 단계만 보여 단지명 자리를 넓힌다. 전체 단계 흐름은 상세에서 본다.
   const shown = size === 'sm' ? group.allStages.filter(({ rceptSe }) => active.has(rceptSe)) : group.allStages;
   return (
