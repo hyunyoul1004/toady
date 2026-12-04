@@ -4,7 +4,6 @@ import com.toady.admin.Kst
 import java.sql.Timestamp
 import java.time.LocalDate
 import org.springframework.dao.DataAccessException
-import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -110,7 +109,7 @@ class QualityService(private val jdbc: JdbcTemplate) {
         }
 
     /** 운영자가 확인한 주소를 저장한다(빈 값이면 지운다). 지번·도로명 번호가 있는 주소만 받는다. 이전 값을 돌려준다. */
-    // @Transactional: UPDATE·INSERT·빈 행 정리를 한 트랜잭션으로 묶는다(컨트롤러 같은 다른 빈에서 부를 때 적용).
+    // @Transactional: 저장과 빈 행 정리를 한 트랜잭션으로 묶는다(컨트롤러 같은 다른 빈에서 부를 때 적용).
     @Transactional
     fun saveLocation(id: String, address: String, admin: String): Result<String?> {
         val key = OverrideService.key(id) ?: return Result.failure(IllegalArgumentException("공고를 찾을 수 없습니다."))
@@ -119,33 +118,33 @@ class QualityService(private val jdbc: JdbcTemplate) {
             return Result.failure(IllegalArgumentException("지번(예: 동패동 1234-5)이나 도로명 번호(예: 동패로 123)가 있는 주소를 넣어 주세요."))
         val before = confirmedAddresses()[id]
         val now = Timestamp.valueOf(Kst.now())
-        val update = {
+        if (text.isEmpty()) {
+            // 지울 때는 행을 만들 필요가 없으므로 있는 행만 비운다.
             jdbc.update(
-                "UPDATE TB_ANNOUNCEMENT_OVERRIDE SET LOCATION_ADDRESS=?, ADMIN_NAME=?, UPDATE_DT=? WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
-                text.ifEmpty { null },
+                "UPDATE TB_ANNOUNCEMENT_OVERRIDE SET LOCATION_ADDRESS=NULL, ADMIN_NAME=?, UPDATE_DT=? WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
                 admin.take(100),
                 now,
                 key.first,
                 key.second,
                 key.third,
             )
+        } else {
+            // 한 문장 upsert: 행이 없으면 만들고, 있으면 위치 주소만 바꾼다(숨김·안내는 그대로 둔다).
+            // UPDATE 후 0건이면 INSERT하는 방식은 동시에 처음 저장할 때 InnoDB 간격 잠금끼리 교착되어 한쪽이 실패한다.
+            jdbc.update(
+                "INSERT INTO TB_ANNOUNCEMENT_OVERRIDE (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, HIDDEN_YN, LOCATION_ADDRESS, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,'N',?,?,?) " +
+                    "ON DUPLICATE KEY UPDATE LOCATION_ADDRESS=?, ADMIN_NAME=?, UPDATE_DT=?",
+                key.first,
+                key.second,
+                key.third,
+                text,
+                admin.take(100),
+                now,
+                text,
+                admin.take(100),
+                now,
+            )
         }
-        if (update() == 0 && text.isNotEmpty())
-            try {
-                jdbc.update(
-                    "INSERT INTO TB_ANNOUNCEMENT_OVERRIDE (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, HIDDEN_YN, LOCATION_ADDRESS, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,'N',?,?,?)",
-                    key.first,
-                    key.second,
-                    key.third,
-                    text,
-                    admin.take(100),
-                    now,
-                )
-            }
-            // 그 사이 다른 저장(숨김·안내 포함)이 행을 먼저 만들었으면 INSERT가 키 중복으로 실패하므로 다시 UPDATE한다.
-            catch (raced: DuplicateKeyException) {
-                update()
-            }
         // 숨김·안내·위치가 모두 비면 행을 지워 원래대로 둔다.
         jdbc.update(
             "DELETE FROM TB_ANNOUNCEMENT_OVERRIDE WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=? AND HIDDEN_YN='N' AND NOTICE IS NULL AND LOCATION_ADDRESS IS NULL",

@@ -30,7 +30,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 // @Slf4j(Lombok): log 변수(로거)를 만들어 준다.
 @Slf4j
 public class AnnouncementApiExceptionHandler {
-    static final String INVALID_MESSAGE = "요청 값이 유효하지 않습니다.";
+    static final String INVALID_MESSAGE = "요청 값이 올바르지 않아요.";
 
     // @ExceptionHandler: 지정한 예외가 나면 이 메서드가 응답을 만든다.
     // 공고·댓글이 없을 때 → 404.

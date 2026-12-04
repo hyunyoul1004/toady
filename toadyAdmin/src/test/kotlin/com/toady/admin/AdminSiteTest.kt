@@ -47,6 +47,7 @@ class AdminSiteTest {
     @Autowired lateinit var metrics: MetricsService
     @Autowired lateinit var comments: com.toady.admin.comments.CommentService
     @Autowired lateinit var insights: com.toady.admin.insights.InsightService
+    @Autowired lateinit var operations: com.toady.admin.operations.OperationsService
     private val admin = user("operator").roles("ADMIN")
 
     @BeforeEach
@@ -573,7 +574,7 @@ class AdminSiteTest {
         )
         assertTrue(dash.contains("네이버 앱 안 브라우저") && dash.contains("PC 브라우저") && dash.contains("1명 · 50%"), "접속 환경")
         assertTrue(dash.contains("첫 화면 · 최근 28일") && dash.contains("청약 캘린더"), "첫 화면")
-        // 수집이 멈췄는지는 작업 이력(마지막 성공)으로 판단한다: 어제 성공 → 정상, 사흘 전 성공뿐 → 확인 필요.
+        // 스케줄러에 연결하지 못하면 자동 실행 이력으로 판단한다: 어제 성공 → 정상, 9일 전 성공뿐 → 확인 필요(주 1회 일정도 오탐하지 않게 8일 기준).
         jdbc.update("DELETE FROM TB_SCHEDULER_ADMIN_JOB")
         jdbc.update(
             "INSERT INTO TB_SCHEDULER_ADMIN_JOB (JOB_ID,JOB_KIND,JOB_SOURCE,START_DATE,END_DATE,STATUS,TOTAL_CHUNKS,REQUESTED_BY,MESSAGE,CREATED_AT,FINISHED_AT,HEARTBEAT_AT) VALUES ('j1','ANNOUNCEMENTS','SCHEDULE',?,?,'SUCCEEDED',1,'scheduler','ok',?,?,?),('j2','COMPETITION','SCHEDULE',?,?,'SUCCEEDED',1,'scheduler','ok',?,?,?)",
@@ -584,11 +585,11 @@ class AdminSiteTest {
             Kst.now(),
             today,
             today,
-            Kst.now().minusDays(3),
-            Kst.now().minusDays(3),
+            Kst.now().minusDays(9),
+            Kst.now().minusDays(9),
             Kst.now(),
         )
-        // 최근 수동 실행이 성공해도 자동 실행이 사흘째 성공하지 못했으면 여전히 확인 필요로 본다.
+        // 최근 수동 실행이 성공해도 자동 실행이 9일째 성공하지 못했으면 여전히 확인 필요로 본다.
         jdbc.update(
             "INSERT INTO TB_SCHEDULER_ADMIN_JOB (JOB_ID,JOB_KIND,JOB_SOURCE,START_DATE,END_DATE,STATUS,TOTAL_CHUNKS,REQUESTED_BY,MESSAGE,CREATED_AT,FINISHED_AT,HEARTBEAT_AT) VALUES ('j5','COMPETITION','MANUAL',?,?,'SUCCEEDED',1,'admin','ok',?,?,?)",
             today,
@@ -620,13 +621,24 @@ class AdminSiteTest {
         assertTrue(
             html.contains("공고 수집 상태") &&
                 html.contains("공고 · 주택형") &&
-                html.contains("30시간 넘게 성공 없음") &&
+                html.contains("자동 수집 8일 넘게 성공 없음") &&
                 html.contains("정상"),
             html.take(200),
         )
         assertTrue(
             html.contains("실패 · 확인 필요") && html.contains("TEST-REASON") && html.contains("작업 ID j4"),
             "마지막 실행 실패는 사유와 작업 ID를 보여 준다",
+        )
+        // 자동 일정은 켜져 있는데 실행 기록이 한 번도 없는 종류도 행이 생기고, 예정 시각이 지났으면 멈춤으로 보인다.
+        val neverRan =
+            operations
+                .report(listOf(com.toady.admin.operations.OperationsService.AutoSchedule("SCHEDULED_RESULTS", "0 0 * * * *", null)))
+                .runs
+                ?.single { it.kind == "SCHEDULED_RESULTS" }
+        assertEquals("STALE", neverRan?.health, "실행 기록 없는 자동 일정도 놓친 실행을 드러낸다")
+        assertTrue(
+            operations.report(listOf()).runs!!.none { it.kind == "SCHEDULED_RESULTS" },
+            "일정이 꺼져 있고 기록도 없으면 행을 만들지 않는다",
         )
         mvc.perform(get("/admin/jobs").with(admin))
             .andExpect(status().isOk)
@@ -1030,11 +1042,27 @@ class AdminSiteTest {
         )
         val html = mvc.perform(get("/admin/announcements/apt/H1/P1").with(admin)).andReturn().response.contentAsString
         assertTrue(html.contains("서비스에서 숨긴 공고입니다") && html.contains("청약홈에서 취소된 공고입니다."))
+        // 이미 있는 행에 다시 저장하면(한 문장 upsert) 같은 행의 숨김·안내만 바뀌고 위치 주소는 그대로다.
+        jdbc.update(
+            "UPDATE TB_ANNOUNCEMENT_OVERRIDE SET LOCATION_ADDRESS='서울특별시 강남구 역삼동 1' WHERE HOUSE_MANAGE_NO='H1'"
+        )
+        mvc.perform(
+            post("/admin/announcements/apt/H1/P1/override")
+                .with(admin)
+                .with(csrf())
+                .param("hidden", "true")
+                .param("message", "정정 공고가 나왔습니다.")
+        )
+        assertEquals(
+            listOf(mapOf("HIDDEN_YN" to "Y", "NOTICE" to "정정 공고가 나왔습니다.", "LOCATION_ADDRESS" to "서울특별시 강남구 역삼동 1")),
+            jdbc.queryForList("SELECT HIDDEN_YN, NOTICE, LOCATION_ADDRESS FROM TB_ANNOUNCEMENT_OVERRIDE"),
+        )
+        jdbc.update("UPDATE TB_ANNOUNCEMENT_OVERRIDE SET LOCATION_ADDRESS=NULL")
         // 숨김을 풀고 안내도 비우면 원래대로(행 삭제).
         mvc.perform(post("/admin/announcements/apt/H1/P1/override").with(admin).with(csrf()).param("message", ""))
         assertEquals(0L, count("SELECT COUNT(*) FROM TB_ANNOUNCEMENT_OVERRIDE"))
         assertEquals(
-            listOf("공개", "숨김 · 안내: 청약홈에서 취소된 공고입니다."),
+            listOf("공개", "숨김 · 안내: 청약홈에서 취소된 공고입니다.", "숨김 · 안내: 정정 공고가 나왔습니다."),
             jdbc.queryForList(
                 "SELECT BEFORE_VALUE FROM TB_ADMIN_AUDIT WHERE ACTION='ANNOUNCEMENT_OVERRIDE' ORDER BY AUDIT_SEQ",
                 String::class.java,
@@ -1366,6 +1394,21 @@ class AdminSiteTest {
             "인천광역시 서구 원당동 1234-5",
             jdbc.queryForObject("SELECT LOCATION_ADDRESS FROM TB_ANNOUNCEMENT_OVERRIDE", String::class.java),
         )
+        // 이미 있는 행에 위치를 다시 저장하면 위치만 바뀌고 숨김·안내는 그대로다.
+        jdbc.update("UPDATE TB_ANNOUNCEMENT_OVERRIDE SET HIDDEN_YN='Y', NOTICE='안내'")
+        mvc.perform(
+                post("/admin/locations")
+                    .with(admin)
+                    .with(csrf())
+                    .param("id", "apt/H2/P2")
+                    .param("address", "인천광역시 서구 원당동 1234-6")
+            )
+            .andExpect(flash().attributeExists("notice"))
+        assertEquals(
+            listOf(mapOf("HIDDEN_YN" to "Y", "NOTICE" to "안내", "LOCATION_ADDRESS" to "인천광역시 서구 원당동 1234-6")),
+            jdbc.queryForList("SELECT HIDDEN_YN, NOTICE, LOCATION_ADDRESS FROM TB_ANNOUNCEMENT_OVERRIDE"),
+        )
+        jdbc.update("UPDATE TB_ANNOUNCEMENT_OVERRIDE SET HIDDEN_YN='N', NOTICE=NULL")
         // 숨김·안내를 비워도 확인 주소는 남는다.
         mvc.perform(post("/admin/announcements/apt/H2/P2/override").with(admin).with(csrf()).param("message", ""))
         assertEquals(1L, count("SELECT COUNT(*) FROM TB_ANNOUNCEMENT_OVERRIDE"))

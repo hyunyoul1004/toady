@@ -109,12 +109,12 @@ public class AnnouncementCommentService {
             // 부모 댓글을 잠그고 읽는다. 같은 순간 부모가 삭제되면 그 트랜잭션이 끝날 때까지 기다린다.
             AnnouncementCommentEntity parent = commentRepository
                     .findForUpdate(request.parentCommentSeq())
-                    .orElseThrow(() -> new EntityNotFoundException("부모 댓글을 찾을 수 없습니다."));
+                    .orElseThrow(() -> new EntityNotFoundException("답글을 달 이야기를 찾을 수 없어요."));
             if (!"N".equals(parent.getDeleteYn())
                     || !type.name().equals(parent.getAnnouncementType())
                     || !houseManageNo.equals(parent.getHouseManageNo())
                     || !pblancNo.equals(parent.getPblancNo())) {
-                throw new EntityNotFoundException("부모 댓글을 찾을 수 없습니다.");
+                throw new EntityNotFoundException("답글을 달 이야기를 찾을 수 없어요.");
             }
             // 답글은 한 단계만 둔다(화면이 한 단계 트리만 그린다).
             if (parent.getParentCommentSeq() != null) throw new IllegalArgumentException("답글에는 다시 답글을 달 수 없어요.");
@@ -178,15 +178,15 @@ public class AnnouncementCommentService {
         AnnouncementCommentEntity comment = commentRepository
                 .findById(commentSeq)
                 .filter(row -> "N".equals(row.getDeleteYn()))
-                .orElseThrow(() -> new EntityNotFoundException("댓글을 찾을 수 없습니다."));
+                .orElseThrow(() -> new EntityNotFoundException("이야기를 찾을 수 없어요."));
         if (type != null
                 && (!type.name().equals(comment.getAnnouncementType())
                         || !houseManageNo.equals(comment.getHouseManageNo())
                         || !pblancNo.equals(comment.getPblancNo()))) {
-            throw new EntityNotFoundException("댓글을 찾을 수 없습니다.");
+            throw new EntityNotFoundException("이야기를 찾을 수 없어요.");
         }
         if (!comment.getCreateUserSeq().equals(userSeq)) {
-            throw new AccessDeniedException("댓글 작성자만 수정 또는 삭제할 수 있습니다.");
+            throw new AccessDeniedException("내가 쓴 이야기만 고치거나 지울 수 있어요.");
         }
         return comment;
     }
@@ -194,7 +194,7 @@ public class AnnouncementCommentService {
     /** 없는 공고에 댓글을 달거나 조회하지 못하게 먼저 확인한다. */
     private void requireAnnouncement(AnnouncementType type, String houseManageNo, String pblancNo) {
         if (!announcementService.exists(type, houseManageNo, pblancNo)) {
-            throw new EntityNotFoundException("공고를 찾을 수 없습니다.");
+            throw new EntityNotFoundException("공고를 찾을 수 없어요.");
         }
     }
 
@@ -202,7 +202,7 @@ public class AnnouncementCommentService {
     private AnnouncementCommentResponse toResponse(AnnouncementCommentEntity comment) {
         UserEntity user = userRepository
                 .findById(comment.getCreateUserSeq())
-                .orElseThrow(() -> new EntityNotFoundException("댓글 작성자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new EntityNotFoundException("이야기를 쓴 회원을 찾을 수 없어요."));
         return new AnnouncementCommentResponse(
                 comment.getCommentSeq(),
                 comment.getAnnouncementType(),

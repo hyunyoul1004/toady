@@ -71,7 +71,7 @@ public class NoticeDocumentService {
                     case "apt" -> "selectAPTLttotPblancDetail.do";
                     case "remaining" -> "selectAPTRemndrLttotPblancDetailView.do";
                     case "urban", "public-rental", "optional" -> "selectPRMOLttotPblancDetailView.do";
-                    default -> throw new IllegalArgumentException("지원하지 않는 공고 유형입니다.");
+                    default -> throw new IllegalArgumentException("지원하지 않는 공고 유형이에요.");
                 };
         return URI.create(
                 "https://www.applyhome.co.kr/ai/aia/" + page + "?houseManageNo=" + house + "&pblancNo=" + notice);

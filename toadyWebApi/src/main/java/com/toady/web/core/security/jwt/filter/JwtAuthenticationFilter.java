@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -54,8 +55,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.clearContext();
                 ApiSecurityError.unauthorized(response);
                 return;
-            } catch (DataAccessException exception) {
+            } catch (DataAccessException | CannotCreateTransactionException exception) {
                 // 토큰은 맞는데 DB 확인이 잠깐 실패한 경우. 로그아웃(401)이 아니라 503으로 답하고 원인은 로그에만 남긴다.
+                // 연결 풀이 바닥나거나 DB가 멈추면 첫 조회가 트랜잭션 시작에서 CannotCreateTransactionException으로
+                // 실패한다. DataAccessException이 아니라서 따로 잡지 않으면 기본 500 응답으로 나간다.
                 SecurityContextHolder.clearContext();
                 log.warn("로그인 확인 중 DB 오류: {}", exception.getClass().getSimpleName());
                 ApiSecurityError.unavailable(response);

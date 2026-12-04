@@ -23,6 +23,12 @@ import org.springframework.stereotype.Component;
 public class Sanctions {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter UNTIL = DateTimeFormatter.ofPattern("M월 d일 HH:mm");
+    private static final DateTimeFormatter UNTIL_WITH_YEAR = DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm");
+    /** 관리자 사이트가 기한 없는 정지를 날짜로 저장할 때 쓰는 해(쪽지 정지 2099-12-31 23:59). 이 해부터는 '기한 없음'으로 본다. */
+    static final int INDEFINITE_YEAR = 2099;
+    /** 기한 없는 정지 안내에 붙이는 문의처. */
+    public static final String CONTACT = "문의는 dukkeoba@gmail.com으로 보내 주세요.";
+
     static final Map<String, String> REASONS = Map.of(
             "TRADE",
             "통장·전매 거래",
@@ -54,12 +60,23 @@ public class Sanctions {
                     Timestamp.valueOf(now));
             if (ends.isEmpty()) return null;
             Timestamp end = ends.get(0);
-            return end == null
-                    ? "운영 정책 위반으로 이야기를 쓸 수 없는 계정이에요. 문의는 dukkeoba@gmail.com으로 보내 주세요."
-                    : "운영 정책 위반으로 " + end.toLocalDateTime().format(UNTIL) + "까지 이야기를 쓸 수 없어요.";
+            LocalDateTime until = end == null ? null : end.toLocalDateTime();
+            return indefinite(until)
+                    ? "운영 정책 위반으로 이야기를 쓸 수 없는 계정이에요. " + CONTACT
+                    : "운영 정책 위반으로 " + untilText(until, now) + "까지 이야기를 쓸 수 없어요.";
         } catch (DataAccessException missing) {
             return null;
         }
+    }
+
+    /** 끝나는 시각이 없거나 관리자 사이트의 '기한 없음' 표시(2099년 이후)면 기한 없는 정지다. */
+    public static boolean indefinite(LocalDateTime end) {
+        return end == null || end.getYear() >= INDEFINITE_YEAR;
+    }
+
+    /** 정지가 끝나는 시각 문구. 올해면 'M월 d일 HH:mm', 다른 해면 'yyyy년 M월 d일 HH:mm'(해를 넘긴 정지가 올해 날짜처럼 읽히지 않게). */
+    public static String untilText(LocalDateTime end, LocalDateTime now) {
+        return end.format(end.getYear() == now.getYear() ? UNTIL : UNTIL_WITH_YEAR);
     }
 
     /** 회원에게 보여 줄 안내: 아직 확인하지 않은 경고·닉네임 초기화와, 진행 중인 이야기 쓰기 정지. */

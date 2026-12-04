@@ -36,7 +36,7 @@ public class NoticeDocumentController {
             @PathVariable @Pattern(regexp = "[0-9]{1,40}") String house,
             @PathVariable @Pattern(regexp = "[0-9]{1,40}") String notice) {
         // 운영자가 숨긴 공고는 원문 링크를 찾으러 청약홈에 요청하지 않는다(없는 공고와 같은 404).
-        if (hidden.hidden(type, house, notice)) throw new EntityNotFoundException("공고를 찾을 수 없습니다.");
+        if (hidden.hidden(type, house, notice)) throw new EntityNotFoundException("공고를 찾을 수 없어요.");
         summaries.get(type, house, notice); // 저장된 공고만 조회해 임의 주소 수집 요청을 막는다. 없는 공고면 여기서 404가 난다.
         return documents.get(type, house, notice);
     }

@@ -649,19 +649,18 @@ class AdminController(
         model: Model,
         user: Principal,
     ): String {
-        // 수집 멈춤은 자동 일정이 켜진 종류만 본다. 스케줄러에 연결하지 못하면 자동 실행 이력으로 대신 판단한다.
-        val enabledKinds =
+        // 수집 멈춤은 자동 일정이 켜진 종류만 각 cron의 예정 시각으로 본다. 스케줄러에 연결하지 못하면 자동 실행 이력으로 대신 판단한다.
+        val schedules =
             try {
                 scheduler
                     .state()
                     .schedules
                     .filter { it.enabled }
-                    .map { it.kind }
-                    .toSet()
+                    .map { OperationsService.AutoSchedule(it.kind, it.cronExpression, it.updatedAt) }
             } catch (unavailable: SchedulerClient.SchedulerException) {
                 null
             }
-        model.addAttribute("report", operations.report(enabledKinds))
+        model.addAttribute("report", operations.report(schedules))
         return page(model, user, "operations", "admin/operations")
     }
 
@@ -710,7 +709,7 @@ class AdminController(
         redirect: RedirectAttributes,
     ) = schedulerAction(redirect) { scheduler.cancel(id).also { audit.record(user.name, "JOB_CANCEL", "JOB", id) } }
 
-    /** 같은 종류로 남은 기간·실패한 구간만 다시 수집하는 새 작업을 만든다. */
+    /** 같은 종류로 다시 수집하는 새 작업을 만든다. 남은 기간·실패한 구간이 있으면 그 기간만, 없으면 전체 기간을 다시 돈다. */
     @PostMapping("/admin/jobs/{id}/retry")
     fun retry(
         @PathVariable id: String,
@@ -718,8 +717,19 @@ class AdminController(
         redirect: RedirectAttributes,
     ) = schedulerAction(redirect) {
         val next = scheduler.retry(id, user.name)
-        audit.record(user.name, "JOB_RETRY", "JOB", next, before = id)
-        "남은 기간·실패한 구간으로 새 작업을 시작했습니다. 작업 ID: $next"
+        // 다시 실행할 기간은 스케줄러가 정한다(남은 기간·실패 구간, 없으면 전체 기간). 새 작업의 실제 기간을 읽어 알린다.
+        val range =
+            try {
+                scheduler
+                    .state()
+                    .jobs
+                    .firstOrNull { it.id == next }
+                    ?.let { "${it.startDate} ~ ${it.endDate}" }
+            } catch (unavailable: SchedulerClient.SchedulerException) {
+                null
+            }
+        audit.record(user.name, "JOB_RETRY", "JOB", next, before = id, after = range)
+        if (range != null) "$range 기간으로 새 작업을 시작했습니다. 작업 ID: $next" else "새 작업을 시작했습니다. 작업 ID: $next"
     }
 
     // 자동 일정 저장. cron은 '|'로 여러 개를 이을 수 있고, 형식·간격 검사는 스케줄러가 한다.

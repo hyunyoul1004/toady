@@ -3,12 +3,19 @@ package com.toady.web.app.planner;
 import com.toady.web.core.response.ResData;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
+import java.util.Arrays;
+import java.util.Locale;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 /**
@@ -39,7 +46,7 @@ public class PlannerExceptionHandler {
     // 원본 공고가 없을 때 404, 로그인 필요는 403, DB 장애는 503으로 나눈다.
     @ExceptionHandler(EntityNotFoundException.class)
     ResponseEntity<?> missing(Exception e) {
-        return ResponseEntity.status(404).body(ResData.of(null, "NOT_FOUND", "공고를 찾을 수 없습니다."));
+        return ResponseEntity.status(404).body(ResData.of(null, "NOT_FOUND", "공고를 찾을 수 없어요."));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -47,9 +54,28 @@ public class PlannerExceptionHandler {
         return ResponseEntity.status(403).body(ResData.of(null, "FORBIDDEN", "로그인이 필요합니다."));
     }
 
-    @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<?> unavailable(Exception e) {
+    // 연결 풀이 바닥나거나 DB가 멈추면 트랜잭션 시작 단계에서 CannotCreateTransactionException이 난다.
+    // DataAccessException이 아니므로 함께 받아야 기본 500이 아니라 503으로 나간다.
+    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class})
+    ResponseEntity<?> unavailable(Exception e, HandlerMethod handler) {
+        // 공개 HTML 페이지(produces=text/html)에 JSON 본문을 주면 메시지 변환이 실패해 500 오류 화면으로 바뀐다.
+        // 그래서 HTML 페이지에는 같은 503을 공개 페이지 모양의 오류 화면으로 준다(캐시하지 않는다).
+        if (producesHtml(handler)) {
+            return ResponseEntity.status(503)
+                    .header("Content-Type", "text/html;charset=UTF-8")
+                    .cacheControl(CacheControl.noStore())
+                    .body(PublicErrorViews.page(HttpStatus.SERVICE_UNAVAILABLE).getBody());
+        }
         return ResponseEntity.status(503)
                 .body(ResData.of(null, "UNAVAILABLE", "저장 기능을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."));
+    }
+
+    /** 예외가 난 컨트롤러 메서드가 HTML을 내는 공개 페이지인가(@GetMapping(produces = "text/html...")). */
+    static boolean producesHtml(HandlerMethod handler) {
+        if (handler == null) return false;
+        RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(handler.getMethod(), RequestMapping.class);
+        return mapping != null
+                && Arrays.stream(mapping.produces())
+                        .anyMatch(type -> type.toLowerCase(Locale.ROOT).startsWith("text/html"));
     }
 }

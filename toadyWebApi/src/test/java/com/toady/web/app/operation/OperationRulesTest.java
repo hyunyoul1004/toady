@@ -155,6 +155,13 @@ class OperationRulesTest {
     }
 
     @Test
+    void storyBanEndingFarInTheFutureReadsAsIndefinite() throws Exception {
+        sanction("STORY_BAN", LocalDateTime.of(2099, 12, 31, 23, 59));
+        String blocked = write("안녕하세요");
+        assertTrue(blocked.contains("이야기를 쓸 수 없는 계정이에요") && !blocked.contains("12월 31일"), blocked);
+    }
+
+    @Test
     void warningsAreShownOnceUntilTheMemberConfirms() throws Exception {
         sanction("WARNING", null);
         long seq = jdbc.queryForObject("SELECT SANCTION_SEQ FROM TB_USER_SANCTION", Long.class);

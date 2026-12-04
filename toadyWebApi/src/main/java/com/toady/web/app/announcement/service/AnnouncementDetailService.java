@@ -48,37 +48,37 @@ public class AnnouncementDetailService {
             case APT -> {
                 announcement = aptRepository
                         .findById(id(houseManageNo, pblancNo))
-                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없어요."));
                 models = aptModelRepository.findByHouseManageNoAndPblancNoOrderByModelNoAsc(houseManageNo, pblancNo);
             }
             case URBAN -> {
                 announcement = urbanRepository
                         .findById(id(houseManageNo, pblancNo))
-                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없어요."));
                 models = urbanModelRepository.findByHouseManageNoAndPblancNoOrderByModelNoAsc(houseManageNo, pblancNo);
             }
             case REMAINING -> {
                 announcement = remainingRepository
                         .findById(id(houseManageNo, pblancNo))
-                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없어요."));
                 models = remainingModelRepository.findByHouseManageNoAndPblancNoOrderByModelNoAsc(
                         houseManageNo, pblancNo);
             }
             case PUBLIC_RENTAL -> {
                 announcement = publicRentalRepository
                         .findById(id(houseManageNo, pblancNo))
-                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없어요."));
                 models = publicRentalModelRepository.findByHouseManageNoAndPblancNoOrderByModelNoAsc(
                         houseManageNo, pblancNo);
             }
             case OPTIONAL -> {
                 announcement = optionalRepository
                         .findById(id(houseManageNo, pblancNo))
-                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new EntityNotFoundException("공고를 찾을 수 없어요."));
                 models = optionalModelRepository.findByHouseManageNoAndPblancNoOrderByModelNoAsc(
                         houseManageNo, pblancNo);
             }
-            default -> throw new IllegalStateException("지원하지 않는 공고 유형입니다.");
+            default -> throw new IllegalStateException("지원하지 않는 공고 유형이에요.");
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("announcement", announcement);

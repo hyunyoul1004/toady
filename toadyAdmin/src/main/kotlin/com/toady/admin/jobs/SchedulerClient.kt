@@ -58,6 +58,8 @@ class SchedulerClient(
         val cronExpression: String,
         val lookbackDays: Int,
         val nextRun: LocalDateTime?,
+        // 설정을 마지막으로 저장한 시각(한국시간). 막 켠 일정을 멈춘 것으로 보지 않는 데 쓴다.
+        val updatedAt: LocalDateTime? = null,
     ) {
         val kindLabel
             get() = JobKind.label(kind)

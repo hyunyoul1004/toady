@@ -185,9 +185,13 @@ class ApplicationFlowRegressionTest {
                         .header("Authorization", "Bearer " + otherToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("content", "다른 회원의 수정"))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.resultMessage").value("내가 쓴 이야기만 고치거나 지울 수 있어요."));
         mvc.perform(delete(endpoint + "/" + id).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isForbidden());
+        mvc.perform(delete(endpoint + "/999999").header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.resultMessage").value("이야기를 찾을 수 없어요."));
 
         mvc.perform(get("/api/v1/announcements").param("keyword", "통합검증"))
                 .andExpect(jsonPath("$.data.content[0].commentCount").value(1));

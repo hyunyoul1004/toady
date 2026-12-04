@@ -40,7 +40,7 @@ public class ApiExceptionHandler {
     })
     ResponseEntity<ResData<?>> invalid(Exception exception) {
         log.warn("API 요청 검증 실패: {}", exception.getClass().getSimpleName());
-        return ResponseEntity.badRequest().body(ResData.of(null, ResultCode.VALID_ERROR.getCode(), "요청 값이 유효하지 않습니다."));
+        return ResponseEntity.badRequest().body(ResData.of(null, ResultCode.VALID_ERROR.getCode(), "요청 값이 올바르지 않아요."));
     }
     /** 유니크 키 충돌 등 DB 제약 위반 → 409. 동시에 같은 이메일로 가입할 때 주로 난다. */
     @ExceptionHandler(DataIntegrityViolationException.class)

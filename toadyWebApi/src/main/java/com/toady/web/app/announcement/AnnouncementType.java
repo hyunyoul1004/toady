@@ -30,6 +30,6 @@ public enum AnnouncementType {
         return Arrays.stream(values())
                 .filter(type -> type.path.equals(path))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("지원하지 않는 공고 유형입니다."));
+                .orElseThrow(() -> new IllegalArgumentException("지원하지 않는 공고 유형이에요."));
     }
 }
