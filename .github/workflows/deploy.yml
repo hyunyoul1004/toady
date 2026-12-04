@@ -79,8 +79,21 @@ jobs:
         working-directory: toadyReactWeb
         run: |
           npm ci
+          npm run lint
+          npm run typecheck
           npm test
           npm run build
+      # 브라우저 흐름 테스트: 빌드한 화면을 Chromium으로 PC·모바일 크기에서 돌린다. API는 기록해 둔 응답(e2e/fixtures)이라 서버·DB가 필요 없다.
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('toadyReactWeb/package-lock.json') }}
+      - name: Browser flow tests (E2E)
+        working-directory: toadyReactWeb
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,6 +103,8 @@ jobs:
             toadyWebApi/build/reports/tests/
             toadyScheduler/build/reports/tests/
             toadyAdmin/build/reports/tests/
+            toadyReactWeb/playwright-report/
+            toadyReactWeb/test-results/
 
   verify-mariadb:
     runs-on: ubuntu-latest

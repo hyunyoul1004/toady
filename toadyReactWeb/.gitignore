@@ -33,3 +33,6 @@ yarn-error.log*
 *.swo
 
 
+# Playwright 실행 결과(실패 화면·추적)
+/test-results/
+/playwright-report/
