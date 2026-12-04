@@ -50,7 +50,7 @@ public class PublicHomePages {
         StringBuilder winners = new StringBuilder("<section class='card list'><h2>이번 주 당첨자 발표 <span class='muted'>")
                 .append(week.winners().size())
                 .append("건</span></h2>");
-        if (week.winners().isEmpty()) winners.append("<p class='empty'>이번 주 발표 예정인 아파트 공고가 없어요.</p>");
+        if (week.winners().isEmpty()) winners.append("<p class='empty'>이번 주 당첨자 발표 아파트 공고가 없어요.</p>");
         for (var winner : week.winners())
             winners.append("<a href='")
                     .append(esc(domain + "/announcements/" + winner.id()))

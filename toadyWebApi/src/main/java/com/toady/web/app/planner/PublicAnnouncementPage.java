@@ -63,7 +63,10 @@ public class PublicAnnouncementPage {
         StringBuilder out = new StringBuilder("<section class='card' id='result'><h2>청약 결과</h2><ul>");
         if (result.ratePublished())
             out.append("<li><strong>1순위 최고 경쟁률</strong><span>")
-                    .append(result.topRate() == null ? "미달" : PublicHtml.esc(rate(result.topRate()) + " : 1"))
+                    .append(
+                            result.topRate() == null
+                                    ? "미달(공개된 지역 기준)"
+                                    : PublicHtml.esc(rate(result.topRate()) + " : 1"))
                     .append("</span></li>");
         if (result.scorePublished())
             out.append("<li><strong>공개 당첨가점</strong><span>")
@@ -80,7 +83,7 @@ public class PublicAnnouncementPage {
         }
         if (!types.isEmpty()) {
             out.append(
-                    "<h2 style='margin-top:16px'>주택형별 1순위 경쟁률·당첨가점</h2><div class='table'><table><thead><tr><th scope='col'>주택형</th><th scope='col'>공급</th><th scope='col'>1순위 접수</th><th scope='col'>최고 경쟁률</th><th scope='col'>당첨가점</th></tr></thead><tbody>");
+                    "<h2 style='margin-top:16px'>주택형별 1순위 경쟁률·당첨가점</h2><div class='table'><table><thead><tr><th scope='col'>주택형</th><th scope='col'>일반공급</th><th scope='col'>1순위 접수</th><th scope='col'>최고 경쟁률</th><th scope='col'>당첨가점</th></tr></thead><tbody>");
             for (var type : types) {
                 out.append("<tr><th scope='row'>")
                         .append(PublicHtml.esc(type.houseType()))
@@ -106,7 +109,7 @@ public class PublicAnnouncementPage {
             out.append("</tbody></table></div>");
         }
         return out.append(
-                        "<p class='muted' style='margin-top:8px'>청약홈이 공개한 1순위 거주지역(해당·기타지역) 중 최고 경쟁률과 주택형별 최저~최고 당첨가점이에요. 내 가점 비교는 앱에서 확인하세요.</p></section>")
+                        "<p class='muted' style='margin-top:8px'>청약홈이 공개한 1순위 거주지역(해당·경기·기타지역) 중 최고 경쟁률과 주택형별 최저~최고 당첨가점이에요. 내 가점 비교는 앱에서 확인하세요.</p></section>")
                 .toString();
     }
 

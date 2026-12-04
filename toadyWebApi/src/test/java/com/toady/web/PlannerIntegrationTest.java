@@ -1175,7 +1175,7 @@ class PlannerIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].id").value("apt/P1/N1"))
                     .andExpect(jsonPath("$[0].unavailable").value(true))
-                    .andExpect(jsonPath("$[0].houseNm").value("원본을 찾을 수 없는 공고"))
+                    .andExpect(jsonPath("$[0].houseNm").value("더 이상 볼 수 없는 공고"))
                     .andExpect(jsonPath("$[0].events.length()").value(0));
             mvc.perform(post("/api/v1/me/favorites/apt/P1/N1")
                             .header("Authorization", auth)

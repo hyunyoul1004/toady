@@ -818,7 +818,7 @@ export default function AccountPage() {
             <span className="account-value">관심 공고 이메일 알림</span>
             <small>
               {data?.emailAlerts
-                ? `공고 ${count(data.emailAlerts)}곳의 접수 일정을 메일로 받고 있어요.`
+                ? `공고 ${count(data.emailAlerts)}곳의 오늘·내일 일정을 메일로 받고 있어요.`
                 : '메일로 받는 공고가 없어요. 나의 청약에서 공고마다 켤 수 있어요.'}
             </small>
           </div>

@@ -344,6 +344,10 @@ export default function MyPlanner() {
                                 <br />
                                 <small>전용 {gaps.get(x.id).area}㎡ · 참고 비교</small>
                               </>
+                            ) : gapQuery.isLoading ? (
+                              '불러오는 중'
+                            ) : gapQuery.isError ? (
+                              '불러오지 못했어요'
                             ) : (
                               '비교 자료 없음'
                             )}

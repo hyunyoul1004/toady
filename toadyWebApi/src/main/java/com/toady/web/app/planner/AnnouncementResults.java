@@ -111,7 +111,7 @@ public class AnnouncementResults {
                     id,
                     Result.of(
                             id,
-                            !rate.isEmpty(),
+                            published(rate),
                             rate.isEmpty() ? null : RatePoll.topRate(rate),
                             range.minimum(),
                             range.maximum()));
@@ -174,12 +174,20 @@ public class AnnouncementResults {
                     supplies.getOrDefault(model, ""),
                     requests.get(model),
                     rate.isEmpty() ? null : RatePoll.topRate(rate),
-                    !rate.isEmpty(),
+                    published(rate),
                     range.minimum(),
                     range.maximum()));
         });
         return out;
     }
+    /**
+     * 경쟁률이 공개됐다고 볼 수 있는가: 숫자 경쟁률이나 미달 표기(△ 등)가 하나라도 있어야 한다.
+     * 행만 있고 값이 비어 있거나 '-'뿐이면 공개 전으로 본다(그대로 두면 숫자가 없다는 이유로 '미달'로 보인다).
+     */
+    static boolean published(List<String> rates) {
+        return RatePoll.topRate(rates) != null || rates.stream().anyMatch(RatePoll::shortage);
+    }
+
     // '1,234' 같은 접수 건수를 숫자로. 숫자가 아니면 null.
     private static Long count(String value) {
         String text = value == null ? "" : value.replace(",", "").trim();

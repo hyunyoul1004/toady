@@ -395,6 +395,8 @@ export function resultLabel(
     first = itemsByRank['1순위'] || [];
   if (second.some(row => (toCount(row.reqCnt) ?? 0) > 0)) return '2순위 접수';
   const firstApplied = first.some(row => (toCount(row.reqCnt) ?? 0) > 0);
+  // 1순위 행이 있고 접수 건수가 모두 0으로 공개됐으면 '집계 전'이 아니라 접수가 없었던 것이다(행에도 '접수 없음'이 보인다).
+  if (!firstApplied && first.length && first.every(row => toCount(row.reqCnt) === 0)) return '1순위 접수 없음';
   if (!firstApplied) return '-';
   // 2순위 접수일이 지났는데 2순위 자료가 아직 없으면(청약홈이 하루쯤 늦게 줌) 2순위가 열렸을 수 있어 '접수 종료'는 단정하지 않는다.
   const closed = secondRankOpen ? '1순위 마감' : '1순위 마감\n(청약 접수 종료)'; // 줄바꿈은 CSS white-space:pre-line으로 화면에 그대로 보인다
@@ -424,7 +426,7 @@ function firstShort(first: readonly RateRow[], supply: unknown): boolean {
 export function unitShortage(itemsByRank: RowsByRank = {}, supply?: unknown): boolean {
   const first = itemsByRank['1순위'] || [],
     second = itemsByRank['2순위'] || [];
-  if (!second.length) return resultLabel(itemsByRank, supply) === '1순위 미달';
+  if (!second.length) return ['1순위 미달', '1순위 접수 없음'].includes(resultLabel(itemsByRank, supply));
   const supplyCount = unitSupply([...first, ...second], supply);
   if (supplyCount != null && supplyCount > 0)
     return [...first, ...second].reduce((sum, row) => sum + (toCount(row.reqCnt) || 0), 0) < supplyCount;

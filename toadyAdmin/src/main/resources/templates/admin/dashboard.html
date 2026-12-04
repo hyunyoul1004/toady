@@ -9,7 +9,7 @@
     <section class="kpis" th:with="t=${today}, now=${report.current}, before=${report.previous}">
         <div class="kpi primary"><span>오늘 방문자</span><strong th:text="${t.visitors != null ? #numbers.formatInteger(t.visitors,1,'COMMA') : '—'}">0</strong><small th:text="${'페이지뷰 ' + (t.pageViews != null ? #numbers.formatInteger(t.pageViews,1,'COMMA') : '—')}"></small></div>
         <div class="kpi"><span>이번 주 방문자</span><strong th:text="${now != null ? #numbers.formatInteger(now.visitors,1,'COMMA') : '—'}">0</strong><small th:text="${before != null ? '지난주 ' + #numbers.formatInteger(before.visitors,1,'COMMA') + ' · 재방문 ' + now.returningRate + '%' : ''}"></small></div>
-        <div class="kpi"><span>인증 회원</span><strong th:text="${t.members != null ? #numbers.formatInteger(t.members,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 가입 ' + (t.newMembers != null ? t.newMembers : '—') + ' · 관심 저장 ' + (t.favorites != null ? t.favorites : '—')}"></small></div>
+        <div class="kpi"><span>인증 회원</span><strong th:text="${t.members != null ? #numbers.formatInteger(t.members,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 가입(미인증 포함) ' + (t.newMembers != null ? t.newMembers : '—') + ' · 회원 관심 저장 누적 ' + (t.favorites != null ? t.favorites : '—')}"></small></div>
         <div class="kpi"><span>알림 구독</span><strong th:text="${t.pushSubscriptions != null ? #numbers.formatInteger(t.pushSubscriptions,1,'COMMA') : '—'}">0</strong><small th:text="${'오늘 이야기 ' + (t.comments != null ? t.comments : '—') + '개'}"></small></div>
     </section>
 

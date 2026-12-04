@@ -64,7 +64,7 @@ export function resultFacts(result: PublishedResult | null | undefined, myScore:
     facts.push(
       result.topRate !== null && result.topRate !== undefined
         ? `1순위 최고 경쟁률 ${formatRate(result.topRate)}`
-        : '1순위 미달'
+        : '1순위 미달(공개된 지역 기준)'
     );
   if (result.scorePublished) {
     const low = Number(result.scoreLow),
@@ -127,10 +127,10 @@ export function nextStep(
     if (receipt.state === 'closed')
       return {
         tone: 'info',
-        text: '접수가 끝났어요. 신청했다면 ‘신청 완료’로 바꾸면 발표와 결과를 챙겨 드려요.',
+        text: '접수가 끝났어요. 신청했다면 ‘신청 완료’로 바꾸면 이 카드에서 발표일과 결과를 보여 드려요.',
         action: { label: '신청 완료로', stage: 2 },
       };
-    return { tone: 'info', text: '일정이 정해지면 알려 드릴게요.' };
+    return { tone: 'info', text: '일정이 정해지면 여기에 표시돼요.' };
   }
   if (stage === 2) {
     if (winner !== null && winner > 0)
@@ -149,7 +149,7 @@ export function nextStep(
         action: { label: place, href: placeUrl },
       };
     }
-    return { tone: 'info', text: '발표일이 공개되면 알려 드릴게요.' };
+    return { tone: 'info', text: '발표일이 공개되면 여기에 표시돼요.' };
   }
   if (stage === 3) {
     const left = daysUntil(contract, today);

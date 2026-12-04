@@ -96,7 +96,7 @@ export function competitionImageSections(
 ): ImageSection[] {
   let columns: string[], rows: unknown[][];
   if (type === 'apt') {
-    columns = ['주택형', '순위', '지역', '공급 세대', '접수 건수', '경쟁률'];
+    columns = ['주택형', '순위', '지역', '일반공급 세대', '접수 건수', '경쟁률'];
     rows = rates.map(row => [
       unitLabel(row.houseTy, row.modelNo),
       rankLabel(row.subscrptRankCode),

@@ -320,7 +320,7 @@ export function SubscriptRate({ subscriptDetail }) {
                 주택형
               </TableCell>
               <TableCell rowSpan={2} align="center" sx={headerCellStyle}>
-                공급
+                일반공급
                 <br />
                 세대수
               </TableCell>

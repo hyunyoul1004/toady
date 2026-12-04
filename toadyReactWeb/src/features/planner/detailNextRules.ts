@@ -69,7 +69,7 @@ export function alertActive({ saved, item, push, loggedIn, remindersEnabled }: A
   return Boolean(loggedIn && remindersEnabled && item?.emailEnabled);
 }
 
-const STATUS_TEXT: Record<string, string> = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOSED: '마감' };
+const STATUS_TEXT: Record<string, string> = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOSED: '접수 종료' };
 /** '같은 지역 다른 공고' 한 줄의 상태·기간 문구. 공개 페이지 목록과 같은 표기(상시 접수, 접수일 없으면 모집공고일). */
 export function nearbyLine(
   item: Pick<NearbyItem, 'status' | 'start' | 'end' | 'announced'> &

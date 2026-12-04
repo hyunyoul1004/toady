@@ -542,7 +542,7 @@ class PushIntegrationTest {
         SENT.clear();
         assertEquals(1, digest("2026-11-15T18:00").run().sent());
         JsonNode weekly = decrypt(SENT.get(0).body());
-        assertEquals("이번 주 청약 브리핑", weekly.path("title").asText(), weekly.toString());
+        assertEquals("다음 주 청약 브리핑", weekly.path("title").asText(), weekly.toString());
         assertTrue(weekly.path("body").asText().contains("다음 주 접수 시작 2건 · 아파트 1건 · 무순위·줍줍 1건"), weekly.toString());
         assertEquals("/this-week#week-next", weekly.path("url").asText(), "누르면 같은 숫자가 보이는 '다음 주 접수 시작' 구역으로 연다");
         // 화면(weekly-summary)의 '다음 주 접수 시작'과 같은 계산이다(일요일 기준 다음 주 = 내일~7일 뒤).
@@ -697,7 +697,7 @@ class PushIntegrationTest {
                         Map.of(),
                         at)
                 .orElseThrow();
-        assertEquals("주택형별 당첨가점 61~79점. 눌러서 내 가점과 비교해 보세요.", scored.body());
+        assertEquals("당첨가점(주택형 전체) 61~79점. 눌러서 내 가점과 비교해 보세요.", scored.body());
         var both = PushMessage.results(
                         List.of(
                                 new PushMessage.Line("RESULT", "apt/A/1", "가 단지", "경쟁률 발표", null, null),

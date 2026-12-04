@@ -5,7 +5,7 @@
  * - ADDRESS(정확한 주소): 지번(동·리·로·길 + 번지)이 카카오 주소 검색과 정확히 맞고 시·군·구도 같을 때.
  *   핀을 놓고 거리·같은 필지 계산에 쓴다.
  * - CANDIDATE(후보): 지번이 없어 단지명 장소 검색으로 하나만 찾았을 때. '위치 확인 전'으로 표시하고 확정하지 않는다.
- * - UNRESOLVED(미확인): 지구·블록 주소처럼 부지를 특정할 수 없을 때. 핀을 놓지 않고,
+ * - UNRESOLVED(미확인): 지구·블록 주소처럼 지번이 없거나, 지번이 있어도 지도 검색으로 같은 지번을 찾지 못했을 때. 핀을 놓지 않고,
  *   area에 법정동(없으면 시·군·구) 일대 좌표만 참고용으로 준다. 엉뚱한 곳에 확정 표시하지 않기 위해서다.
  *
  * 그 밖에 지도 검색창의 '지도만 옮기기'(searchArea)와 자동완성(suggestAddresses)도 여기 있다.
@@ -79,6 +79,8 @@ export interface ApproxArea {
   bcode: string;
   dong: string;
   region: string;
+  /** 공급 주소에 지번이 있었는가(지도 이름표 문구를 '지번 없음'과 '지번 확인 실패'로 나눈다). */
+  parcel: boolean;
 }
 /** 위치 판정 결과: 정확한 주소 · 후보 · 미확인. */
 export type LocationResult =
@@ -94,7 +96,8 @@ export type LocationResult =
       sourceUrl: string;
     }
   | { status: 'CANDIDATE'; label: string; address: string | undefined; latitude: number; longitude: number }
-  | { status: 'UNRESOLVED'; label: string; area: ApproxArea | null };
+  /** parcel: 공급 주소에 지번(번지)이 있었는가. 있었는데도 못 찾았으면 '지번 없음'이 아니라 '지번으로 찾지 못함'이다. */
+  | { status: 'UNRESOLVED'; label: string; area: ApproxArea | null; parcel: boolean };
 /** 지도 검색창 자동완성 항목. exact는 번지·건물번호까지 있는 주소. */
 export interface AddressSuggestion {
   kind: 'address' | 'place';
@@ -218,7 +221,7 @@ function request(
       timeoutMs
     );
     // 결과 없음(ZERO_RESULT)만 '찾지 못함'으로 본다. 카카오 쪽 일시 오류(ERROR)를 빈 결과로 보면 정확한 주소도
-    // '부지 미확정'으로 판정되어 1시간 동안 그대로 남으므로, 오류로 돌려 다시 묻게 한다(메시지의 '지도'로 재시도 대상).
+    // '지번 없음'으로 판정되어 1시간 동안 그대로 남으므로, 오류로 돌려 다시 묻게 한다(메시지의 '지도'로 재시도 대상).
     // 서비스마다 있는 메서드만 부른다(Geocoder.addressSearch, Places.keywordSearch).
     (service[method] as NonNullable<KakaoSearchService[SearchMethod]>)(query, (rows, status) => {
       clearTimeout(timer);
@@ -261,7 +264,7 @@ export async function resolveLocation(
   const geocoder = new maps.services.Geocoder(),
     ok = maps.services.Status.OK;
   // 운영자가 모집공고문 등으로 확인해 넣은 지번·도로명 주소(관리자 '위치 확인'). 공급 주소와 같은 검증(정확한 지번 일치·같은 시군구)을
-  // 통과할 때만 쓴다. 통과하지 못하면 아래의 공통 판정(공급 주소 → 단지명 후보 → 부지 미확정)으로 그대로 이어진다.
+  // 통과할 때만 쓴다. 통과하지 못하면 아래의 공통 판정(공급 주소 → 단지명 후보 → 지번 없음)으로 그대로 이어진다.
   const confirmed = normalize(detail.operatorNotice?.locationAddress || '');
   if (confirmed) {
     for (const candidate of parcelCandidates(confirmed).slice(0, 2)) {
@@ -317,7 +320,9 @@ export async function resolveLocation(
         longitude: Number(candidates[0].x),
       };
   }
-  // 지번이 없는 지구·블록 주소: 부지는 확정하지 않고, 주소에 적힌 법정동(없으면 시·군·구)의 대략 위치만 따로 준다(핀을 놓지 않는다).
+  // 정확한 위치를 찾지 못했다: 주소에 적힌 법정동(없으면 시·군·구)의 대략 위치만 따로 준다(핀을 놓지 않는다).
+  // 지번이 있었는데도 여기까지 왔으면(새로 나뉜 지번, 지도에 아직 없는 지번 등) 주소가 없는 것이 아니라 지도에서 찾지 못한 것이다.
+  const parcel = candidates.length > 0;
   const area = areaQuery(address);
   let approx: ApproxArea | null = null;
   if (area) {
@@ -334,9 +339,15 @@ export async function resolveLocation(
         bcode: found.address?.b_code as string,
         dong: area.level === 'dong' ? found.address?.region_3depth_name || '' : '',
         region: [found.address?.region_1depth_name, found.address?.region_2depth_name].filter(Boolean).join(' '),
+        parcel,
       };
   }
-  return { status: 'UNRESOLVED', label: '지구·블록 주소 · 부지 미확정', area: approx };
+  return {
+    status: 'UNRESOLVED',
+    label: parcel ? '지번 확인 실패 · 일대만 표시' : '지구·블록 주소 · 지번 없음',
+    area: approx,
+    parcel,
+  };
 }
 
 // 법정동·읍·면·가·리로 끝나는 단어.

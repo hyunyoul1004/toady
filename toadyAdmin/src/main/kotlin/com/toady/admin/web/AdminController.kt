@@ -211,7 +211,7 @@ class AdminController(
         flash(
             redirect,
             ok,
-            if (hidden) "공고를 숨겼습니다. 1분 안에 목록·검색·캘린더·사이트맵·RSS·알림에서 빠집니다." else "공고 안내를 저장했습니다. 1분 안에 서비스에 반영됩니다.",
+            if (hidden) "공고를 숨겼습니다. 서버에는 2분 안에 목록·검색·캘린더·사이트맵·RSS·알림에서 빠지고, 브라우저·RSS·사이트맵 캐시에는 최대 1시간 남을 수 있습니다." else "공고 안내를 저장했습니다. 2분 안에 서비스에 반영됩니다.",
             "저장하지 못했습니다. database.sql 26번 적용과 관리자 계정 권한을 확인하세요.",
         )
         return "redirect:/admin/announcements/$id"

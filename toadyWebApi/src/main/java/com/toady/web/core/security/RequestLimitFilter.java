@@ -187,7 +187,8 @@ public class RequestLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Rule rule = rule(request).orElseThrow();
         if (!allow(rule, limitKey(clientIp(request)))) {
-            tooMany(response, "요청이 너무 많습니다. 10분 뒤에 다시 시도해 주세요.");
+            // 10분 창과 하루 창을 함께 보므로 기다릴 시간을 단정하지 않는다.
+            tooMany(response, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.");
             return;
         }
         chain.doFilter(request, response);

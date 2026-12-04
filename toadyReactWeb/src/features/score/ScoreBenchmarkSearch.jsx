@@ -280,8 +280,8 @@ export default function ScoreBenchmarkSearch({ total, onOpen }) {
             )}
             {above !== null && data.total > 0 && (
               <span>
-                내 점수 이상 <b>{above}건</b>
-                {data.total > items.length ? ` (상위 ${items.length}건 중)` : ''}
+                내 점수가 최저 당첨가점 이상인 공고 <b>{above}건</b>
+                {data.total > items.length ? ` (불러온 ${items.length}건 중)` : ''}
               </span>
             )}
           </div>

@@ -167,7 +167,7 @@ public class InternalAdminController {
             if (EmailDeliveryException.quotaReached(failure)) {
                 log.warn("관리자 인증 메일 재발송: 오늘 메일 발송량을 모두 사용함 userSeq={}", userSeq);
                 return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                        .body(Map.of("message", "오늘 보낼 수 있는 메일 양을 모두 사용했습니다. 내일 다시 시도해 주세요."));
+                        .body(Map.of("message", "최근 24시간 메일 발송 한도에 닿아 보내지 못했습니다. 몇 시간 뒤 다시 시도해 주세요."));
             }
             log.error("관리자 인증 메일 재발송 실패: userSeq={}", userSeq, failure);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -181,7 +181,7 @@ public class InternalAdminController {
                         .body(Map.of("message", "4분 안에 보낸 인증 메일이 있어 보내지 않았습니다. 잠시 후 다시 시도해 주세요."));
             case CAPPED ->
                 ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("message", "이 회원에게 오늘 보낼 수 있는 인증 메일 수를 다 써서 보내지 않았습니다."));
+                        .body(Map.of("message", "이 회원에게 최근 24시간 동안 보낼 수 있는 인증 메일 수를 다 써서 보내지 않았습니다."));
             case LOCKED ->
                 ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "잠긴 계정이라 인증 메일을 보내지 않았습니다."));
             case NOT_PENDING ->

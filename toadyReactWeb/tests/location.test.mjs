@@ -47,6 +47,9 @@ test('block-only addresses never resolve to city, station or model-house markers
     const sdk = maps([row], [{ place_name: '견본주택', address_name: address, x: '127', y: '37' }]);
     const result = await resolveLocation(sdk, { hssplyAdres: address, houseNm: '테스트 단지' });
     assert.equal(result.status, 'UNRESOLVED');
+    // 지번이 없는 주소라 '지번 없음'으로 안내한다(부지가 정해지지 않은 것이 아니다).
+    assert.equal(result.parcel, false);
+    assert.match(result.label, /지번 없음/);
     // 지번 검색은 하지 않고, 대략 지역(시·군·구 또는 법정동)만 한 번 묻는다. 결과는 확정 위치(latitude)가 아니라 area로만 준다.
     const queries = sdk.calls.filter(x => x[0] === 'address').map(x => x[1]);
     assert.ok(queries.length <= 1 && queries.every(q => !/\d/.test(q)), queries.join());
@@ -100,7 +103,11 @@ test('precise parcel, parentheses and municipality are validated together', asyn
     address_name: '경기도 파주시 동패동 400',
     address: { ...row.address, address_name: '경기도 파주시 동패동 400' },
   };
-  assert.equal((await resolveLocation(maps([wrongParcel]), detail)).status, 'UNRESOLVED');
+  const notFound = await resolveLocation(maps([wrongParcel]), detail);
+  assert.equal(notFound.status, 'UNRESOLVED');
+  // 지번은 있는데 지도에서 같은 지번을 찾지 못했다: '지번 없음'이 아니라 '지번 확인 실패'다.
+  assert.equal(notFound.parcel, true);
+  assert.match(notFound.label, /지번 확인 실패/);
   const wrongRegion = {
     ...row,
     address_name: '경기도 구리시 갈매동 400-7',
@@ -308,7 +315,7 @@ test('operator-confirmed address is used only when it passes the same parcel and
   assert.equal(ok.status, 'ADDRESS');
   assert.equal(ok.label, '운영자 확인 주소 기준 위치');
   assert.equal(ok.bcode, '4148012300');
-  // 지도 검색 결과가 확인 주소와 지번이 다르거나 다른 시·군이면 쓰지 않고 공통 판정(부지 미확정)으로 간다.
+  // 지도 검색 결과가 확인 주소와 지번이 다르거나 다른 시·군이면 쓰지 않고 공통 판정(지번 없음)으로 간다.
   const wrongParcel = {
     ...row,
     address_name: '경기도 파주시 동패동 401',

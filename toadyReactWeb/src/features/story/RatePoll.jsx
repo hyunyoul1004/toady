@@ -114,11 +114,12 @@ export default function RatePoll({ houseManageNo, pblancNo }) {
           </span>
         ) : view.open ? (
           <span>
-            {closes ? `${closes} 접수 마감까지` : '접수 마감까지'} 참여할 수 있어요
+            {/* 서버는 1순위 결과가 하나라도 공개되면 투표를 닫는다. 접수 마감일은 늦어도 닫히는 날이다. */}
+            {closes ? `1순위 결과가 나오기 전까지(늦어도 ${closes})` : '1순위 결과가 나오기 전까지'} 참여할 수 있어요
             {view.voted ? ' · 선택을 바꿀 수 있어요' : ''}. 결과가 나오면 여기서 확인하세요.
           </span>
         ) : (
-          <span>투표가 마감됐어요. 경쟁률이 공개되면 실제 결과를 함께 보여드려요.</span>
+          <span>투표가 마감됐어요. 1순위 전체 지역 경쟁률이 모이면 실제 결과를 함께 보여드려요.</span>
         )}
         {view.open && view.voted && !editing && (
           <Button size="small" onClick={() => setEditing(true)}>

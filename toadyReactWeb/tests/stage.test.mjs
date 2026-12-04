@@ -59,7 +59,7 @@ test('입주 예정까지 남은 기간', async () => {
 
 test('결과 요약: 경쟁률·당첨가점과 내 가점 비교', () => {
   assert.deepEqual(resultFacts(null, 50), []);
-  assert.deepEqual(resultFacts({ ratePublished: true, topRate: null }), ['1순위 미달']);
+  assert.deepEqual(resultFacts({ ratePublished: true, topRate: null }), ['1순위 미달(공개된 지역 기준)']);
   const facts = resultFacts(
     { ratePublished: true, topRate: 12.5, scorePublished: true, scoreLow: '48', scoreHigh: '69' },
     45

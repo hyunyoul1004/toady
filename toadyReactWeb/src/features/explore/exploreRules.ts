@@ -36,7 +36,7 @@ export function dayLabel(iso: string | null | undefined): string {
 export function periodLabel(start: string | null | undefined, end: string | null | undefined): string {
   return !end || end === start ? dayLabel(start) : `${dayLabel(start)} ~ ${dayLabel(end)}`;
 }
-export const STATUS_TEXT: Record<string, string> = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOSED: '마감' };
+export const STATUS_TEXT: Record<string, string> = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOSED: '접수 종료' };
 /**
  * 이번 주 접수 카드의 상태 표시. 접수 기간 중(OPEN)이면 오늘 신청할 수 있는지로 한 번 더 나눈다.
  * - 오늘 신청: APT 특별공급·순위 접수일이거나, 그 밖의 유형 접수 기간 중

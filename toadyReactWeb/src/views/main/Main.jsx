@@ -1231,7 +1231,7 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
             >
               <strong>운영 안내</strong> ·{' '}
               {currentSubscriptDetail.operatorNotice.message ||
-                '운영자가 확인 중인 공고라 목록과 검색에서 잠시 숨겼어요. 일정과 내용은 청약홈 원문에서 확인해 주세요.'}
+                '운영자가 목록과 검색에서 숨긴 공고예요. 일정과 내용은 청약홈 원문에서 확인해 주세요.'}
             </Alert>
           )}
 

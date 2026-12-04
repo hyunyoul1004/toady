@@ -24,7 +24,10 @@ import { downloadCalendar } from './plannerUtils';
 // 연결 안내에 보여 줄 장점 목록: [아이콘, 문구].
 const BENEFITS = [
   [SyncRounded, '저장한 공고 일정이 캘린더에 자동으로 추가되고, 일정이 바뀌면 함께 갱신돼요.'],
-  [NotificationsActiveOutlined, '일정 전날 오전 9시에 캘린더 앱이 알려 줘요.'],
+  [
+    NotificationsActiveOutlined,
+    '아이폰 캘린더 등은 일정 전날 오전 9시에 알려 줘요(구글 캘린더는 구독 일정의 알림을 보내지 않을 수 있어요).',
+  ],
   [EventAvailableOutlined, '메일 알림과 별개로 동작해요. 둘 다 사용해도 괜찮아요.'],
 ];
 

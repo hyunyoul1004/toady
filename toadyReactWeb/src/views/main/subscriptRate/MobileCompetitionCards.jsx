@@ -127,7 +127,7 @@ export function MobileCompetitionCards({ groups, emptyScore }) {
         <section className="competition-mobile-card" key={`${group.houseTy}/${index}`}>
           <header>
             <h3>{formatUnit(group.houseTy, group.modelNo)}</h3>
-            <span>공급 {formatCount(group.suplyHshldco)}세대</span>
+            <span>일반공급 {formatCount(group.suplyHshldco)}세대</span>
           </header>
           <p className="competition-card-result">{resultDisplayText(group.resultText)}</p>
           {group.ranks.map(rank => (

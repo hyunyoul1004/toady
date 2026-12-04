@@ -430,7 +430,8 @@ public class AdminJobService {
         if (completed <= 0) return " 완료된 구간이 없어 '다시 실행'하면 전체 기간을 수집합니다.";
         DateRange left = remainingRange(chronological, completed);
         int count = chronological.size() - completed;
-        return " 남은 기간: " + left.start() + " ~ " + left.end() + "(" + count + "개 구간). '다시 실행'하면 남은 기간만 수집합니다.";
+        return " 남은 기간: " + left.start() + " ~ " + left.end() + "(" + count
+                + "개 구간). '다시 실행'하면 남은 기간과 실패한 구간을 다시 수집합니다.";
     }
 
     /** 일정 맞춤 수집은 범위 안 일정을 한 번에 고르므로 나누지 않는다(월 경계에 걸친 접수 기간을 두 번 받지 않게). */

@@ -96,7 +96,7 @@ public class PublicCollectionPages {
         String app = domain + "/match/zupzup";
         String body = nav("무순위·줍줍")
                 + "<section class='card'><span class='chip'>매일 업데이트</span><h1>무순위·줍줍 청약 일정</h1>"
-                + "<p class='muted'>청약홈에 올라온 APT 무순위·잔여세대와 임의공급 공고를 모았어요. 계약 포기·부적격으로 다시 나온 물량이라 접수 기간이 짧으니 일정을 먼저 확인하세요.</p>"
+                + "<p class='muted'>청약홈에 올라온 APT 무순위·잔여세대와 임의공급 공고를 모았어요. 계약 포기·부적격이나 미분양으로 다시 나온 물량이라 접수 기간이 짧으니 일정을 먼저 확인하세요.</p>"
                 + stats(groups) + "<a class='cta' data-app href='" + esc(app) + "'>줍줍 모아보기 · 새 공고 알림 받기</a></section>"
                 + (groups.open().isEmpty() && groups.upcoming().isEmpty()
                         ? "<section class='card'><h2>접수 중·예정 공고</h2><p class='empty'>지금 접수 중이거나 예정된 무순위·임의공급 공고가 없어요. 새 공고는 매일 반영됩니다.</p></section>"
@@ -164,11 +164,11 @@ public class PublicCollectionPages {
         WeekStatus status = data.status();
         String title = "이번 주 청약 일정 (" + week.label() + ") · 접수 중·예정 " + status.active() + "건 · TOADY";
         String description = week.label() + " 청약 " + status.summary() + ", 당첨자 발표 " + winners.size() + "건, 다음 주 접수 시작 "
-                + nextStarts.size() + "건 · 아파트·오피스텔·무순위·공공임대 일정을 한 번에 확인하세요.";
+                + nextStarts.size() + "건 · 아파트·오피스텔·무순위·공공지원 민간임대 일정을 한 번에 확인하세요.";
         StringBuilder winnerList = new StringBuilder("<section class='card list'><h2>이번 주 당첨자 발표 <span class='muted'>")
                 .append(winners.size())
                 .append("건</span></h2>");
-        if (winners.isEmpty()) winnerList.append("<p class='empty'>이번 주 발표 예정인 아파트 공고가 없어요.</p>");
+        if (winners.isEmpty()) winnerList.append("<p class='empty'>이번 주 당첨자 발표 아파트 공고가 없어요.</p>");
         for (Winner winner : winners)
             winnerList
                     .append("<a href='")
@@ -329,11 +329,11 @@ public class PublicCollectionPages {
         }
         /** '이번 주 일정 25건 · 접수 중 6 · 예정 2 · 마감 17'. */
         String breakdown() {
-            return "이번 주 일정 " + total + "건 · 접수 중 " + open + " · 예정 " + upcoming + " · 마감 " + closed;
+            return "이번 주 일정 " + total + "건 · 접수 중 " + open + " · 예정 " + upcoming + " · 접수 종료 " + closed;
         }
         /** 설명 문구용: '접수 중·예정 8건(이번 주 일정 25건 중 마감 17건)'. */
         String summary() {
-            return "접수 중·예정 " + active() + "건(이번 주 일정 " + total + "건 중 마감 " + closed + "건)";
+            return "접수 중·예정 " + active() + "건(이번 주 일정 " + total + "건 중 접수 종료 " + closed + "건)";
         }
     }
 

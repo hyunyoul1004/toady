@@ -36,7 +36,7 @@ public record PushMessage(String title, String body, String url, String tag, Lis
         if (announcementId == null)
             return new PushMessage(
                     "TOADY 알림이 켜졌어요",
-                    "관심 공고의 전날 일정과 구독한 생활권의 새 공고는 하루 한 번 모아서, 관심 공고의 경쟁률·당첨가점은 공개되면 바로(밤에는 아침 8시 이후) 알려 드릴게요.",
+                    "관심 공고의 전날 일정과 구독한 생활권의 새 공고는 하루 한 번 모아서, 관심 공고의 경쟁률·당첨가점은 공개된 뒤 곧바로(밤 10시~아침 8시는 아침에) 알려 드릴게요.",
                     "/my",
                     "toady-test",
                     List.of());
@@ -80,7 +80,7 @@ public record PushMessage(String title, String body, String url, String tag, Lis
                         : "1순위 경쟁률이 공개됐어요" + when + ". 눌러서 주택형별 경쟁률을 확인하세요.";
             else
                 body = result != null && !result.scoreLow().isEmpty()
-                        ? "주택형별 당첨가점 " + scoreRange(result.scoreLow(), result.scoreHigh()) + when
+                        ? "당첨가점(주택형 전체) " + scoreRange(result.scoreLow(), result.scoreHigh()) + when
                                 + ". 눌러서 내 가점과 비교해 보세요."
                         : "당첨가점이 공개됐어요" + when + ". 눌러서 내 가점과 비교해 보세요.";
             return Optional.of(new PushMessage(
@@ -172,7 +172,7 @@ public record PushMessage(String title, String body, String url, String tag, Lis
                         List.of()));
             }
             return Optional.of(new PushMessage(
-                    "이번 주 청약 브리핑",
+                    "다음 주 청약 브리핑",
                     weekly.get(0).houseNm() + ". 눌러서 다음 주 일정을 확인하세요.",
                     PushTopics.WEEKLY_URL,
                     tag,
@@ -209,7 +209,7 @@ public record PushMessage(String title, String body, String url, String tag, Lis
         int personal = favorites.size() + results.size();
         String title = personal > 0
                 ? "TOADY 청약 알림 · " + (personal + news.size()) + "건"
-                : !news.isEmpty() ? "새 청약 공고 " + news.size() + "건" : "이번 주 청약 브리핑";
+                : !news.isEmpty() ? "새 청약 공고 " + news.size() + "건" : "다음 주 청약 브리핑";
         return Optional.of(new PushMessage(
                 title,
                 String.join("\n", parts),

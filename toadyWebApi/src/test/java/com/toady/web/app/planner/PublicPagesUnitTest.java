@@ -335,8 +335,8 @@ class PublicPagesUnitTest {
     void weekStatusSplitsTheWeeklyScheduleIntoOpenUpcomingAndClosed() {
         var status = new PublicCollectionPages.WeekStatus(25, 6, 2, 17);
         assertEquals(8, status.active());
-        assertEquals("이번 주 일정 25건 · 접수 중 6 · 예정 2 · 마감 17", status.breakdown());
-        assertEquals("접수 중·예정 8건(이번 주 일정 25건 중 마감 17건)", status.summary());
+        assertEquals("이번 주 일정 25건 · 접수 중 6 · 예정 2 · 접수 종료 17", status.breakdown());
+        assertEquals("접수 중·예정 8건(이번 주 일정 25건 중 접수 종료 17건)", status.summary());
         assertEquals("최근 마감 · 최근 2개월 114건 중", PublicCollectionPages.closedHeading(114, 12), "목록 건수(12건)는 section이 붙인다");
         assertEquals("최근 마감 · 최근 2개월", PublicCollectionPages.closedHeading(5, 12), "다 보이면 일부라고 적지 않는다");
     }

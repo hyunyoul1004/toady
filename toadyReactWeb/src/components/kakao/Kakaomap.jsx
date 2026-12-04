@@ -147,7 +147,9 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
   // 검색 예시는 공고 지역의 동 이름으로(다른 지역 공고에 파주 예시가 보이지 않게).
   const addressExample = `${(location.data?.dong || location.data?.area?.dong || '○○동').split(' ').pop()} 123-4`;
   const showPrices = priceMap.ready;
-  const supply = supplyForBand(detail.unitPrices || [], priceMap.filters);
+  // 고른 면적 범위에 이 공고 주택형이 없으면 전체에서 대표 주택형을 쓴다(다른 분양 말풍선과 같다. '분양가 자료 없음'으로 잘못 보이지 않게).
+  const supply =
+    supplyForBand(detail.unitPrices || [], priceMap.filters) || supplyForBand(detail.unitPrices || [], 'all');
   // 표시 단계: 축소 레벨 + 화면 밀도(레벨 5에서도 화면 안 단지가 많으면 법정동 묶음).
   const tier = displayTier(mapLevel, priceMap.rows, view);
 
@@ -368,7 +370,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
           if (approx) {
             const tag = document.createElement('div');
             tag.className = 'pm-approx-tag';
-            tag.textContent = `${approx.name} 일대(추정) · 부지 미확정`;
+            tag.textContent = `${approx.name} 일대(추정) · ${approx.parcel ? '지번 확인 실패' : '지번 없는 주소'}`;
             // 이름표는 원의 위쪽 가장자리에 둔다(가운데 생기는 법정동 묶음 말풍선과 겹치지 않게).
             const top =
               approx.level === 'dong'
@@ -479,24 +481,25 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
     if (supply) {
       strong.textContent = priceMap.filters.mode === 'pyeong' ? shortPrice(supply.pyeong) : shortPrice(supply.amount);
       small.textContent =
+        // 지도는 실거래와 견주려고 전용면적으로 나눈다. 아래 주택형 표(공급면적 기준)와 헷갈리지 않게 '전용'을 붙인다.
         priceMap.filters.mode === 'pyeong'
           ? priceMap.filters.unit === 'pyeong'
-            ? '평당'
-            : '3.3㎡당'
+            ? '전용 평당'
+            : '전용 3.3㎡당'
           : saleAreaText(supply, priceMap.filters.unit);
     }
     // 분양가가 없으면 위 꼬리표('이 공고')와 겹치지 않게 큰 글씨 자리에 단지 이름(길면 줄임)을 둔다.
     else {
       const name = String(detail.houseNm || '').trim();
       strong.textContent = name ? (name.length > 10 ? `${name.slice(0, 10)}…` : name) : '분양 단지';
-      small.textContent = '분양가 미제공';
+      small.textContent = '분양가 자료 없음';
     }
     button.append(tag, strong, small);
     button.setAttribute(
       'aria-label',
       supply
         ? `이 공고 ${detail.houseNm || ''} 분양 ${strong.textContent} ${small.textContent}`
-        : `이 공고 ${detail.houseNm || ''} · 분양가 미제공`
+        : `이 공고 ${detail.houseNm || ''} · 분양가 자료 없음`
     );
     button.addEventListener('click', event => {
       event.stopPropagation();
@@ -759,8 +762,8 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
         small.textContent =
           priceMap.filters.mode === 'pyeong'
             ? priceMap.filters.unit === 'pyeong'
-              ? '평당'
-              : '3.3㎡당'
+              ? '전용 평당'
+              : '전용 3.3㎡당'
             : saleAreaText(price, priceMap.filters.unit);
       } else {
         strong.textContent = '분양';
@@ -1295,7 +1298,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
             precise
               ? '공급 주소 기준 지도'
               : approx
-                ? '주소의 법정동 일대 지도(추정, 부지 미확정)'
+                ? `${approx.name} 일대 지도(추정, ${approx.parcel ? '지번 확인 실패' : '지번 없는 주소'})`
                 : '미확인 위치 검색 후보 지도'
           }
         />
@@ -1312,7 +1315,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
           !priceMap.loadingOthers &&
           (priceMap.waitingOthers || priceMap.query.data?.status === 'UNAVAILABLE') && (
             <Box className="pm-map-loading is-waiting" role="status" aria-live="polite">
-              실거래 제공처가 잠시 바빠요 · 곧 자동으로 다시 불러와요
+              실거래 제공처가 잠시 바빠요 · 몇 분 동안 자동으로 다시 불러와요
             </Box>
           )}
         {mapReady > 0 && <MapToolRail tools={tools} onZoom={zoomBy} />}
@@ -1422,7 +1425,9 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
         {location.data?.status === 'UNRESOLVED' && (
           <Typography className="loc-status is-approx" variant="caption" component="p">
             {hasAddress
-              ? '공급 주소로 정확한 부지를 확인하지 못했어요(지구·블록 주소 등).'
+              ? location.data.parcel
+                ? '공급 주소의 지번으로 지도에서 위치를 찾지 못했어요(새로 나뉜 지번 등). 모집공고 원문에서 위치를 확인해 주세요.'
+                : '공급 주소에 지번·도로명이 없어(지구·블록 주소 등) 정확한 위치를 지도에 표시하지 못했어요.'
               : '청약홈 자료에 공급 위치(주소)가 없어 지도에 표시할 수 없어요. 모집공고 원문에서 확인해 주세요.'}
             {location.data.area
               ? ` 지도는 ${location.data.area.name} 일대를 추정으로 보여 주고, 공고 위치 핀은 놓지 않아요.`
@@ -1464,7 +1469,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
             </Button>
           }
         >
-          단지명과 일치하는 검색 후보가 있지만 실제 부지는 확인되지 않았어요. 견본주택·사업지 여부를 확인해 주세요.
+          단지명과 일치하는 검색 후보가 있지만 공고 주소로 확인한 위치는 아니에요. 견본주택·사업지 여부를 확인해 주세요.
         </Alert>
       )}
       {location.data && location.data.status !== 'ADDRESS' && !approxArea && hasAddress && (
@@ -1544,7 +1549,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
           )}
           <Typography variant="caption" color="text.secondary">
             {approx
-              ? '점선 원은 주소의 법정동 일대를 대략 보여 줄 뿐 부지 위치가 아니에요.'
+              ? `점선 원은 ${approx.name} 일대를 대략 보여 줄 뿐 단지의 정확한 위치가 아니에요.`
               : '표시 지점은 부지 경계·출입구를 뜻하지 않아요.'}
           </Typography>
           {(location.data || manualResult) && !fullscreen && searchBar}
@@ -1579,7 +1584,10 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
                     </Button>
                   }
                 >
-                  주변 실거래를 아직 불러오지 못했어요. 잠시 뒤 자동으로 다시 불러오고, 바로 다시 시도할 수도 있어요.
+                  {/* 자동으로 다시 부르는 것은 제공처가 바쁠 때(UNAVAILABLE)뿐이다(20초 간격 8번). 요청 실패·미설정은 다시 시도를 눌러야 한다. */}
+                  {priceMap.query.data?.status === 'UNAVAILABLE'
+                    ? '실거래 제공처가 잠시 바빠 주변 실거래를 불러오지 못했어요. 몇 분 동안 자동으로 다시 불러오고, 그래도 안 되면 다시 시도를 눌러 주세요.'
+                    : '주변 실거래를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
                 </Alert>
               ) : (
                 <PriceMapStatus
@@ -1631,7 +1639,7 @@ export default function Kakaomap({ subscriptDetail: detail = {} }) {
               )}
               {priceMap.query.data?.status === 'EMPTY' && (
                 <Alert severity="info" sx={{ mt: 1 }}>
-                  이 기간에 신고된 아파트 매매 거래가 없어요. 기간을 늘려 보세요.
+                  최근 1년 동안 이 지역에 신고된 아파트 매매 거래가 없어요.
                 </Alert>
               )}
               {fullscreen ? null : priceMap.selectedSale ? (

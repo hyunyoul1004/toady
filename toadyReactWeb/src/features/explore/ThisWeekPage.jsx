@@ -256,7 +256,7 @@ export default function ThisWeekPage() {
             id="week-winners"
             title="이번 주 당첨자 발표"
             count={winners.length}
-            empty="이번 주 발표 예정인 아파트 공고가 없어요."
+            empty="이번 주 당첨자 발표 아파트 공고가 없어요."
           >
             <ul className="explore-list is-compact">
               {winners.map(winner => (

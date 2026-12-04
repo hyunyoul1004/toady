@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments :: head('공고·알림')}"></head>
+<head th:replace="~{admin/fragments :: head('데이터·알림 상태')}"></head>
 <body><div class="layout">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content" id="main">
@@ -21,7 +21,7 @@
                 <td data-label="저장 건수" th:text="${c.total != null ? #numbers.formatInteger(c.total,1,'COMMA') : '테이블 없음'}"></td>
                 <td data-label="마지막 새 행" th:text="${c.lastInserted != null ? #temporals.format(c.lastInserted, 'yyyy.MM.dd HH:mm') : '—'}"></td></tr>
         </tbody></table></div>
-        <p class="hint">‘마지막 새 행’은 새 공고·결과가 처음 저장된 시각입니다. 기존 공고를 갱신해도 바뀌지 않으므로, 수집이 멈췄는지는 위의 작업 결과로 판단하세요.</p>
+        <p class="hint">‘마지막 새 행’은 공고·주택형 표에서는 새 공고가 처음 저장된 시각이라 기존 공고를 갱신해도 바뀌지 않습니다. 경쟁률·당첨가점 표는 다시 수집할 때마다 공고 단위로 새로 저장하므로 마지막으로 수집한 시각입니다. 수집이 멈췄는지는 위의 작업 결과로 판단하세요.</p>
     </section>
     <section class="panel spaced"><div class="section-title"><span class="section-number">02</span><div><h2>주변 시세 비교</h2><p>매일 17:20 미리 계산(TB_PRICE_GAP) · 상태별 건수와 최근 계산 20건</p></div></div>
         <div class="alert notice" th:if="${report.gaps == null}">TB_PRICE_GAP 테이블이 없습니다. database.sql 18번을 적용하면 계산이 시작됩니다.</div>

@@ -119,7 +119,11 @@ export default function RegionsPage() {
             ))}
           </ul>
         ) : (
-          <p className="explore-empty">지금 접수 중이거나 예정된 공고가 없어요. 새 공고는 매일 반영돼요.</p>
+          <p className="explore-empty">
+            {other > 0
+              ? '지역을 확인한 공고 중에는 지금 접수 중이거나 예정된 공고가 없어요.'
+              : '지금 접수 중이거나 예정된 공고가 없어요. 새 공고는 매일 반영돼요.'}
+          </p>
         )}
         {other > 0 && (
           <p className="explore-note">

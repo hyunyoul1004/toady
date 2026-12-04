@@ -155,7 +155,7 @@ public class PlannerSummary {
         /** 원본 공고가 사라진 저장 항목을 화면·메일·캘린더에서 같은 모양으로 표시한다. */
         public static Summary missing(String id) {
             return new Summary(
-                    id, "원본을 찾을 수 없는 공고", "", "", "", null, null, null, "", List.of(), true, null, null, null, null);
+                    id, "더 이상 볼 수 없는 공고", "", "", "", null, null, null, "", List.of(), true, null, null, null, null);
         }
     }
     /**

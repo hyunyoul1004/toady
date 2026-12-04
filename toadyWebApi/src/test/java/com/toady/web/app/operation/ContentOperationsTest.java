@@ -325,7 +325,7 @@ class ContentOperationsTest {
                         org.mockito.ArgumentMatchers.anyString());
         mvc.perform(post(path).header("X-Admin-Token", TOKEN))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("메일 양")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("메일 발송 한도")));
         mvc.perform(post(path).header("X-Admin-Token", TOKEN))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("보내지 못했습니다")));

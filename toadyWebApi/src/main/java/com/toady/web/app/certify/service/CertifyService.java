@@ -93,8 +93,8 @@ public class CertifyService {
         return windows.count(accountMailKey(email), ACCOUNT_MAIL_WINDOW) >= DAILY_ACCOUNT_MAILS;
     }
     /** 재가입 때 하루 상한에 걸리면 보여 주는 안내. */
-    public static final String ACCOUNT_MAIL_CAPPED =
-            "오늘 이 이메일로 보낼 수 있는 인증 메일(" + DAILY_ACCOUNT_MAILS + "통)을 모두 보냈어요. 이미 받은 메일의 링크를 열거나 내일 다시 시도해 주세요.";
+    public static final String ACCOUNT_MAIL_CAPPED = "최근 24시간 동안 이 이메일로 보낼 수 있는 인증 메일(" + DAILY_ACCOUNT_MAILS
+            + "통)을 모두 보냈어요. 이미 받은 메일의 링크를 열거나 몇 시간 뒤 다시 시도해 주세요.";
 
     /** 서비스 주소가 http(s) 절대 주소인지 시작할 때 확인한다. 잘못되면 앱 시작을 멈춘다. */
     // @PostConstruct: 의존성 주입이 끝난 직후 한 번 실행
@@ -460,11 +460,12 @@ public class CertifyService {
                                 ResultCode.EMPTY_CERTIFY_REQUEST_ERROR.getMessage()));
             }
 
+            // 이미 쓴 코드이거나, 다른 코드로 비밀번호를 바꿔 함께 폐기된 코드다(계정 인증과는 관계없다).
             if ("Y".equals(certifyEntity.getCertifyYn())) {
                 return ResponseEntity.ok()
                         .body(ResData.of(
                                 ResultCode.ALREADY_CERTIFY_ERROR.getCode(),
-                                ResultCode.ALREADY_CERTIFY_ERROR.getMessage()));
+                                "이미 사용했거나 더 이상 쓸 수 없는 인증번호예요. 새 인증번호를 요청해 주세요."));
             }
 
             LocalDateTime currentTime = LocalDateTime.now();

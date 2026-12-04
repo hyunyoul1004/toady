@@ -67,7 +67,7 @@ public class PlannerExceptionHandler {
                     .body(PublicErrorViews.page(HttpStatus.SERVICE_UNAVAILABLE).getBody());
         }
         return ResponseEntity.status(503)
-                .body(ResData.of(null, "UNAVAILABLE", "저장 기능을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."));
+                .body(ResData.of(null, "UNAVAILABLE", "일시적인 오류로 정보를 불러오거나 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
 
     /** 예외가 난 컨트롤러 메서드가 HTML을 내는 공개 페이지인가(@GetMapping(produces = "text/html...")). */

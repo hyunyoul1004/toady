@@ -10,7 +10,7 @@
         <div class="heading-actions"><a class="secondary" th:href="${siteUrl + d.appPath}" target="_blank" rel="noopener">서비스에서 보기 ↗</a><a class="secondary" th:if="${d.url}" th:href="${d.url}" target="_blank" rel="noopener noreferrer">청약홈 원문 ↗</a>
             <form th:action="@{${here + '/recollect'}}" method="post" class="confirm" data-confirm="이 공고의 모집공고일 하루를 다시 수집할까요? 같은 날 다른 공고도 함께 갱신됩니다."><button class="secondary" type="submit">이 공고 다시 수집</button></form></div></section>
     <div th:replace="~{admin/fragments :: flash}"></div>
-    <div class="notice-box" th:if="${override != null and override.hidden}">서비스에서 숨긴 공고입니다. 목록·검색·캘린더·사이트맵·RSS에 나오지 않고 새 이야기를 쓸 수 없습니다.</div>
+    <div class="notice-box" th:if="${override != null and override.hidden}">서비스에서 숨긴 공고입니다. 목록·검색·캘린더·사이트맵·RSS·알림(메일·푸시)·통계에 나오지 않고, 공개 상세는 열리지 않으며 새 이야기를 쓸 수 없습니다.</div>
     <section class="kpis">
         <div class="kpi primary"><span>상세 열람 · 30일</span><strong th:text="${d.viewers30 != null ? d.viewers30 + '명' : '—'}">0</strong><small th:text="${d.views30 != null ? d.views30 + '회 열람' : ''}"></small></div>
         <div class="kpi"><span>관심 저장 · 회원</span><strong th:text="${d.favorites != null ? d.favorites : '—'}">0</strong><small>비회원 기기 저장은 제외</small></div>
@@ -44,7 +44,7 @@
                 <ul class="rank"><li th:each="c, s : ${d.polls}"><span class="name" th:text="${{'미달','1~5 : 1','5~10 : 1','10~30 : 1','30~100 : 1','100 : 1 이상'}[s.index]}"></span><span class="bar"><i th:style="${'width:' + (c * 100 / d.pollTotal) + '%'}"></i></span><em th:text="${c + '표'}"></em></li></ul></div>
         </section>
     </div>
-    <section class="panel spaced"><div class="panel-head"><h2>숨김 · 운영 안내</h2><span class="panel-note">공고 원본은 바꾸지 않습니다 · 저장하면 1분 안에 반영</span></div>
+    <section class="panel spaced"><div class="panel-head"><h2>숨김 · 운영 안내</h2><span class="panel-note">공고 원본은 바꾸지 않습니다 · 저장하면 서버에는 2분 안에 반영(브라우저·RSS·사이트맵 캐시는 최대 1시간)</span></div>
         <div class="alert error" th:unless="${overrideReady}">공고 안내 테이블이 없습니다. database.sql 26번과 관리자 계정 권한을 적용하세요.</div>
         <!-- 숨김·안내 저장. 둘 다 비우면 원래대로 돌아간다(OverrideService.save). -->
         <form class="stack-form" th:if="${overrideReady}" th:action="@{${here + '/override'}}" method="post">

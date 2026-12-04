@@ -438,8 +438,8 @@ export function PriceMapStatus({
       {unlocatedSales.length > 0 && (
         <Box className="price-map-unlocated">
           <Typography variant="caption" color="text.secondary" component="p" sx={{ m: 0 }}>
-            지번이 확인되지 않아 지도에 놓지 않은 분양 공고 {unlocatedSales.length}곳(지구·블록 주소는 실제 부지를
-            특정하지 못해요):
+            지번이 확인되지 않아 지도에 놓지 않은 분양 공고 {unlocatedSales.length}곳(지구·블록 주소는 지번이 없어
+            정확한 위치를 찾을 수 없어요):
           </Typography>
           <Box component="ul">
             {unlocatedSales.slice(0, 12).map(item => (
@@ -673,16 +673,16 @@ export function SalePanel({
   const name = sale ? sale.houseNm || '분양 단지' : detail.houseNm || '분양 단지';
   const target = sale ? (sale.bcode ? { bcode: sale.bcode, dong: sale.dong } : null) : precise;
   // 주변 시세 비교는 features/match/usePriceGap의 조회를 그대로 쓴다(상세 탭과 같은 숫자가 나오게).
-  // target이 null(부지 미확정)이면 비교하지 않는다.
+  // target이 null(지번 없음)이면 비교하지 않는다.
   const gap = usePriceGapFor(rawUnits, target, name);
   const units = gap.units;
   const rows = gap.ready ? gapRows(units, gap.data.areas, 'auto') : [];
   const groups = groupSaleUnits(units);
-  // 비교 칸을 아예 두지 않는 경우: 토지임대부, 부지 미확정(지구·블록 주소)·위치 없음.
+  // 비교 칸을 아예 두지 않는 경우: 토지임대부, 지번 없음(지구·블록 주소)·위치 없음.
   const noCompare = gap.landLease
     ? LAND_LEASE_TEXT
     : !target
-      ? '부지가 확정되지 않아(지구·블록 주소) 주변 시세와 비교하지 않아요. 지도는 주소의 법정동 일대를 참고로만 보여 줘요.'
+      ? '공고 주소로 정확한 위치를 확인하지 못해(지구·블록 주소 등) 주변 시세와 비교하지 않아요. 지도는 주소 일대를 참고로만 보여 줘요.'
       : '';
   const status = sale ? sale.status : siteStatus;
   const period =

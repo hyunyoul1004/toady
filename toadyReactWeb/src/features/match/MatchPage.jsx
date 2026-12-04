@@ -161,7 +161,7 @@ function ZupzupAlert() {
         <span>
           {current
             ? '새 무순위·잔여세대·임의공급 공고가 올라온 날 저녁에 한 번 알려 드려요.'
-            : '접수 기간이 하루 이틀로 짧아요. 올라온 날 알림으로 알려 드릴게요.'}
+            : '접수 기간이 하루 이틀로 짧아요. 알림을 켜면 올라온 날 저녁에 알려 드려요.'}
         </span>
       </div>
       <div className="match-alert-actions">

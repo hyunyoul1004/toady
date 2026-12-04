@@ -264,12 +264,16 @@ export default function TodayOverview({
               <Alert
                 severity="info"
                 action={
-                  <Button size="small" onClick={() => onResetFilters?.()}>
-                    필터 초기화
-                  </Button>
+                  filtered ? (
+                    <Button size="small" onClick={() => onResetFilters?.()}>
+                      필터 초기화
+                    </Button>
+                  ) : null
                 }
               >
-                고른 조건의 공고가 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.
+                {filtered
+                  ? '고른 조건의 공고가 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.'
+                  : '이달에는 청약 일정이 없어요. 다른 달을 골라 보세요.'}
               </Alert>
             )}
           </Stack>
