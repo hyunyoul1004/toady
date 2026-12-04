@@ -292,7 +292,10 @@ test.describe('팝업·메뉴는 뒤로가기로 닫힌다', () => {
     await openCalendar(page, testInfo, isMobile(testInfo) ? 600 : 1000);
     await openVisibleAnnouncement(page, testInfo);
     const detailUrl = page.url();
-    await page.getByRole('button', { name: '공고 공유하기' }).click();
+    const share = page.getByRole('button', { name: '공고 공유하기' });
+    // 카카오 키(VITE_KAKAO_MAP_KEY) 없이 빌드하면 메뉴 없이 바로 링크를 공유한다. 운영·CI 빌드는 키가 있어 메뉴가 열린다.
+    test.skip((await share.getAttribute('aria-haspopup')) !== 'menu', '카카오 키 없이 빌드해 공유 메뉴가 없다');
+    await share.click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     await page.goBack();

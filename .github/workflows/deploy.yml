@@ -77,6 +77,10 @@ jobs:
         run: bash ./gradlew --no-daemon test
       - name: Build frontend
         working-directory: toadyReactWeb
+        # 이 빌드는 E2E 검사용이다(배포 이미지는 아래에서 실제 키로 따로 빌드한다). 운영처럼 카카오 키가 있는 화면(공유 메뉴 등)을
+        # 검사하도록 자리 값만 넣는다. 카카오 요청은 E2E가 막으므로 키가 실제로 쓰이지 않는다.
+        env:
+          VITE_KAKAO_MAP_KEY: e2e-placeholder
         run: |
           npm ci
           npm run lint
