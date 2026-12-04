@@ -8,7 +8,7 @@
 
 | 프로젝트 | 하는 일 | 기술 |
 | --- | --- | --- |
-| [toadyReactWeb](toadyReactWeb/README.md) | 사용자 화면 | React 18, MUI 5, Vite |
+| [toadyReactWeb](toadyReactWeb/README.md) | 사용자 화면 | React 18, MUI 5, Vite, TypeScript(규칙·API·스토어) |
 | [toadyWebApi](toadyWebApi/README.md) | 공고·실거래·회원·커뮤니티 API | Java 21, Spring Boot 3.5 |
 | [toadyScheduler](toadyScheduler/README.md) | 청약홈 데이터 수집 | Java 21, Spring Boot 3.5 |
 | [toadyAdmin](toadyAdmin/README.md) | 운영 관리자 사이트 | Kotlin, Spring Boot 3.5, Thymeleaf |
@@ -35,6 +35,7 @@
 운영
 - 관리자 사이트: 방문·재방문·유입 지표, 회원 제재, 이야기 숨김, 신고 처리, 공지·FAQ·생활권 편집, 수집 실행과 일정 관리
 - 검색엔진용 서버 HTML(공고·생활권·이번 주·무순위·FAQ), 사이트맵, 새 공고 RSS, 공유 미리보기 이미지. 공고 주소 `/announcements/…`는 하나만 쓰고, 사람에게는 앱 화면을, 검색·공유 봇에게는 서버 HTML을 줍니다.
+- 오류 화면: 없는 주소(앱 안 안내 화면, 웹 nginx 404, 서버 HTML 404), 서버 오류·DB 장애(503), 점검·배포 중(앞단 nginx 502·503·504)을 모두 서비스와 같은 디자인으로 보여 주고 갈 곳을 안내합니다.
 
 ## 구성
 
@@ -85,7 +86,7 @@ flowchart LR
 
 ### 위치는 확정, 후보, 미확인으로 나눠서
 분양 공고 주소는 지번 대신 "○○지구 3블록"인 경우가 많습니다. 지번이나 도로명이 정확하고 시군구까지 맞을 때만 핀을 찍고, 단지명으로 찾은 결과는 후보로만 보여 줍니다. 지구·블록 주소는 법정동 일대를 점선 원으로 표시합니다. 특정 단지만을 위한 예외 처리는 넣지 않고 모든 공고에 같은 규칙을 씁니다.
-[resolveLocation.js](toadyReactWeb/src/features/announcement/location/resolveLocation.js)
+[resolveLocation.ts](toadyReactWeb/src/features/announcement/location/resolveLocation.ts)
 
 ### 실거래 지도를 호출 한도 안에서
 지도를 움직이면 화면에 걸친 시·군·구마다 12개월치 거래를 불러야 합니다.
@@ -98,7 +99,7 @@ flowchart LR
 
 ### 팝업과 뒤로가기
 모바일에서 뒤로가기를 누르면 화면이 통째로 닫히거나, 닫은 팝업이 다시 열리는 문제가 있었습니다. 팝업을 히스토리 state의 레이어로 다뤄서 맨 위 레이어만 뒤로가기로 닫고, 아래 레이어를 닫을 때는 위에 쌓인 것까지 같이 걷어 냅니다. 새로고침해도 같은 화면이 돌아옵니다.
-[useHistoryOverlay](toadyReactWeb/src/hooks/useHistoryOverlay.js) · [overlay.util.js](toadyReactWeb/src/utils/overlay.util.js)
+[useHistoryOverlay](toadyReactWeb/src/hooks/useHistoryOverlay.js) · [overlay.util.ts](toadyReactWeb/src/utils/overlay.util.ts)
 
 ### 로그인과 남용 막기
 - JWT에 비밀번호에서 만든 확인값을 넣어서, 비밀번호를 바꾸거나 계정이 잠기면 다른 기기의 토큰이 바로 막힙니다. 토큰을 갱신해도 처음 로그인한 시각을 이어받아 14일이 지나면 다시 로그인해야 합니다.
@@ -123,19 +124,21 @@ Gmail 계정 하나(하루 약 500통)로 가입 인증, 비밀번호 찾기, �
 
 | 프로젝트 | 테스트 수 | 주로 확인하는 것 |
 | --- | --- | --- |
-| toadyWebApi | 213 | 통합 공고 조회, 가입부터 비밀번호 변경까지 흐름, 토큰 무효화, 요청 제한, 실거래 호출 조절, 쪽지·차단·신고, Redis 대체 동작 |
-| toadyScheduler | 72 | 청약홈 응답 매핑, 건수 검증, 빈 응답 보호, 수집 작업과 일정, 일정 맞춤 대상 선정, 보관 기간 정리, `database.sql` 전체 실행 |
-| toadyAdmin | 30 | 로그인 제한·CSRF, 회원 제재, 이야기 숨김, 지표 집계, 수집기 장애 때 화면 |
-| toadyReactWeb | 164 | JSDOM에 실제 앱을 띄운 화면 흐름, 히스토리 레이어, 토큰 경합, 위치 판정, 지도 규칙 |
-| scripts | 27 | 배포 스크립트의 재시작 대상 선정, 롤백, 설정 누락 시 중단 |
+| toadyWebApi | 324 | 통합 공고 조회, 가입부터 비밀번호 변경까지 흐름, 토큰 무효화, 요청 제한, 실거래 호출 조절, 쪽지·차단·신고, Redis 대체 동작, DB 장애 때 503·오류 화면 |
+| toadyScheduler | 86 | 청약홈 응답 매핑, 건수 검증, 빈 응답 보호, 수집 작업과 일정, 일정 맞춤 대상 선정, 보관 기간 정리, `database.sql` 전체 실행 |
+| toadyAdmin | 44 | 로그인 제한·CSRF, 회원 제재, 이야기 숨김, 지표 집계, 수집기 장애 때 화면, cron 기준 자동 수집 멈춤 판정 |
+| toadyReactWeb | 262 | JSDOM에 실제 앱을 띄운 화면 흐름, 히스토리 레이어, 토큰 경합, 위치 판정, 지도 규칙 |
+| toadyReactWeb E2E | 13 × 2 | 실제 Chromium에서 PC·모바일 크기로 뒤로가기·앞으로가기, 스크롤 복원, 팝업 닫힘, 메뉴 왕복, 필터 유지 |
+| scripts | 31 | 배포 스크립트의 재시작 대상 선정, 롤백, 설정 누락 시 중단 |
 
-외부 API 키나 실제 DB 없이 돌아갑니다. Redis 통합 테스트 2개는 CI에서만 Redis를 띄워 실행합니다.
+외부 API 키나 실제 DB 없이 돌아갑니다. Redis 통합 테스트 2개는 CI에서만 Redis를 띄워 실행합니다. E2E는 기록해 둔 API 응답으로 돌아서 서버가 필요 없습니다.
 
 ```mermaid
 flowchart LR
     Push[master 푸시] --> Check[저장소 정책 · nginx 문법]
-    Check --> Test[전체 테스트 · 웹 빌드]
-    Test --> Maria[임시 MariaDB에서 SQL 확인]
+    Check --> Test[전체 테스트 · 웹 린트·타입 검사·빌드]
+    Test --> E2E[브라우저 흐름 테스트 · PC·모바일]
+    E2E --> Maria[임시 MariaDB에서 SQL 확인]
     Maria --> Image[바뀐 프로젝트만 이미지 빌드]
     Image --> Deploy[서버에서 바뀐 앱만 교체]
     Deploy --> Verify[헬스체크 · 웹 응답 확인]
@@ -165,11 +168,16 @@ Java 21, Node.js 22가 필요합니다.
 (cd toadyWebApi && ./gradlew test)
 (cd toadyScheduler && ./gradlew test)
 (cd toadyAdmin && ./gradlew test)
-(cd toadyReactWeb && npm ci && npm test && npm run build)
+(cd toadyReactWeb && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
+(cd toadyReactWeb && npx playwright install chromium && npm run e2e)
 python3 scripts/check-repository.py
 ```
 
 화면은 `toadyReactWeb`에서 `npm run dev`로 띄우면 `http://localhost:3000`에서 열리고, `/api` 요청은 `localhost:8081`의 API로 넘깁니다. API와 수집기를 띄우려면 MariaDB와 각 프로젝트의 `.env`가 필요합니다. Redis는 없어도 됩니다(`REDIS_HOST`를 비우면 메모리로 동작).
+
+`npm run lint`는 ESLint(기본 규칙·React·훅 규칙, `.ts`는 typescript-eslint 추천 규칙도)로 검사하고, 오류가 있으면 CI가 멈춥니다(경고는 알림만). `npm run typecheck`는 TypeScript로 타입을 검사합니다. 계산·판정 규칙(`features/**/*Rules.ts` 등), 공통 도구(`utils`), API 클라이언트·공고 API, 인증·관심 공고·푸시 스토어는 `.ts`로 옮겼고, 서버 JSON과 맞물리는 공통 타입은 `src/types/domain.ts`에 둡니다. 화면(`.jsx`)은 아직 JS입니다. node 단위 테스트가 `.ts`를 직접 가져오므로(Node의 타입 지우기) 지울 수 있는 타입 문법만 쓰고(enum·namespace 금지), `.ts`끼리의 상대 경로 import에는 `.ts` 확장자를 적습니다.
+
+`npm run e2e`는 빌드한 화면을 Chromium으로 PC(1440)·모바일(375) 크기에서 돌려 상세 열고 닫기, 뒤로가기 위치 복원, 같은 지역 공고 이동, 공유 링크로 연 상세의 뒤로·앞으로가기, 필터 유지, 로그인·공유·더보기 창의 뒤로가기 닫힘, 메뉴 왕복, 없는 주소 안내를 확인합니다. API는 `e2e/fixtures/api.json`에 기록한 응답과 그 시각으로 고정해 서버·DB 없이 돕니다. 화면이 새 API를 부르면 테스트가 알려 주니 `npm run e2e:record`로 다시 기록합니다(운영 공개 API를 읽기만 하고, 방문 통계는 보내지 않습니다).
 
 코드 모양(들여쓰기·띄어쓰기·줄바꿈)은 도구로 맞춥니다. 웹·관리자 JS/CSS는 Prettier(`npm run format`), Java는 palantir-java-format, Kotlin은 ktlint를 Spotless로 씁니다(각 프로젝트에서 `./gradlew spotlessApply`). 빌드·테스트에는 묶지 않았으니 커밋 전에 돌려 주세요.
 
@@ -256,5 +264,10 @@ mariadb -h DB호스트 -u 관리계정 -p DB이름 < database.sql
 | 26 | 관리자 작업 이력, 회원 제재, 금칙어, 공고 숨김·정정 |
 | 27 | 공지, FAQ, 생활권, 서비스 설정, 사용량, 검색 통계, 운영팀 이야기, 회원 메모 |
 | 28 | 일정 맞춤 수집 이력 인덱스와 정리 권한 |
+| 29 | 회원 방문 일자, 결과 즉시 알림 기록 |
+| 30·35 | 문자 비교 규칙(collation) 통일(MariaDB 11 기본값과 섞이지 않게) |
+| 31 | 오피스텔·도시형 경쟁률 기본키에 거주자 우선 여부 추가 |
+| 32·33 | 탈퇴 후 재가입 제재 기록, 서버 로그아웃용 토큰 버전 |
+| 34 | 관리자 서비스 설정 기본값 되돌리기 권한 |
 
 </details>

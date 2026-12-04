@@ -13,7 +13,7 @@ Java 21, Spring Boot 3.5, Spring Data JPA, JdbcTemplate, Spring Security, JJWT, 
 | 개인화 | 관심 공고와 진행 단계·메모, 맞춤 청약, 가점 비교, 캘린더 구독(ICS), 이메일 일정 알림, 웹 푸시 |
 | 회원 | 가입, 메일 인증, 로그인(JWT), 비밀번호 찾기, 닉네임·비밀번호·프로필 캐릭터 변경, 탈퇴 |
 | 커뮤니티 | 공고별 이야기(댓글·답글), 경쟁률 예상 투표, 1:1 쪽지, 차단, 신고 |
-| 운영 | 사이트 공지, 운영 안내, 금칙어, 공고 숨김·정정, 서비스 설정. 값은 관리자 사이트가 DB에 넣고 API는 60초마다 다시 읽음 |
+| 운영 | 사이트 공지, 운영 안내, 금칙어, 공고 숨김·정정, 서비스 설정. 값은 관리자 사이트가 DB에 넣고 API는 60초마다 다시 읽음(실패하면 5초부터 간격을 늘려 다시 읽음) |
 | 공개 페이지 | 공고·생활권·이번 주·무순위·FAQ 서버 HTML, 사이트맵, 새 공고 RSS, 공유 이미지(PNG), 새 공고 주소를 IndexNow로 검색엔진에 알림 |
 | 측정 | 익명 페이지 조회, 행동 기록, 검색어 통계 |
 
@@ -61,6 +61,11 @@ Gmail 계정 하나의 하루 한도 안에서 인증 메일이 막히지 않도
 
 ### 웹 푸시
 RFC 8291(aes128gcm), RFC 8292(VAPID ES256)를 JDK 기본 암호 기능으로 직접 구현했고(`WebPushCrypto`), RFC 부록의 테스트 벡터로 확인합니다. 구독마다 하루 한 번(18시 무렵) 관심 공고 일정, 생활권 새 공고, 주간 브리핑을 알림 하나로 묶어 보냅니다. 404·410을 받은 구독은 지웁니다.
+
+### 오류 화면과 DB 장애
+- 공개 HTML 주소에서 없는 공고·생활권은 서비스 디자인의 404 화면(`PublicHtml.errorPage`)으로 답하고, 브라우저가 받는 Spring 기본 오류 화면도 같은 모양으로 바꿉니다(`PublicErrorViews`). API(JSON) 요청에는 지금처럼 JSON 오류를 줍니다.
+- DB 연결을 얻지 못하면(연결 풀 고갈, DB 멈춤) 500이 아니라 503 "잠시 후 다시 시도"로 답합니다. 로그인 토큰 확인 중에 실패해도 로그아웃(401)으로 처리하지 않고 503으로 답합니다. HTML 페이지에서는 같은 503을 오류 화면으로 줍니다.
+- 공고 숨김 목록은 한 스레드만 다시 읽고, 다른 요청은 마지막으로 읽은 값을 바로 받습니다. DB 장애 때 요청이 줄지어 연결을 기다리지 않게 하기 위해서입니다. 아직 한 번도 읽지 못했으면 5초마다 다시 읽어 숨긴 공고가 보이는 시간을 줄입니다.
 
 ### JPA와 JdbcTemplate
 행 하나를 읽고 규칙에 따라 고치는 일(회원, 이야기)은 JPA로 하고, 동시에 숫자를 올리는 카운터나 엔티티가 없는 운영 테이블은 JdbcTemplate으로 씁니다. 관리자 사이트가 같은 행의 다른 컬럼을 따로 바꾸기 때문에 회원과 이야기 엔티티에는 `@DynamicUpdate`를 붙여 바뀐 컬럼만 UPDATE합니다.
@@ -115,7 +120,7 @@ cp .env.example .env.local   # DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET(open
 ## 테스트
 
 ```bash
-./gradlew test                             # H2(MariaDB 모드), 외부 연결 없음, 213개
+./gradlew test                             # H2(MariaDB 모드), 외부 연결 없음, 324개
 TOADY_BUILD_DIR=build/cli ./gradlew test   # IDE로 서버를 띄워 둔 채 돌릴 때 출력 폴더를 나눔
 ./gradlew mariadbTest                      # 개발 DB에서 실제 SQL 확인(테스트 행만 쓰고 롤백)
 ```
@@ -129,5 +134,7 @@ TOADY_BUILD_DIR=build/cli ./gradlew test   # IDE로 서버를 띄워 둔 채 돌
 | `SlidingWindowsTest`, `RedisIntegrationTest` | 요청 기록 창, Redis가 없을 때 메모리로 대신하는 동작, 실제 Redis에서 Lua 스크립트(CI에서만) |
 | `PushIntegrationTest`, `WebPushCryptoTest` | 푸시 전송을 가로채 복호화해 내용 확인, RFC 테스트 벡터 |
 | `PublicPagesUnitTest`, `AnnouncementSitemapTest`, `AnnouncementFeedTest` | 공개 HTML, 사이트맵, RSS |
+| `PublicErrorPagesTest`, `PlannerUnavailableTest`, `JwtFilterUnavailableTest` | 404·503 오류 화면, DB 연결 실패 때 503(HTML은 오류 화면, API는 JSON) |
+| `AnnouncementOverridesReloadTest`, `DmSuspensionTextTest` | 숨김 목록 다시 읽기 간격과 동시 요청, 무기한·연도 넘는 쪽지 정지 문구 |
 
 Docker 이미지는 `docker build -t toady-web-api .`로 만듭니다. 공유 이미지에 한글을 그리기 위해 Noto CJK 폰트를 같이 설치합니다.

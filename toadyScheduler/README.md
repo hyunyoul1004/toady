@@ -74,7 +74,7 @@ com.toady.web
 ```bash
 cp .env.example .env.local
 ./gradlew bootRun       # 8082
-./gradlew test          # 72개, 외부 API·실제 DB 없이
+./gradlew test          # 86개, 외부 API·실제 DB 없이
 ```
 
 | 환경변수 | 용도 |
