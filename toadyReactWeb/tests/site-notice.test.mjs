@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleNotices, dismissNotice, readDismissed } from '../src/features/account/siteNoticeRules.js';
-import { shouldTrackSearch } from '../src/features/analytics/searchStatRules.js';
+import { visibleNotices, dismissNotice, readDismissed } from '../src/features/account/siteNoticeRules.ts';
+import { shouldTrackSearch } from '../src/features/analytics/searchStatRules.ts';
 
 const memory = () => {
   const map = new Map();

@@ -35,4 +35,4 @@ export const accountApi = {
 
 /** 가입 화면과 같은 규칙(서버도 같은 규칙으로 다시 확인한다). */
 export const NICKNAME_RULE = /^[0-9a-zA-Zㄱ-ㅎ가-힣]{2,15}$/;
-// 비밀번호 규칙은 features/auth/passwordRule.js 하나만 쓴다(가입·재설정·변경 화면 공통).
+// 비밀번호 규칙은 features/auth/passwordRule.ts 하나만 쓴다(가입·재설정·변경 화면 공통).

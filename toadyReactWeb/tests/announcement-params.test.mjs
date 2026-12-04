@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   announcementListKeyParams,
   buildAnnouncementQueryParams,
-} from '../src/features/announcement/api/announcementParams.js';
+} from '../src/features/announcement/api/announcementParams.ts';
 
 const all = {
   rceptSe01: 'Y',

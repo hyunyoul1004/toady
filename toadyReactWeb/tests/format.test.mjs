@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatManwon } from '../src/utils/money.util.js';
-import { formatCompetitionRate } from '../src/utils/rate.util.js';
-import { formatManwon as researchManwon } from '../src/features/planner/researchUtils.js';
-import { shortPrice, fullPrice, rangePrice } from '../src/features/announcement/location/priceMapRules.js';
-import { roughEok } from '../src/features/match/priceGapRules.js';
-import { formatRate as stageRate } from '../src/features/planner/stageRules.js';
-import { formatRate as pollRate } from '../src/features/story/pollRules.js';
-import { formatRate as tableRate } from '../src/views/main/subscriptRate/rateFormat.js';
+import { formatManwon } from '../src/utils/money.util.ts';
+import { formatCompetitionRate } from '../src/utils/rate.util.ts';
+import { formatManwon as researchManwon } from '../src/features/planner/researchUtils.ts';
+import { shortPrice, fullPrice, rangePrice } from '../src/features/announcement/location/priceMapRules.ts';
+import { roughEok } from '../src/features/match/priceGapRules.ts';
+import { formatRate as stageRate } from '../src/features/planner/stageRules.ts';
+import { formatRate as pollRate } from '../src/features/story/pollRules.ts';
+import { formatRate as tableRate } from '../src/views/main/subscriptRate/rateFormat.ts';
 
 test('금액: 표·요약은 전체 표기, 지도·칩은 짧은 표기', () => {
   assert.equal(formatManwon(35000), '3억 5,000만원');

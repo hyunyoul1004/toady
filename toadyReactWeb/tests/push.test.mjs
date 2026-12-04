@@ -13,8 +13,8 @@ import {
   PROMPT_SNOOZE_MS,
   pushMode,
   scopeKey,
-} from '../src/features/push/pushSupport.js';
-import { pushOpenSubject } from '../src/features/analytics/pageViews.js';
+} from '../src/features/push/pushSupport.ts';
+import { pushOpenSubject } from '../src/features/analytics/pageViews.ts';
 import { kakaoTagged } from '../src/utils/kakaoShare.js';
 
 const win = (standalone = false) => ({
@@ -222,7 +222,7 @@ test('SPA path classification matches the service worker list', async () => {
 });
 
 test('지역별 청약 주소(/regions/시·도/시·군·구)는 앱 안의 지역 캘린더이고, 서비스 워커와 같은 식을 쓴다', async () => {
-  const { REGION_PATH } = await import('../src/features/push/pushSupport.js');
+  const { REGION_PATH } = await import('../src/features/push/pushSupport.ts');
   const origin = 'https://www.toady.co.kr';
   assert.equal(isSpaPath('/regions/%EA%B2%BD%EA%B8%B0%EB%8F%84/%ED%8C%8C%EC%A3%BC%EC%8B%9C', origin), true);
   assert.equal(isSpaPath(`/regions/${encodeURIComponent('전북특별자치도')}/`, origin), true);
@@ -244,7 +244,7 @@ test('manifest declares same-origin 192/512 PNG icons and standalone display', a
 });
 
 test('push click marks only an opened detail, with the marker of that screen', async () => {
-  const { detailMarker } = await import('../src/features/push/pushSupport.js');
+  const { detailMarker } = await import('../src/features/push/pushSupport.ts');
   assert.equal(
     detailMarker('/match/zupzup'),
     null,
@@ -256,7 +256,7 @@ test('push click marks only an opened detail, with the marker of that screen', a
 });
 
 test('closing a detail goes back past the inline layers stacked on it', async () => {
-  const { detailCloseSteps } = await import('../src/utils/overlay.util.js');
+  const { detailCloseSteps } = await import('../src/utils/overlay.util.ts');
   assert.equal(detailCloseSteps({ detailOverlay: true }), 1);
   assert.equal(
     detailCloseSteps({ detailOverlay: true, overlayLayers: [{ id: 'price-map-complex', value: 'apt|1' }] }),
@@ -266,7 +266,7 @@ test('closing a detail goes back past the inline layers stacked on it', async ()
 });
 
 test('지도에서 연 다른 공고 상세의 닫기는 쌓인 상세를 모두 닫는다(뒤로가기는 한 칸씩)', async () => {
-  const { detailCloseSteps, stackedDetailState, resolveOverlayUpdate } = await import('../src/utils/overlay.util.js');
+  const { detailCloseSteps, stackedDetailState, resolveOverlayUpdate } = await import('../src/utils/overlay.util.ts');
   // 목록 → 상세 A(위치 탭, 고른 단지·전체 화면) → 지도에서 공고 B를 연다.
   const a = {
     detailOverlay: true,
@@ -289,7 +289,7 @@ test('지도에서 연 다른 공고 상세의 닫기는 쌓인 상세를 모두
 });
 
 test('공고 주소 위에 로그인 창을 열면 목록·상세·로그인 순으로 쌓는다', async () => {
-  const { detailMarker, detailListBase, openLoginOver } = await import('../src/features/push/pushSupport.js');
+  const { detailMarker, detailListBase, openLoginOver } = await import('../src/features/push/pushSupport.ts');
   assert.deepEqual(detailMarker('/announcements/apt/1/1?tabType=comment'), { detailOverlay: true });
   assert.equal(detailListBase('/announcements/apt/1/1?tabType=comment'), '/');
   assert.equal(detailListBase('/my?subscriptSeq=apt%2F1%2F1&tabType=rate&x=1'), '/my?x=1');
@@ -315,7 +315,7 @@ test('공고 주소 위에 로그인 창을 열면 목록·상세·로그인 순
 
 test('공고 주소는 앱 안 경로이고, 서비스 워커와 같은 식을 쓴다', async () => {
   const { ANNOUNCEMENT_PATH, isSpaPath, detailMarker, detailListBase } = await import(
-    '../src/features/push/pushSupport.js'
+    '../src/features/push/pushSupport.ts'
   );
   const origin = 'https://www.toady.co.kr';
   assert.equal(isSpaPath('/announcements/apt/2026000576/2026000576?tabType=rate', origin), true);
@@ -338,7 +338,7 @@ test('notification clicks are tagged by kind so the app can count opens per noti
   ]) {
     await sw.fire('notificationclick', { notification: { data: { url: '/my', tag }, close() {} }, action: '' });
     assert.equal(new URL(sw.opened.at(-1)).searchParams.get('src'), source, tag);
-    assert.ok(pushOpenSubject(source), `${source} must be a known push source in pageViews.js`);
+    assert.ok(pushOpenSubject(source), `${source} must be a known push source in pageViews.ts`);
   }
   assert.equal(pushOpenSubject('push.result'), 'tool/push-result');
   assert.equal(pushOpenSubject('kakao.com'), null);
@@ -466,7 +466,7 @@ test('서비스 워커는 페이지 이동만 네트워크로 받고, 끊기면 
 });
 
 test('알림으로 연 상세는 목록 한 단계만 먼저 쌓고, 같은 상세 주소를 목록으로 쌓지 않는다', async () => {
-  const { notificationEntries } = await import('../src/features/push/pushSupport.js');
+  const { notificationEntries } = await import('../src/features/push/pushSupport.ts');
   const announcement = '/announcements/apt/2026000576/2026000576?src=push.result';
   // 다른 화면(/my)에서 누르면 [목록 '/', 상세(표식)] — 상세를 닫는 뒤로가기 한 번이면 첫 화면이 나온다.
   assert.deepEqual(notificationEntries(announcement, '/my'), [
@@ -493,7 +493,7 @@ test('알림으로 연 상세는 목록 한 단계만 먼저 쌓고, 같은 상�
 });
 
 test('알림 꼬리표 src는 목록 주소에서 빼고, 지금 화면과 비교할 때도 무시한다', async () => {
-  const { notificationEntries, detailListBase } = await import('../src/features/push/pushSupport.js');
+  const { notificationEntries, detailListBase } = await import('../src/features/push/pushSupport.ts');
   const home = '/?subscriptSeq=apt%2F1%2F1&src=push.result';
   assert.equal(detailListBase(home), '/');
   // 이미 첫 화면이면 목록을 한 칸 더 쌓지 않는다(기록 중복·알림 열기 이중 집계 방지).
@@ -520,7 +520,7 @@ test('알림 꼬리표 src는 목록 주소에서 빼고, 지금 화면과 비�
 });
 
 test('깨진 구독 범위 저장값은 기본값으로 돌리고 비교 키도 멈추지 않는다', async () => {
-  const { normalizeScope, scopeKey } = await import('../src/features/push/pushSupport.js');
+  const { normalizeScope, scopeKey } = await import('../src/features/push/pushSupport.ts');
   assert.deepEqual(normalizeScope(null), { favorites: true, areas: [] });
   assert.deepEqual(normalizeScope('x'), { favorites: true, areas: [] });
   assert.deepEqual(normalizeScope([1]), { favorites: true, areas: [] });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSearchTargets, readSearchTargets } from '../src/features/planner/searchState.js';
-import { calendarSelection } from '../src/features/planner/browseState.js';
+import { normalizeSearchTargets, readSearchTargets } from '../src/features/planner/searchState.ts';
+import { calendarSelection } from '../src/features/planner/browseState.ts';
 
 test('search region and apartment types survive saving and older label-only settings migrate', () => {
   const region = {

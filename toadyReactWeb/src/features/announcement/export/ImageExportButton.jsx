@@ -24,7 +24,7 @@ const ALL_PAGES = -1;
  * '이미지 저장' 단추와 미리 보기 대화상자. 공고 표를 PNG로 만들어 내려받게 한다(서버 없이 브라우저 canvas로 그림).
  * - 사용처: features/planner/ResearchPanel.jsx(공고 상세 표, kind='detail'),
  *   views/main/subscriptRate/SubscriptRate.jsx(경쟁률·가점 표, kind='rate')
- * - sections: exportData.js의 detailImageSections / competitionImageSections가 만든 표 목록
+ * - sections: exportData.ts의 detailImageSections / competitionImageSections가 만든 표 목록
  * - 대화상자는 useHistoryOverlay로 연다. 열림 상태가 location.state.overlayLayers에 저장돼서
  *   휴대폰 뒤로가기를 누르면 상세가 아니라 이 대화상자만 닫힌다.
  */

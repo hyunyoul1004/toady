@@ -9,9 +9,9 @@ import {
   nextDetailEvent,
   nextEventText,
   resultLookupNeeded,
-} from '../src/features/planner/detailNextRules.js';
-import { clientKind, sendClientKindOnce } from '../src/features/analytics/pageViews.js';
-import { detailCloseSteps, stackedDetailTarget } from '../src/utils/overlay.util.js';
+} from '../src/features/planner/detailNextRules.ts';
+import { clientKind, sendClientKindOnce } from '../src/features/analytics/pageViews.ts';
+import { detailCloseSteps, stackedDetailTarget } from '../src/utils/overlay.util.ts';
 
 test('다음 일정: 오늘 이후 가장 가까운 일정, 같은 날 일정은 한 줄로 묶는다', () => {
   const events = [
@@ -178,7 +178,7 @@ test('알림 버튼은 내일 이후 일정이 남아 있을 때만(오늘이 �
 });
 
 test('상세를 열고 닫을 때 뒤의 캘린더(첫 화면·지역 캘린더) 위치를 지킨다', async () => {
-  const { shouldScrollTop } = await import('../src/hooks/useScrollTopOnNavigate.js');
+  const { shouldScrollTop } = await import('../src/hooks/useScrollTopOnNavigate.ts');
   const region = '/regions/%EA%B2%BD%EA%B8%B0%EB%8F%84',
     detail = '/announcements/apt/1/1';
   assert.equal(shouldScrollTop('/', detail, 'PUSH'), false);
@@ -196,7 +196,7 @@ test('상세를 열고 닫을 때 뒤의 캘린더(첫 화면·지역 캘린더)
 });
 
 test('처음 연 칸으로 돌아온 경우도 뒤로가기로 본다(앱 안에서 이동한 뒤)', async () => {
-  const { isReturnVisit, hasMovedInApp } = await import('../src/hooks/useScrollTopOnNavigate.js');
+  const { isReturnVisit, hasMovedInApp } = await import('../src/hooks/useScrollTopOnNavigate.ts');
   assert.equal(hasMovedInApp(), false);
   assert.equal(isReturnVisit('POP', 'default'), false, '새 창으로 처음 연 칸');
   assert.equal(isReturnVisit('POP', 'abc'), true);

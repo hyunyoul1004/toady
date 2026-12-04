@@ -24,7 +24,7 @@ function officialUrl(value) {
  * part='schedule'은 일정·기본 정보, part='original'은 공고문 파일·원문 확인(상세 맨 아래)만 그린다. 생략하면 둘 다.
  * - 쓰이는 곳: Main.jsx에서 ResearchPanel 안(schedule)과 아래(after, original)에 한 번씩 넣는다.
  * - 데이터: Main이 받은 상세 응답(mainDetail)을 그대로 받는다. 직접 API를 부르지 않는다(공고문 파일은 NoticeDocuments가 조회).
- * - LH청약플러스에서 접수하는 공고(receiptChannel.js)면 일정 위에 실제 접수처 안내와 바로가기를 보여 준다.
+ * - LH청약플러스에서 접수하는 공고(receiptChannel.ts)면 일정 위에 실제 접수처 안내와 바로가기를 보여 준다.
  * - 공급 세대수는 detailSupplyScale(이미지 저장·요약 칸과 같은 계산)로 '이번 모집 N세대 (전체 M세대)'처럼 나눠 보여 준다.
  * - 원문 보기 팝업은 useHistoryOverlay('official-notice')로 열어 히스토리 한 칸이 된다. 휴대폰 뒤로가기로 팝업만 닫힌다.
  */

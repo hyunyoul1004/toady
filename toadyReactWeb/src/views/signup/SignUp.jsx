@@ -8,7 +8,7 @@
  * - 가입하던 화면 주소를 rememberSignupReturn으로 localStorage에 적어 두어, 인증을 마친 뒤 그 화면으로 돌아가게 한다.
  * - props: handleCloseModal, handleOpenLogin(로그인 창으로 전환)
  */
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { rememberSignupReturn } from '@/features/auth/signupReturn';
 import Box from '@mui/material/Box';

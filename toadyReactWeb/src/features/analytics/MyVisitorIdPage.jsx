@@ -5,7 +5,7 @@
  * 관리자 사이트(admin.toady.co.kr)는 다른 주소라 이 저장소를 읽을 수 없으므로, 여기서 복사해 관리자 '내 방문 제외'에 붙여 넣는다.
  *
  * - 메뉴에 넣지 않고 주소로만 들어온다. 검색엔진이 색인하지 않게 robots를 noindex로 바꾸고, 사이트맵(서버 생성)에도 없다.
- * - 이 화면 방문은 조회 기록에 넣지 않는다(pageViews.js PATHS에 없음). ID가 없을 때 만들기만 하고 서버로 보내지 않는다.
+ * - 이 화면 방문은 조회 기록에 넣지 않는다(pageViews.ts PATHS에 없음). ID가 없을 때 만들기만 하고 서버로 보내지 않는다.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';

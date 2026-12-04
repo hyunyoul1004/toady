@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDays, applySchedules, scheduleRows } from '../src/features/announcement/applyDays.js';
+import { applyDays, applySchedules, scheduleRows } from '../src/features/announcement/applyDays.ts';
 import {
   groupCalendarSchedules,
   groupsByDate,
   describeGroup,
   receiptTag,
-} from '../src/views/main/calendar/calendarGroup.js';
-import { receiptChannel, receiptChannelOf } from '../src/features/announcement/receiptChannel.js';
+} from '../src/views/main/calendar/calendarGroup.ts';
+import { receiptChannel, receiptChannelOf } from '../src/features/announcement/receiptChannel.ts';
 import {
   recruitHouseholds,
   supplyScale,
   detailSupplyScale,
   supplyMetric,
-} from '../src/features/announcement/supplyScale.js';
-import { openTodayText, browseFiltered, summaryDay, todayLabel } from '../src/features/planner/todaySummaryRules.js';
-import { isWeekendDay } from '../src/features/planner/plannerUtils.js';
-import { detailImageSections } from '../src/features/announcement/export/exportData.js';
+} from '../src/features/announcement/supplyScale.ts';
+import { openTodayText, browseFiltered, summaryDay, todayLabel } from '../src/features/planner/todaySummaryRules.ts';
+import { isWeekendDay } from '../src/features/planner/plannerUtils.ts';
+import { detailImageSections } from '../src/features/announcement/export/exportData.ts';
 
 // 안산신길2 A-6블록 신혼희망타운(apt/2026820013) 실제 응답 모양: 특별공급 접수일 없음, 1순위 11.16~11.23, 2순위 11.24.
 const rank = (r1, r1End, r2) =>
@@ -239,4 +239,25 @@ test('상세 요약 칸의 공급 규모도 detailSupplyScale 숫자만 쓴다(�
     unit: '',
     caption: '모집공고 기준',
   });
+});
+
+test('이번 모집 세대: 서버 PlannerSummary.recruitHouseholds와 같은 계산', () => {
+  // 쉼표가 든 숫자도 읽는다.
+  assert.equal(recruitHouseholds([{ suplyHshldco: '1,234', spsplyHshldco: '1,000' }]), 2234);
+  // 일반 공급이 비어 있거나 공백이면 gnsplyHshldco를 쓴다.
+  assert.equal(recruitHouseholds([{ suplyHshldco: '', gnsplyHshldco: '50', spsplyHshldco: '10' }]), 60);
+  assert.equal(recruitHouseholds([{ suplyHshldco: '  ', gnsplyHshldco: '7' }]), 7);
+  assert.equal(recruitHouseholds([{ suplyHshldco: null, gnsplyHshldco: 8 }]), 8);
+  // 음수·숫자가 아닌 값은 0으로 본다.
+  assert.equal(
+    recruitHouseholds([
+      { suplyHshldco: '-5', spsplyHshldco: '3' },
+      { suplyHshldco: 'abc', spsplyHshldco: 2 },
+    ]),
+    5
+  );
+  // 합이 0이거나 주택형이 없으면 null.
+  assert.equal(recruitHouseholds([{ suplyHshldco: '0', spsplyHshldco: '' }]), null);
+  assert.equal(recruitHouseholds([]), null);
+  assert.equal(recruitHouseholds(null), null);
 });

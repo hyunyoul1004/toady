@@ -43,7 +43,6 @@ export default function NotFoundPage() {
   return (
     <Box component="section" sx={{ maxWidth: 760, mx: 'auto', px: { xs: 0, sm: 1 }, py: { xs: 1, sm: 2 } }}>
       <Box
-        role="alert"
         sx={{
           bgcolor: '#fff',
           border: '1px solid #e2e8f0',

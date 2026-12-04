@@ -5,7 +5,7 @@
  * - GuestImportPrompt: 로그인했는데 이 기기에 비회원 관심 공고가 남아 있으면 계정으로 옮길지 한 번 묻는다.
  *   옮기기는 '나의 청약' 메뉴의 기기 관심 공고 가져오기(usePlanner.importGuest)와 같은 함수다. 같은 공고 묶음은 다시 묻지 않는다.
  * - ResultSoonNotice: 비회원 관심 공고의 당첨자 발표가 오늘·내일이면 한 줄 안내(나의 청약, 공고 상세의 관심 저장 칸).
- * 규칙·문구·측정은 signupPrompt.js 한 곳에 있다.
+ * 규칙·문구·측정은 signupPrompt.ts 한 곳에 있다.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -82,14 +82,14 @@ export function SignupPromptHost({ openSignup }) {
       clearTimeout(timer);
       window.removeEventListener(SIGNUP_PROMPT_EVENT, onPrompt);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!deferredRef.current) return undefined;
     const timer = setTimeout(() => {
       if (deferredRef.current && !pushCardVisible()) show(deferredRef.current);
     }, 600);
     return () => clearTimeout(timer);
-  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.key]);
   // 다른 탭에서 로그인하면 카드를 닫는다.
   // 로그인하면 떠 있는 카드와 미뤄 둔 권유를 모두 지운다(로그아웃 뒤 지난 권유가 뜨지 않게).
   useEffect(() => {

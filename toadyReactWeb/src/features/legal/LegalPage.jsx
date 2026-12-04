@@ -28,7 +28,7 @@ export default function LegalPage({ kind }) {
   useEffect(() => {
     updatePageSeo({ title: `${doc.title} · TOADY`, description: doc.lead, path: doc.path });
     return () => resetDefaultSeo();
-  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doc]);
   return (
     <article className="legal-page">
       <header>

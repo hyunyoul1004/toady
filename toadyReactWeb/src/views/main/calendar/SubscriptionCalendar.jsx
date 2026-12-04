@@ -145,18 +145,15 @@ export function SubscriptionCalendar(props) {
   }, [props.jumpToDate, changeMonth]);
 
   // 2. FullCalendar 날짜 범위 변경 시 부모 컴포넌트(Main)에 조회 파라미터 전달
-  const handleDatesSet = useCallback(
-    dateInfo => {
-      const api = calendarRef.current?.getApi();
-      if (api) {
-        const viewDate = api.getDate();
-        setCurrentDate(viewDate);
-        setCurrentTitle(dayjs(viewDate).format('YYYY-MM'));
-        props.onMonthChange?.(dayjs(viewDate).format('YYYY-MM'));
-      }
-    },
-    [props.onMonthChange]
-  );
+  const handleDatesSet = useCallback(() => {
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      const viewDate = api.getDate();
+      setCurrentDate(viewDate);
+      setCurrentTitle(dayjs(viewDate).format('YYYY-MM'));
+      props.onMonthChange?.(dayjs(viewDate).format('YYYY-MM'));
+    }
+  }, [props.onMonthChange]);
 
   // 3. 네비게이션 버튼 동작
   const handlePrev = () => {

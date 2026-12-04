@@ -8,7 +8,7 @@ import { resolveOverlayUpdate } from '@/utils/overlay.util';
  * - value: location.state.overlayLayers에서 id가 같은 레이어의 값(없으면 null). 주소의 state에서 읽으므로
  *   뒤로가기·앞으로가기를 누르면 컴포넌트가 다시 렌더되며 값이 저절로 바뀐다.
  * - setValue(값 또는 이전값 => 새값): 열기는 새 히스토리 칸, 맨 위 팝업 닫기는 뒤로가기, 그 밖은 지금 칸 교체.
- *   어떻게 움직일지는 utils/overlay.util.js의 resolveOverlayUpdate가 정한다(규칙 설명도 그 파일 맨 위).
+ *   어떻게 움직일지는 utils/overlay.util.ts의 resolveOverlayUpdate가 정한다(규칙 설명도 그 파일 맨 위).
  * 로그인 팝업, 공유 메뉴, 지도에서 고른 단지, 커뮤니티 창 등 화면을 덮는 팝업 대부분이 이 훅을 쓴다.
  * id는 화면 안에서 겹치지 않는 이름이어야 한다.
  */

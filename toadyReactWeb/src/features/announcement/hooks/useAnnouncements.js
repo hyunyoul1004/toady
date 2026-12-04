@@ -3,7 +3,7 @@
  * @description TanStack Query (React Query v5) 기반의 공고 및 댓글 커스텀 훅
  * - 자동 캐싱, 백그라운드 리페칭, 로딩/에러 상태 관리
  * - 댓글 등록/수정/삭제 시 쿼리 무효화(invalidateQueries)를 통한 실시간 동기화
- * - 서버 통신은 api/announcementApi.js가 하고, 여기서는 캐시 키·갱신 시점만 정한다.
+ * - 서버 통신은 api/announcementApi.ts가 하고, 여기서는 캐시 키·갱신 시점만 정한다.
  * - 사용처: views/main/Main.jsx(목록·상세·가점), views/main/subscriptRate/SubscriptRate.jsx(경쟁률·가점·특별공급),
  *   views/main/subscriptComment/SubscriptComment.jsx(댓글)
  *

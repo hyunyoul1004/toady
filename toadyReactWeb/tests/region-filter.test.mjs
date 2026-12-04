@@ -32,7 +32,7 @@ test('주소·공급지역명이 있으면 지역별 청약과 같은 시·도 �
 });
 
 test('일반구가 괄호 안에 있는 주소도 일반구 검색에 맞는다', async () => {
-  const { matchesRegionTarget } = await import('../src/features/explore/regionRules.js');
+  const { matchesRegionTarget } = await import('../src/features/explore/regionRules.ts');
   const target = { cityName: '경기도', districtName: '고양시 덕양구' };
   assert.equal(
     matchesRegionTarget({ hssplyAdres: '경기도 고양시(덕양구) 향동동 1', regionName: '경기' }, target),

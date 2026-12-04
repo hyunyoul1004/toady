@@ -37,7 +37,7 @@ export default function RatePoll({ houseManageNo, pblancNo }) {
   // vote.isPending(요청 중)·vote.isError(실패)를 화면에서 쓴다.
   const vote = useMutation({
     mutationFn: choice => apiClient.post(path, { visitorId, choice }, { auth: false }),
-    onSuccess: (data, choice) => {
+    onSuccess: data => {
       client.setQueryData(key, data);
       setEditing(false);
       trackAction('poll_vote', `apt/${houseManageNo}/${pblancNo}`);

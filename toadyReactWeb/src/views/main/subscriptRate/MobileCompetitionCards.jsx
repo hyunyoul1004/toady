@@ -2,9 +2,8 @@
  * @file MobileCompetitionCards.jsx
  * @description 경쟁률 탭의 작은 표시 조각 모음.
  * 휴대폰 폭에서는 넓은 표 대신 주택형별 카드로 보여 주고, 경쟁률 한 칸(RateValue)과 요약 띠(RateSummary)는 PC 표와 함께 쓴다.
- * 사용처: SubscriptRate.jsx. 숫자 해석은 모두 rateFormat.js가 하고 여기서는 그리기만 한다.
+ * 사용처: SubscriptRate.jsx. 숫자 해석은 모두 rateFormat.ts가 하고 여기서는 그리기만 한다.
  */
-import React from 'react';
 import { validScore } from '@/features/announcement/export/exportData';
 import { formatCount, formatUnit, parseRate, resultDisplayText, specialApplicants } from './rateFormat';
 import './competition.css';

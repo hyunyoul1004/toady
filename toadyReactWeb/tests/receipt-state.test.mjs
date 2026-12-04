@@ -5,9 +5,9 @@ import {
   openReceiptText,
   receiptLastDay,
   receiptState,
-} from '../src/features/announcement/receiptState.js';
-import { MAX_PERIOD_DAYS, addDays } from '../src/features/announcement/applyDays.js';
-import { nextStep } from '../src/features/planner/stageRules.js';
+} from '../src/features/announcement/receiptState.ts';
+import { MAX_PERIOD_DAYS, addDays } from '../src/features/announcement/applyDays.ts';
+import { nextStep } from '../src/features/planner/stageRules.ts';
 
 test('receipt state follows the list/calendar cap of MAX_PERIOD_DAYS after the start', () => {
   assert.equal(receiptLastDay('2026-11-01', '9999-12-31'), addDays('2026-11-01', MAX_PERIOD_DAYS));

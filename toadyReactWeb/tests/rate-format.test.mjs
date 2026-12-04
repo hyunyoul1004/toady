@@ -18,7 +18,7 @@ import {
   secondRankPossible,
   secondRankWindow,
   unitShortage,
-} from '../src/views/main/subscriptRate/rateFormat.js';
+} from '../src/views/main/subscriptRate/rateFormat.ts';
 
 test('house types drop padded zeros and keep the suffix letter', () => {
   assert.equal(formatUnit('074.0000A'), '74㎡ · A');

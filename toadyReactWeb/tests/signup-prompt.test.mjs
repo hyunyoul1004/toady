@@ -15,7 +15,7 @@ import {
   importBucket,
   importAsked,
   markImportAsked,
-} from '../src/features/account/signupPrompt.js';
+} from '../src/features/account/signupPrompt.ts';
 
 const memory = () => {
   const data = {};

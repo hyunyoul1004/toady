@@ -10,10 +10,10 @@ import {
   compareToRange,
   selectionFromParams,
   selectionToParams,
-} from '../src/features/score/scoreRules.js';
-import { storyStage, splitTag, withTag, STAGE_PROMPTS } from '../src/features/story/storyRules.js';
-import { pollPercents, pollView, formatRate } from '../src/features/story/pollRules.js';
-import { tradeComparison } from '../src/features/planner/researchUtils.js';
+} from '../src/features/score/scoreRules.ts';
+import { storyStage, splitTag, withTag, STAGE_PROMPTS } from '../src/features/story/storyRules.ts';
+import { pollPercents, pollView, formatRate } from '../src/features/story/pollRules.ts';
+import { tradeComparison } from '../src/features/planner/researchUtils.ts';
 
 test('가점표는 주택공급 규칙의 항목별 만점과 구간을 따른다', () => {
   assert.equal(HOUSING_OPTIONS.length, 17);
@@ -145,7 +145,7 @@ import {
   addYears,
   HOUSING_OPTIONS as H,
   ACCOUNT_OPTIONS as A,
-} from '../src/features/score/scoreRules.js';
+} from '../src/features/score/scoreRules.ts';
 test('날짜로 무주택 기간과 통장 가입기간 구간을 정한다', () => {
   const today = '2026-11-12';
   assert.equal(fullMonths('2019-03-02', today), 92);
@@ -182,7 +182,7 @@ test('날짜로 무주택 기간과 통장 가입기간 구간을 정한다', ()
   assert.ok(accountFromDate('2026-02-30', today).error, '없는 날짜는 받지 않는다');
 });
 
-import { formatDigits, toIsoDate } from '../src/features/score/scoreRules.js';
+import { formatDigits, toIsoDate } from '../src/features/score/scoreRules.ts';
 test('날짜 숫자 입력은 점을 자동으로 넣고 실제 있는 날짜만 받는다', () => {
   assert.equal(formatDigits('1989'), '1989');
   assert.equal(formatDigits('198903'), '1989.03');

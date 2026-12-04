@@ -104,7 +104,6 @@ const CommentContent = ({ subscriptDetail, subscriptSeq }) => {
     data: commentsRes,
     isLoading,
     isError,
-    error,
     refetch,
   } = useCommentsQuery(currentSubscriptSeq, Boolean(currentSubscriptSeq));
 

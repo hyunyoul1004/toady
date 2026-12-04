@@ -128,7 +128,8 @@ export default function ScoreBenchmarkSearch({ total, onOpen }) {
   const sidoList = Array.isArray(regions.data) ? regions.data : [];
   const districts = sidoList.find(item => item.sido === filter.sido)?.districts || [];
   const data = search.data;
-  const items = data?.items || [];
+  // 응답이 없을 때 빈 배열을 매번 새로 만들지 않게 묶는다(아래 useMemo가 렌더마다 다시 계산되지 않게).
+  const items = useMemo(() => data?.items || [], [data]);
   // 지금 받은 목록 중 내 점수가 최저 당첨가점 이상인 공고 수.
   const above = useMemo(
     () => (Number.isFinite(total) ? items.filter(item => item.low !== null && total >= item.low).length : null),

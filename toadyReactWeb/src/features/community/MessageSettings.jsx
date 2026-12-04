@@ -12,6 +12,8 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import ProfileAvatar from '@/features/account/ProfileAvatar';
 import { COMMUNITY_KEY, RECEIVE_POLICIES, communityApi, run } from './communityApi';
 import { useMessageUnread } from './useCommunity';
+import { untilText } from '@/features/account/operationNoticeText';
+import { CONTACT_EMAIL } from '@/features/legal/legalContent';
 
 /**
  * 내 정보의 '쪽지·차단' 칸: 쪽지함 바로가기, 받는 범위, 차단한 회원 관리.
@@ -37,6 +39,8 @@ export default function MessageSettings() {
   });
   const ready = settings.data?.ready !== false;
   const policy = settings.data?.policy || 'ALL';
+  // 쪽지 보내기 정지가 끝나는 시각. 기한 없는 정지(2099년 이후)면 null이라 문의 안내를 보여 준다.
+  const suspendedEnd = untilText(settings.data?.suspendedUntil);
   const items = blocks.data?.items || [];
   // 쪽지함의 '받는 범위·차단 관리'(#account-messages)로 들어오면 이 칸으로 내려 준다.
   const location = useLocation();
@@ -105,7 +109,9 @@ export default function MessageSettings() {
       )}
       {settings.data?.suspendedUntil && (
         <Alert severity="warning" sx={{ mt: 1 }}>
-          운영 정책 위반으로 {String(settings.data.suspendedUntil).slice(0, 10)}까지 쪽지를 보낼 수 없어요.
+          {suspendedEnd
+            ? `운영 정책 위반으로 ${suspendedEnd}까지 쪽지를 보낼 수 없어요.`
+            : `운영 정책 위반으로 쪽지를 보낼 수 없는 계정이에요. 문의는 ${CONTACT_EMAIL}으로 보내 주세요.`}
         </Alert>
       )}
       {notice && (

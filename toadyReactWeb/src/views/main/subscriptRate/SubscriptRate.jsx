@@ -5,7 +5,7 @@
  * - 사용처: views/main/Main.jsx 상세 영역에서 lazy로 불러온다(index.js의 default export).
  * - 데이터: useAnnouncements.js의 React Query 훅 3개(경쟁률·APT 가점·APT 특별공급). 서버(toadyWebApi)가 청약홈 수집 자료를 내려준다.
  * - 공고 유형(getCompetitionType)이 APT면 순위·지역까지 나눈 청약홈 형식 표를, 그 밖의 유형은 rateFormat.normalizeRateRows로 맞춘 단순 표를 그린다.
- * - 값 해석(미달 표기·미공개 등)은 rateFormat.js, 모바일 카드는 MobileCompetitionCards.jsx에 있다.
+ * - 값 해석(미달 표기·미공개 등)은 rateFormat.ts, 모바일 카드는 MobileCompetitionCards.jsx에 있다.
  */
 import ImageExportButton from '@/features/announcement/export/ImageExportButton';
 import { competitionImageSections } from '@/features/announcement/export/exportData';
@@ -172,7 +172,7 @@ export function SubscriptRate({ subscriptDetail }) {
   const competitionList = useMemo(() => compRes?.data || [], [compRes]);
   const scoresList = useMemo(() => scoresRes?.data || [], [scoresRes]);
   const specialList = useMemo(() => specialRes?.data || [], [specialRes]);
-  // 요약 띠·APT 외 표는 공고 유형과 무관한 공통 계산(rateFormat.js)을 쓴다.
+  // 요약 띠·APT 외 표는 공고 유형과 무관한 공통 계산(rateFormat.ts)을 쓴다.
   const rateSummary = useMemo(() => summarizeRates(type, competitionList), [type, competitionList]);
   const nonAptTable = useMemo(
     () => (isApt ? null : normalizeRateRows(type, competitionList)),

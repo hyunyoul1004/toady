@@ -5,7 +5,7 @@ import { koreaToday } from '@/features/planner/plannerUtils';
  * @description 모바일 반응형 청약 달력 컴포넌트
  * - 평일(월~금) 5일제 그리드
  * - 날짜별 건수 표시 (예: 04일 (8건)). 건수·목록은 데스크톱 달력과 같은 묶음(calendarGroup)이라 같은 날 같은 공고는 1건이다.
- * - 접수 기간이 여러 날인 공고는 이튿날부터 연한 '접수 기간 중' 줄로 매일 보인다(신청 가능일 규칙: features/announcement/applyDays.js).
+ * - 접수 기간이 여러 날인 공고는 이튿날부터 연한 '접수 기간 중' 줄로 매일 보인다(신청 가능일 규칙: features/announcement/applyDays.ts).
  * - 오늘 날짜 기본 선택 및 터치 시 해당 주 바로 아래에 청약 상세 목록 아코디언 카드 노출
  * - 쓰이는 곳: SubscriptionCalendar가 화면 폭 900px 미만일 때 FullCalendar 대신 그린다(FullCalendar 파일을 받지 않는다).
  * - 월 이동 버튼은 부모(SubscriptionCalendar)에 있고, 여기서는 받은 currentDate의 달만 그린다. API는 부르지 않는다.

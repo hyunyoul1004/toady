@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rememberSignupReturn, takeSignupReturn, safeReturnPath } from '../src/features/auth/signupReturn.js';
+import { rememberSignupReturn, takeSignupReturn, safeReturnPath } from '../src/features/auth/signupReturn.ts';
 
 const memory = () => {
   const map = new Map();

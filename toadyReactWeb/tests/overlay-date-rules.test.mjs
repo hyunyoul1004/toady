@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveOverlayUpdate } from '../src/utils/overlay.util.js';
-import { normalizeDateInput, periodPickUpdate, housingFromDates } from '../src/features/score/scoreRules.js';
+import { resolveOverlayUpdate } from '../src/utils/overlay.util.ts';
+import { normalizeDateInput, periodPickUpdate, housingFromDates } from '../src/features/score/scoreRules.ts';
 
 test('팝업 레이어: 열기는 쌓고, 맨 위 닫기는 뒤로가기, 이미 사라진 레이어 닫기는 아무것도 하지 않는다', () => {
   const opened = resolveOverlayUpdate({ keep: 1 }, 'layout', 'login');
@@ -70,7 +70,7 @@ test('날짜로 고른 구간: 입력이 부족해지면 이전 자동 선택을
 });
 
 test('지도 전체 화면: 위 레이어까지 닫는 칸 수와 고른 단지를 위로 옮겨 쌓기', async () => {
-  const { closeStackSteps, liftedOverlayStates } = await import('../src/utils/overlay.util.js');
+  const { closeStackSteps, liftedOverlayStates } = await import('../src/utils/overlay.util.ts');
   const fs = { id: 'map-fullscreen', value: true },
     complex = { id: 'price-map-complex', value: 'c1' };
   assert.equal(

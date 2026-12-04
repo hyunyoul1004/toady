@@ -147,7 +147,9 @@ export default function TodayOverview({
                 onClick={() => {
                   try {
                     localStorage.removeItem('toady.recent');
-                  } catch {}
+                  } catch {
+                    /* 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 화면 목록만 비운다. */
+                  }
                   setRecent([]);
                 }}
               >
@@ -215,7 +217,7 @@ export default function TodayOverview({
                           sx={{ height: 22, fontSize: 12, mb: 0.5 }}
                         />
                       )}
-                      {/* LH청약플러스에서 접수하는 공고(receiptChannel.js) */}
+                      {/* LH청약플러스에서 접수하는 공고(receiptChannel.ts) */}
                       {item.receiptChannel === 'LH' && (
                         <Chip
                           size="small"

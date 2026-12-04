@@ -1,7 +1,7 @@
 /**
  * 애플리케이션 전역 환경 설정
  * Vite의 import.meta.env를 활용하여 환경별 API Base URL을 관리합니다.
- * api/client.js(axios)가 이 apiUrl을 기본 주소로 쓴다.
+ * api/client.ts(axios)가 이 apiUrl을 기본 주소로 쓴다.
  */
 const isDev = import.meta.env.DEV;
 

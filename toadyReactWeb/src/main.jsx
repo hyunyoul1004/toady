@@ -3,7 +3,6 @@
  * @description Vite 애플리케이션 진입점 (React 18 createRoot)
  * index.html의 <div id="root">에 App을 그린다. 카카오 지도 SDK 스크립트도 여기서 미리 붙여 둔다.
  */
-import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 // 설치 창 이벤트는 페이지를 연 직후 한 번만 오므로 화면보다 먼저 받아 둔다.

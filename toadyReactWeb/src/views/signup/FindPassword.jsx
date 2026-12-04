@@ -8,7 +8,7 @@
  * - 가입 여부를 드러내지 않도록 서버는 없는 이메일에도 같은 성공 문구를 돌려준다. 재요청 대기 시간(4분)도 서버가 정한다.
  * - props: open(창이 열려 있는지), handleCloseModal, handleOpenLogin
  */
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { passwordProblem } from '../src/features/auth/passwordRule.js';
-import { ensureVisitorId, createPageViewTracker } from '../src/features/analytics/pageViews.js';
+import { passwordProblem } from '../src/features/auth/passwordRule.ts';
+import { ensureVisitorId, createPageViewTracker } from '../src/features/analytics/pageViews.ts';
 
 test('password rule matches the server pattern (letters plus a digit or symbol, 6 to 20)', () => {
   assert.equal(passwordProblem('abc123'), '');
@@ -57,7 +57,7 @@ test('visitor ID page reuses the stored ID, creates one when missing and never s
 });
 
 test('password reset resend wait applies only to the same email', async () => {
-  const { resendWaitLeft, RESEND_WAIT_MS } = await import('../src/features/auth/passwordRule.js');
+  const { resendWaitLeft, RESEND_WAIT_MS } = await import('../src/features/auth/passwordRule.ts');
   const sent = { email: 'me@toady.co.kr', at: 1000 };
   assert.equal(
     resendWaitLeft(sent, ' Me@Toady.co.kr ', 1000 + 60000),

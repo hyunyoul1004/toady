@@ -7,7 +7,7 @@ import {
   describeGroup,
   normalizeScheduleDate,
   rceptSeMeta,
-} from '../src/views/main/calendar/calendarGroup.js';
+} from '../src/views/main/calendar/calendarGroup.ts';
 
 const row = (subscriptSeq, houseNm, rceptSe, inDate, extra = {}) => ({
   subscriptSeq,
@@ -102,7 +102,7 @@ test('공급유형 필터 칩·달력·모바일 달력이 같은 색과 이름�
 });
 
 test('목록 보기 건수는 고른 달의 일정만, 공고 단위로 한 번씩 센다', async () => {
-  const { uniqueInMonth } = await import('../src/features/planner/browseState.js');
+  const { uniqueInMonth } = await import('../src/features/planner/browseState.ts');
   const items = [
     { subscriptSeq: 'a', inDate: '2026-11-02' },
     { subscriptSeq: 'a', inDate: '2026-11-03' },
@@ -116,7 +116,7 @@ test('목록 보기 건수는 고른 달의 일정만, 공고 단위로 한 번�
 });
 
 test('달력 보기의 조회 건수는 평일 칸에 보이는 공고만 센다(주말에만 일정이 있는 공고는 달력에 없다)', async () => {
-  const { uniqueInMonth } = await import('../src/features/planner/browseState.js');
+  const { uniqueInMonth } = await import('../src/features/planner/browseState.ts');
   const items = [
     { subscriptSeq: 'weekday', inDate: '2026-11-20' },
     { subscriptSeq: 'weekday', inDate: '2026-11-21' },
@@ -135,7 +135,7 @@ test('달력 보기의 조회 건수는 평일 칸에 보이는 공고만 센다
 });
 
 test('날짜 칸 건수는 그날 공고 수다: 같은 공고의 두 줄(특별공급·1순위, 지역별 날짜)은 1건(모바일·데스크톱 팝오버 같은 묶음)', async () => {
-  const { groupCalendarSchedules, groupsByDate } = await import('../src/views/main/calendar/calendarGroup.js');
+  const { groupCalendarSchedules, groupsByDate } = await import('../src/views/main/calendar/calendarGroup.ts');
   const rows = [
     { subscriptSeq: 'a', inDate: '2026-11-20', rceptSe: '01' },
     { subscriptSeq: 'a', inDate: '2026-11-20', rceptSe: '02', areaLabel: '해당지역' },

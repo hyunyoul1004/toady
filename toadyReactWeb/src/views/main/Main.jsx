@@ -210,7 +210,9 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     if (detailOnly) return;
     try {
       localStorage.setItem('toady.viewMode', JSON.stringify(viewMode));
-    } catch {}
+    } catch {
+      /* 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 이번 화면에서만 기억한다. */
+    }
   }, [viewMode, detailOnly]);
 
   // 진입 링크 조건(생활권·사이트 검색·'캘린더에서 보기'·무순위 모아보기)은 그 진입의 히스토리 칸(location.state.entryBrowse)에만 둔다.
@@ -244,7 +246,9 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     if (detailOnly || supplyFromEntry.current) return;
     try {
       localStorage.setItem('toady.supplyTypes', JSON.stringify(supplyTypesKey(paramInfo)));
-    } catch {}
+    } catch {
+      /* 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 이번 화면에서만 기억한다. */
+    }
   }, [paramInfo, detailOnly]);
   // 지역 체크·지역 검색 저장. 진입 링크(지역 캘린더 주소·생활권·사이트 검색)로 바꾼 조건은 이번 화면에만 쓰고 저장하지 않는다
   // (블로그·공유의 지역 링크를 한 번 열었다고 첫 화면에 저장해 둔 조건이 바뀌지 않게). 공급유형의 supplyFromEntry와 같은 원칙이다.
@@ -264,7 +268,9 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     try {
       localStorage.setItem('toady.regions', JSON.stringify(regions));
       localStorage.setItem('toady.searchAreas', JSON.stringify(citys));
-    } catch {}
+    } catch {
+      /* 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 이번 화면에서만 기억한다. */
+    }
   }, [paramInfo.citys, selectedRegions, detailOnly]);
   /**
    * 사용자가 조건을 직접 바꾸면(지역·검색·유형·초기화) 진입 조건을 놓고 지금 화면 조건을 저장 대상으로 삼는다.
@@ -321,7 +327,9 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     try {
       localStorage.setItem('toady.calendarMonth', JSON.stringify(calendarMonth));
       localStorage.setItem('toady.calendarMonthDay', JSON.stringify(koreaToday()));
-    } catch {}
+    } catch {
+      /* 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 이번 화면에서만 기억한다. */
+    }
   }, [calendarMonth, detailOnly]);
   useEffect(() => {
     const date = isoDate(jumpToDate?.date);
@@ -335,7 +343,6 @@ export const Main = ({ detailOnly = false, onDetailClose }) => {
     data: announcementsRes,
     isError: isListError,
     isPlaceholderData: isListPlaceholder,
-    error: listError,
     refetch: refetchAnnouncements,
   } = useAnnouncementsQuery(paramInfo, !detailOnly);
 

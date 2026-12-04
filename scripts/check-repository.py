@@ -67,7 +67,7 @@ for relative in sorted(set(filter(None, paths))):
     if reasons:
         issues.append(f'{relative}: {", ".join(reasons)}')
         continue
-    if file.suffix in {'.java', '.js', '.jsx', '.html', '.yml', '.yaml', '.json', '.properties', '.sh', '.py', '.md'} or name.startswith('.env'):
+    if file.suffix in {'.java', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.html', '.yml', '.yaml', '.json', '.properties', '.sh', '.py', '.md'} or name.startswith('.env'):
         for line_number, line in enumerate(file.read_text(errors='replace').splitlines(), 1):
             if any(pattern.search(line) for pattern in credential_patterns):
                 issues.append(f'{relative}:{line_number}: credential-like literal (value redacted)')

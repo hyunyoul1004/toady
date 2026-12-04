@@ -1,5 +1,5 @@
 /**
- * 표 데이터(exportData.js)를 브라우저 canvas에 그려 PNG로 만든다. 서버를 거치지 않는다.
+ * 표 데이터(exportData.ts)를 브라우저 canvas에 그려 PNG로 만든다. 서버를 거치지 않는다.
  * 순서: 줄바꿈·높이 계산(layoutTable) → 전체 높이로 canvas 크기 확정 → 머리·표·꼬리 그리기(render).
  * 사용처: ImageExportButton.jsx
  */

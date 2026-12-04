@@ -9,9 +9,9 @@ import {
   profileComplete,
   rankFeed,
   parseBirthYear,
-} from '../src/features/match/eligibilityRules.js';
-import { normalizeProfile } from '../src/features/match/eligibilityProfile.js';
-import { fundPlan, acquisitionTax } from '../src/features/match/fundRules.js';
+} from '../src/features/match/eligibilityRules.ts';
+import { normalizeProfile } from '../src/features/match/eligibilityProfile.ts';
+import { fundPlan, acquisitionTax } from '../src/features/match/fundRules.ts';
 
 const today = '2026-11-13';
 const base = {
@@ -182,7 +182,7 @@ test('자금 계획: 10/60/30, 중도금 대출, 잔금 대출, 취득세', () =
 
 test('분양가 vs 주변 시세: 신축 우선 기준, 범위, 신뢰도, 대표 면적', async () => {
   const { gapRows, representative, gapText, roughEok, confidenceOf } = await import(
-    '../src/features/match/priceGapRules.js'
+    '../src/features/match/priceGapRules.ts'
   );
   const units = [
     { area: 59.9, amountManwon: 41110 },
@@ -260,7 +260,7 @@ test('FAQ 답 문장: 문단 나누기와 허용된 링크만 변환', async () 
 });
 
 test('목록 시세 뱃지와 줍줍 정렬', async () => {
-  const { gapBadge, sortZupzup } = await import('../src/features/match/priceGapRules.js');
+  const { gapBadge, sortZupzup } = await import('../src/features/match/priceGapRules.ts');
   assert.equal(gapBadge(null), null);
   assert.deepEqual(gapBadge({ basis: 'new', text: '약 1.2억 낮음', tone: 'below' }), {
     tone: 'below',
@@ -284,7 +284,7 @@ test('목록 시세 뱃지와 줍줍 정렬', async () => {
 });
 
 test('시세 비교 방향: 서버와 같은 경계(0을 가로지르거나 1천만원 미만이면 비슷)', async () => {
-  const { gapTone, gapText } = await import('../src/features/match/priceGapRules.js');
+  const { gapTone, gapText } = await import('../src/features/match/priceGapRules.ts');
   assert.equal(gapTone({ diffLow: 0, diffHigh: 3000 }), 'same');
   assert.equal(gapTone({ diffLow: 100, diffHigh: 400 }), 'same', '반올림하면 0원이면 비슷');
   assert.equal(gapTone({ diffLow: 2000, diffHigh: 5000 }), 'below');
@@ -389,7 +389,7 @@ test('내 정보·쪽지에서 연 공고 상세는 캘린더 탭 다시 누르�
 });
 
 test('오늘의 요약 숫자', async () => {
-  const { summaryNumbers } = await import('../src/features/planner/todaySummaryRules.js');
+  const { summaryNumbers } = await import('../src/features/planner/todaySummaryRules.ts');
   const items = [
     { type: 'apt', status: 'OPEN' },
     { type: 'remaining', status: 'OPEN' },
@@ -410,12 +410,12 @@ test('오늘의 요약 숫자', async () => {
     possibleOpen: 1,
   });
   assert.equal(summaryNumbers({}).winners, 0, '이번 주 데이터를 아직 받지 못하면 0');
-  const { todayLabel } = await import('../src/features/planner/todaySummaryRules.js');
+  const { todayLabel } = await import('../src/features/planner/todaySummaryRules.ts');
   assert.equal(todayLabel('2026-11-13'), '11월 13일 (금)', '기기 시간대와 상관없이 한국 날짜');
 });
 
 test('이번 주 청약 화면: 날짜·유형 이름·정렬', async () => {
-  const { dayLabel, periodLabel, TYPE_NAME, byStatus } = await import('../src/features/explore/exploreRules.js');
+  const { dayLabel, periodLabel, TYPE_NAME, byStatus } = await import('../src/features/explore/exploreRules.ts');
   assert.equal(dayLabel('2026-11-13'), '11.13 (금)');
   assert.equal(dayLabel(''), '미정');
   assert.equal(periodLabel('2026-11-16', '2026-11-16'), '11.16 (월)');
@@ -433,7 +433,7 @@ test('이번 주 청약 화면: 날짜·유형 이름·정렬', async () => {
 });
 
 test('지역별 청약: 주소를 검색 목록과 같은 시·도/시·군·구로 묶기', async () => {
-  const { regionOf, groupByRegion, searchLabel } = await import('../src/features/explore/regionRules.js');
+  const { regionOf, groupByRegion, searchLabel } = await import('../src/features/explore/regionRules.ts');
   assert.deepEqual(regionOf('경기도 파주시 동패동 1'), { cityName: '경기도', districtName: '파주시' });
   assert.deepEqual(
     regionOf('서울시 강동구 고덕동'),
@@ -483,7 +483,7 @@ test('지역별 청약: 주소를 검색 목록과 같은 시·도/시·군·구
 });
 
 test('지역별 청약: 캘린더에서 열 달과 시·도가 아닌 첫 낱말', async () => {
-  const { regionOf, groupByRegion } = await import('../src/features/explore/regionRules.js');
+  const { regionOf, groupByRegion } = await import('../src/features/explore/regionRules.ts');
   assert.equal(
     regionOf('광주시 오포읍 1', '경기').cityName,
     '경기도',
@@ -520,7 +520,7 @@ test('지역별 청약: 캘린더에서 열 달과 시·도가 아닌 첫 낱말
 });
 
 test('캘린더 지역 검색: 같은 이름의 구·글자 포함으로 다른 지역이 섞이지 않음', async () => {
-  const { matchesRegionTarget } = await import('../src/features/explore/regionRules.js');
+  const { matchesRegionTarget } = await import('../src/features/explore/regionRules.ts');
   const busanNamgu = { cityName: '부산광역시', districtName: '남구' },
     incheonJunggu = { cityName: '인천광역시', districtName: '중구' };
   assert.equal(
@@ -574,7 +574,7 @@ test('캘린더 지역 검색은 지역 판정만 쓴다: 단지명에 지역 �
     /matchesRegionTarget\(item, target\) \|\|/,
     '지역 검색에 단지명 글자 비교를 더하지 않는다'
   );
-  const { matchesRegionTarget, regionTargetOf, groupByRegion } = await import('../src/features/explore/regionRules.js');
+  const { matchesRegionTarget, regionTargetOf, groupByRegion } = await import('../src/features/explore/regionRules.ts');
   const target = regionTargetOf('경기도', '고양시');
   const items = [
     { hssplyAdres: '경기도 고양시 덕양구 지축동 1', regionName: '경기', houseNm: '지축 A' },
@@ -593,7 +593,7 @@ test('캘린더 지역 검색은 지역 판정만 쓴다: 단지명에 지역 �
 
 test('지역 판정은 서버 Regions.of와 같은 샘플에서 같은 결과(toadyWebApi/src/test/resources/region-samples.tsv)', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { regionOf } = await import('../src/features/explore/regionRules.js');
+  const { regionOf } = await import('../src/features/explore/regionRules.ts');
   const text = await readFile(
     new URL('../../toadyWebApi/src/test/resources/region-samples.tsv', import.meta.url),
     'utf8'
@@ -616,8 +616,8 @@ test('지역 판정은 서버 Regions.of와 같은 샘플에서 같은 결과(to
 });
 
 test('통합특별시 표기는 다음 낱말로 옛 시·도를 정한다(서버 Regions.merged와 같은 규칙)', async () => {
-  const { mergedSidos } = await import('../src/features/explore/regionRules.js');
-  const { DISTRICTS } = await import('../src/features/explore/districts.js');
+  const { mergedSidos } = await import('../src/features/explore/regionRules.ts');
+  const { DISTRICTS } = await import('../src/features/explore/districts.ts');
   assert.deepEqual(
     mergedSidos('전남광주통합특별시').map(sido => sido.name),
     ['전라남도', '광주광역시']
@@ -632,8 +632,8 @@ test('통합특별시 표기는 다음 낱말로 옛 시·도를 정한다(서�
 });
 
 test('특례시 표기는 같은 시로: 수원·고양·용인·창원·화성(서버 Regions.canonical과 같은 규칙)', async () => {
-  const { canonicalDistrict, districtOf } = await import('../src/features/explore/districts.js');
-  const { regionOf, regionTargetOf, groupByRegion } = await import('../src/features/explore/regionRules.js');
+  const { canonicalDistrict, districtOf } = await import('../src/features/explore/districts.ts');
+  const { regionOf, regionTargetOf, groupByRegion } = await import('../src/features/explore/regionRules.ts');
   for (const name of ['수원', '고양', '용인', '창원', '화성'])
     assert.equal(canonicalDistrict(`${name}특례시`), `${name}시`);
   assert.equal(canonicalDistrict('서귀포시'), '서귀포시');
@@ -655,7 +655,7 @@ test('특례시 표기는 같은 시로: 수원·고양·용인·창원·화성(
 });
 
 test('토지임대부 공고는 일반 매매가와 비교하지 않는다(서버 PriceGapRules.landLease와 같은 규칙)', async () => {
-  const { isLandLease } = await import('../src/features/match/priceGapRules.js');
+  const { isLandLease } = await import('../src/features/match/priceGapRules.ts');
   assert.equal(isLandLease('고덕강일지구 3단지 토지임대부(본청약)'), true);
   assert.equal(isLandLease('삼도이동 1지구 토지 임대부 공공분양주택'), true);
   assert.equal(isLandLease('GTX운정중앙역 시티프라디움 3단지'), false);
@@ -663,8 +663,8 @@ test('토지임대부 공고는 일반 매매가와 비교하지 않는다(서�
 });
 
 test('지역별 청약 주소 조각은 서버 공개 페이지와 같은 기준의 캘린더 검색 대상이 된다', async () => {
-  const { regionTargetOf, regionPath, matchesRegionTarget } = await import('../src/features/explore/regionRules.js');
-  const { normalizeSearchTargets } = await import('../src/features/planner/searchState.js');
+  const { regionTargetOf, regionPath, matchesRegionTarget } = await import('../src/features/explore/regionRules.ts');
+  const { normalizeSearchTargets } = await import('../src/features/planner/searchState.ts');
   const paju = regionTargetOf('경기도', '파주시');
   assert.deepEqual(paju, {
     type: 'district',
@@ -711,8 +711,8 @@ test('지역별 청약 주소 조각은 서버 공개 페이지와 같은 기준
 
 test('지역 주소의 시·군·구 목록은 서버(Regions.java)와 같고, 일반구가 있는 시는 그 구 공고까지 묶는다', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { DISTRICTS } = await import('../src/features/explore/districts.js');
-  const { regionTargetOf, matchesRegionTarget } = await import('../src/features/explore/regionRules.js');
+  const { DISTRICTS } = await import('../src/features/explore/districts.ts');
+  const { regionTargetOf, matchesRegionTarget } = await import('../src/features/explore/regionRules.ts');
   const java = await readFile(
     new URL('../../toadyWebApi/src/main/java/com/toady/web/app/planner/Regions.java', import.meta.url),
     'utf8'
@@ -730,7 +730,7 @@ test('지역 주소의 시·군·구 목록은 서버(Regions.java)와 같고, �
   for (const [city, names] of Object.entries(DISTRICTS))
     assert.deepEqual([...names].sort(), server[shortOf[city]] || [], city);
   // 시·도 목록·예전 이름도 서버와 같다.
-  const { SIDOS, SIDO_ALIASES } = await import('../src/features/explore/districts.js');
+  const { SIDOS, SIDO_ALIASES } = await import('../src/features/explore/districts.ts');
   assert.deepEqual(
     SIDOS.map(sido => [sido.name, sido.shortName]),
     Object.entries(shortOf)
@@ -740,7 +740,7 @@ test('지역 주소의 시·군·구 목록은 서버(Regions.java)와 같고, �
   );
   assert.deepEqual(SIDO_ALIASES, serverAliases);
   // 개편된 시·군·구 대응표도 서버(Regions.RENAMED)와 같다.
-  const { RENAMED_DISTRICTS } = await import('../src/features/explore/districts.js');
+  const { RENAMED_DISTRICTS } = await import('../src/features/explore/districts.ts');
   const renamedBlock = java.match(/RENAMED\s*=\s*Map\.of\(([\s\S]*?)\);/)[1];
   const serverRenamed = Object.fromEntries(
     [...renamedBlock.matchAll(/"([^"]+)",\s*List\.of\(([^)]*)\)/g)].map(m => [
@@ -801,7 +801,7 @@ test('저장값의 출생 연도도 진단 화면과 같은 범위로 확인한�
 });
 
 test('이번 주 청약 큰 숫자는 접수 중·예정, 전체 일정은 상태별로 나눈다(서버 WeekStatus와 같은 숫자)', async () => {
-  const { weekCounts, weekBreakdown } = await import('../src/features/explore/exploreRules.js');
+  const { weekCounts, weekBreakdown } = await import('../src/features/explore/exploreRules.ts');
   const server = weekCounts({ counts: { total: 25, open: 6, upcoming: 2, closed: 17 }, current: [] });
   assert.equal(server.active, 8, '서버가 센 값을 그대로 쓴다');
   assert.equal(weekBreakdown(server), '이번 주 일정 25건 · 접수 중 6 · 예정 2 · 마감 17');
@@ -816,7 +816,7 @@ test('이번 주 청약 큰 숫자는 접수 중·예정, 전체 일정은 상�
 });
 
 test('가점 비교: 기간 안 0건 지역은 전체 기간 건수를, 지역 미확인 공고는 건수를 함께 알린다', async () => {
-  const { regionCountText, unknownRegionText } = await import('../src/features/score/scoreRules.js');
+  const { regionCountText, unknownRegionText } = await import('../src/features/score/scoreRules.ts');
   assert.equal(regionCountText({ count: 0, allCount: 4 }, 3), '0 · 전체 기간 4');
   assert.equal(regionCountText({ count: 2, allCount: 4 }, 3), '2');
   assert.equal(regionCountText({ count: 4, allCount: 4 }, 0), '4');

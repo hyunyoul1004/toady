@@ -41,7 +41,7 @@ function safeUrl(value) {
 
 /**
  * 앱 라우터 안에서 바로 이동하는 경로(공고 주소 /announcements/… 포함). 이 밖의 경로(/areas·/weekly·/calendar 등)는 전체 페이지 이동으로 연다.
- * src/features/push/pushSupport.js의 SPA_PATHS와 같은 목록이어야 한다(테스트로 대조).
+ * src/features/push/pushSupport.ts의 SPA_PATHS와 같은 목록이어야 한다(테스트로 대조).
  */
 const SPA_PATHS = [
   '/',
@@ -77,7 +77,7 @@ function isSpaUrl(value) {
 
 /**
  * 어떤 알림으로 들어왔는지 알 수 있게 src 꼬리표를 붙인다(앱이 첫 기록 뒤 주소에서 지운다).
- * src/features/analytics/pageViews.js의 PUSH_SOURCES와 같은 값이어야 한다.
+ * src/features/analytics/pageViews.ts의 PUSH_SOURCES와 같은 값이어야 한다.
  */
 function pushSource(tag) {
   if (tag === 'toady-digest') return 'push.digest';

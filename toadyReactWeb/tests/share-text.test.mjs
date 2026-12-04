@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { announcementShareText, scoreShareShort, scoreShareText } from '../src/features/planner/shareUtils.js';
-import { shareClipboardText, shareLink, toolShareText } from '../src/utils/share.util.js';
+import { announcementShareText, scoreShareShort, scoreShareText } from '../src/features/planner/shareUtils.ts';
+import { shareClipboardText, shareLink, toolShareText } from '../src/utils/share.util.ts';
 
 test('announcement share text is a single line with the tab name and TOADY', () => {
   assert.equal(

@@ -13,7 +13,7 @@
  * 메뉴 칸을 replace로 바꾸거나 먼저 navigate(-1)로 메뉴를 닫는다. 그러지 않으면 뒤로가기 때 메뉴가 다시 열린다.
  * 메뉴 항목은 NavLink 대신 ListItemButton + navigate를 쓴다. '같은 탭 다시 누르기' 규칙(retapAction)을 적용하기 위해서다.
  */
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { usePushAttention } from '@/features/push/usePushAttention';
 import { useHistoryOverlay } from '@/hooks/useHistoryOverlay';
 import { promptInstall, useInstallMode } from '@/features/install/installStore';

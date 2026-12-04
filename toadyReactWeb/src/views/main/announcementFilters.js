@@ -7,9 +7,9 @@
  * React 컴포넌트가 아닌 일반 모듈이라 화면이 다시 그려져도 값이 새로 만들어지지 않는다.
  */
 import Citys from './Citys.js';
-import { RCEPT_SE_META } from './calendar/calendarGroup.js';
-import { DISTRICTS } from '../../features/explore/districts.js';
-import { regionOf, sidoShortName } from '../../features/explore/regionRules.js';
+import { RCEPT_SE_META } from './calendar/calendarGroup.ts';
+import { DISTRICTS } from '../../features/explore/districts.ts';
+import { regionOf, sidoShortName } from '../../features/explore/regionRules.ts';
 
 // 청약홈 표준 공급지역 코드 (SUBSCRPT_AREA_CODE) 정의
 export const REGION_SEOUL = { code: '100', name: '서울', matchNames: ['서울', '서울특별시'] };
@@ -56,7 +56,7 @@ export function matchesRegions(item, selectedRegions) {
 }
 
 // Citys.js의 계층형 데이터를 Autocomplete용 플랫(flat) 리스트로 변환 (시/도 + 시/군/구)
-// Citys에 없는 실제 시·군·구(districts.js, 지역 판정 기준 목록. 예: 고양시·도봉구·인천 제물포구, 일반구가 있는 시의 시 전체)도 동·읍·면 없이 넣는다.
+// Citys에 없는 실제 시·군·구(districts.ts, 지역 판정 기준 목록. 예: 고양시·도봉구·인천 제물포구, 일반구가 있는 시의 시 전체)도 동·읍·면 없이 넣는다.
 // 그래야 지역별 청약 칩(/?search=경기도 고양시)이 글자 검색이 아니라 지역 검색이 된다.
 export const FLAT_CITY_OPTIONS = Citys.flatMap(c => {
   const listed = new Set((c.districts || []).map(d => d.districtName));

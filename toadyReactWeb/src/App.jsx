@@ -6,7 +6,6 @@
  * - BrowserRouter: 주소창 경로에 맞는 화면을 고르는 라우터. 실제 경로 목록은 AppRoutes에 있다.
  * - PageViewTracker·PushBootstrap은 화면을 그리지 않고 라우터 안에서 방문 기록·알림 구독만 챙긴다.
  */
-import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';

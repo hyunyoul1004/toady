@@ -54,7 +54,7 @@ import {
   isSameComplex,
   groupSaleUnits,
   saleGroupText,
-} from '../src/features/announcement/location/priceMapRules.js';
+} from '../src/features/announcement/location/priceMapRules.ts';
 
 const complex = (name, buildYear, areas, lat = 37.72, lng = 126.75, dong = '동패동') => ({
   key: name,
@@ -649,7 +649,7 @@ test('같은 전용면적 주택형은 한 줄로 묶고, 3.3㎡당은 공급면
 });
 
 test('map search suggestions rank dongs, sales and complexes and skip unlocated ones', async () => {
-  const { suggestPlaces } = await import('../src/features/announcement/location/priceMapRules.js');
+  const { suggestPlaces } = await import('../src/features/announcement/location/priceMapRules.ts');
   const complexes = [
     { key: 'a', name: '작전현대1차', dong: '작전동', lat: 37.53, lng: 126.73, buildYear: '1990' },
     { key: 'b', name: '현대작전타운', dong: '작전동', lat: 37.54, lng: 126.74 },
@@ -682,7 +682,7 @@ test('map search suggestions rank dongs, sales and complexes and skip unlocated 
 });
 
 test('radius summary compares the median price per pyeong inside the circle with the supply price', async () => {
-  const { radiusSummary } = await import('../src/features/announcement/location/priceMapRules.js');
+  const { radiusSummary } = await import('../src/features/announcement/location/priceMapRules.ts');
   const center = { lat: 37.5, lng: 127 };
   const row = (lat, latest, pyeong) => ({ lat, lng: 127, rep: { latest, pyeong } });
   // 약 111m·222m·333m 떨어진 단지와 1km 넘게 떨어진 단지
@@ -712,7 +712,7 @@ test('radius summary compares the median price per pyeong inside the circle with
 });
 
 test('weekly share text summarizes the three lists', async () => {
-  const { weeklyShareText } = await import('../src/utils/share.util.js');
+  const { weeklyShareText } = await import('../src/utils/share.util.ts');
   assert.equal(
     weeklyShareText({ current: 5, winners: 3, nextWeek: 4 }),
     '이번 주 청약 접수 5건 · 당첨자 발표 3건 · 다음 주 시작 4건'

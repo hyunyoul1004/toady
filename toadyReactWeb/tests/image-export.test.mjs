@@ -4,8 +4,8 @@ import {
   competitionImageSections,
   detailImageSections,
   imagePages,
-} from '../src/features/announcement/export/exportData.js';
-import { scoreShareText } from '../src/features/planner/shareUtils.js';
+} from '../src/features/announcement/export/exportData.ts';
+import { scoreShareText } from '../src/features/planner/shareUtils.ts';
 
 test('image pages repeat table metadata and retain every row of long tables', () => {
   const sections = [
@@ -120,7 +120,7 @@ test('share text describes only published minimum and maximum scores', () => {
 });
 
 test('특별공급 신혼부부·생애최초는 배정 세대가 아니라 접수 건수 합계를 쓴다', async () => {
-  const { specialApplicants } = await import('../src/views/main/subscriptRate/rateFormat.js');
+  const { specialApplicants } = await import('../src/views/main/subscriptRate/rateFormat.ts');
   // 창원 센트럴 아이파크(2025000601) 청약홈 값: 신혼부부 배정 8, 접수 959+0+164 / 생애최초 배정 3, 접수 1629+0+300
   const row = {
     nwwdsNmtwHshldco: '8',

@@ -33,7 +33,7 @@ function logicalPath(pathname, search) {
 /**
  * 첫 진입과 경로 이동을 기록한다. 상세 열기 외의 쿼리·해시 변경 및 StrictMode의 effect 재실행은 제외한다.
  * App.jsx의 라우터 안에 한 번 둔다. 화면에는 아무것도 그리지 않는다(return null).
- * API: POST /api/v1/analytics/page-views(pageViews.js), 알림 클릭은 trackAction('push_open').
+ * API: POST /api/v1/analytics/page-views(pageViews.ts), 알림 클릭은 trackAction('push_open').
  *
  * useRef: 값이 바뀌어도 다시 그리지 않는 '상자'다. 지난번에 센 주소처럼 화면과 상관없이 기억만 할 값에 쓴다.
  * (useState였다면 값을 바꿀 때마다 다시 그려진다.)

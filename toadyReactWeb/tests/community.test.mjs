@@ -37,7 +37,7 @@ test('message times read as time today, month.day this year and full date before
 
 test('push clicks open the message box inside the app', async () => {
   const sw = await fs.readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-  const support = await fs.readFile(new URL('../src/features/push/pushSupport.js', import.meta.url), 'utf8');
+  const support = await fs.readFile(new URL('../src/features/push/pushSupport.ts', import.meta.url), 'utf8');
   for (const source of [sw, support]) assert.match(source, /'\/messages'/);
 });
 
@@ -95,7 +95,7 @@ test('blocked authors are collapsed but never my own story or one I chose to rev
 
 test('message and block caches are reset when the account changes', async () => {
   const source = await fs.readFile(
-    new URL('../src/features/auth/store/bindAuthQueryCache.js', import.meta.url),
+    new URL('../src/features/auth/store/bindAuthQueryCache.ts', import.meta.url),
     'utf8'
   );
   const roots = /USER_QUERY_ROOTS = new Set\(\[([^\]]+)\]\)/.exec(source)?.[1] || '';

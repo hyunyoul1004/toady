@@ -8,8 +8,8 @@ import {
   searchArea,
   siteCandidate,
   sameRegion,
-} from '../src/features/announcement/location/resolveLocation.js';
-import { addressCandidates, addressProvince, addressProvinces } from '../src/features/planner/researchUtils.js';
+} from '../src/features/announcement/location/resolveLocation.ts';
+import { addressCandidates, addressProvince, addressProvinces } from '../src/features/planner/researchUtils.ts';
 function maps(addressRows = [], placeRows = []) {
   const calls = [];
   return {
@@ -208,7 +208,7 @@ test('map search moves to a dong, road or place without confirming a location', 
   assert.equal(await searchArea(maps([], []), '  '), null);
 });
 test('address suggestions mark exact addresses and drop duplicate place names', async () => {
-  const { suggestAddresses } = await import('../src/features/announcement/location/resolveLocation.js');
+  const { suggestAddresses } = await import('../src/features/announcement/location/resolveLocation.ts');
   const exact = {
     address_type: 'ROAD_ADDR',
     x: '127.03',

@@ -7,7 +7,7 @@
  *   이때 미리 채울 이메일은 location.state.resendEmail로 받는다(주소에 이메일을 남기지 않기 위해).
  * - 사용처: routes/AppRoutes.jsx의 /certify 라우트(lazy). API: authApi.verifyEmail, authApi.resendAccountVerification
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { updatePageSeo, resetDefaultSeo } from '@/utils/seo.util';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { takeSignupReturn } from '@/features/auth/signupReturn';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPageViewTracker } from '../src/features/analytics/pageViews.js';
+import { createPageViewTracker } from '../src/features/analytics/pageViews.ts';
 
 function harness(blocked = false) {
   const data = new Map();
@@ -73,7 +73,7 @@ test('blocked storage does not prevent tracking or stable in-memory identity', a
 });
 
 test('referrer host is limited to an external domain and passes through TOADY public pages only', async () => {
-  const { externalReferrer } = await import('../src/features/analytics/pageViews.js');
+  const { externalReferrer } = await import('../src/features/analytics/pageViews.ts');
   assert.equal(
     externalReferrer('https://www.google.com/search?q=%EC%9A%B4%EC%A0%95', '', 'www.toady.co.kr'),
     'www.google.com'

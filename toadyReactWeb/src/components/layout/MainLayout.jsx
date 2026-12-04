@@ -95,7 +95,7 @@ export function MainLayout() {
   const messageUnread = useMessageUnread();
   const newCount = replyUnread + messageUnread;
 
-  // 로그인이 만료돼 API가 401을 돌려주면(api/client.js가 auth-logout을 보낸다) 말없이 로그아웃되지 않게 알리고 다시 로그인할 길을 준다.
+  // 로그인이 만료돼 API가 401을 돌려주면(api/client.ts가 auth-logout을 보낸다) 말없이 로그아웃되지 않게 알리고 다시 로그인할 길을 준다.
   const [sessionExpired, setSessionExpired] = React.useState(false);
   // 빈 의존성 배열([]): 처음 그릴 때 한 번만 리스너를 붙이고, 레이아웃이 사라질 때 return의 정리 함수로 뗀다.
   React.useEffect(() => {

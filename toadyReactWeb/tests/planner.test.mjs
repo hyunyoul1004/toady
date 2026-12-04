@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isoDate, summaryOf, matchesArea, calendarText } from '../src/features/planner/plannerUtils.js';
+import { isoDate, summaryOf, matchesArea, calendarText } from '../src/features/planner/plannerUtils.ts';
 
 test('calendar export uses valid all-day inclusive dates, stable IDs and safe escaped multiline text', () => {
   const summary = summaryOf({
@@ -47,8 +47,8 @@ test('summary start date falls back to the urban receipt field', () => {
   assert.equal(summaryOf({ subscriptSeq: 'urban/1/2', subscrptRceptBgnde: '2026-11-10' }).startDate, '2026-11-10');
 });
 
-const { normalizeScheduleEvents, upcomingGroups } = await import('../src/features/planner/plannerUtils.js');
-const { initialBrowseState, monthRange, shiftMonth } = await import('../src/features/planner/browseState.js');
+const { normalizeScheduleEvents, upcomingGroups } = await import('../src/features/planner/plannerUtils.ts');
+const { initialBrowseState, monthRange, shiftMonth } = await import('../src/features/planner/browseState.ts');
 test('reported duplicate schedule becomes six unique dates while keeping all phases and region labels', () => {
   const events = [
     ['접수 시작', '2026-11-16'],
@@ -104,7 +104,7 @@ test('list mode restores a valid query period without mounting a calendar and mo
 });
 
 test('supply type selection survives menu round trips and broken values fall back to all', async () => {
-  const { readSupplyTypes, supplyTypesKey } = await import('../src/features/planner/browseState.js');
+  const { readSupplyTypes, supplyTypesKey } = await import('../src/features/planner/browseState.ts');
   const read = value => readSupplyTypes({ getItem: () => (value === undefined ? null : JSON.stringify(value)) });
   assert.equal(supplyTypesKey(read('YYYNNYYN')), 'YYYNNYYN');
   assert.equal(read('YYYNNYYN').rceptSe04, 'N');
@@ -122,7 +122,7 @@ test('new mobile visitors start with listings while explicit viewing preferences
 
 test('내 다음 일정: 저장한 공고 전체에서 가장 가까운 일정을 행동 문구로', async () => {
   const { nextPlannerEvent, eventAction, dayWord, weeklyPicks } = await import(
-    '../src/features/planner/nextEventRules.js'
+    '../src/features/planner/nextEventRules.ts'
   );
   const item = (id, houseNm, events) => ({ id, summary: { houseNm, events } });
   const items = [
@@ -162,7 +162,7 @@ test('내 다음 일정: 저장한 공고 전체에서 가장 가까운 일정�
 
 test('관심 지역 고르기: 처음 상태에서만, 최대 3곳, 생활권 검색과 같은 조건으로', async () => {
   const { interestAreaTargets, showInterestPicker, toggleInterest } = await import(
-    '../src/features/planner/interestAreaRules.js'
+    '../src/features/planner/interestAreaRules.ts'
   );
   const areas = [
     { label: '운정', terms: ['운정', '파주시 동패동'] },
@@ -184,7 +184,7 @@ test('관심 지역 고르기: 처음 상태에서만, 최대 3곳, 생활권 �
 });
 
 test('guest summary keeps saved name and schedule when the server cannot find the original', async () => {
-  const { mergeGuestSummary } = await import('../src/features/planner/plannerUtils.js');
+  const { mergeGuestSummary } = await import('../src/features/planner/plannerUtils.ts');
   const saved = {
     id: 'apt/1/2',
     houseNm: '운정 단지',
@@ -199,7 +199,7 @@ test('guest summary keeps saved name and schedule when the server cannot find th
 });
 
 test('guest summary keeps saved receiptChannel when an older server omits the field', async () => {
-  const { mergeGuestSummary } = await import('../src/features/planner/plannerUtils.js');
+  const { mergeGuestSummary } = await import('../src/features/planner/plannerUtils.ts');
   const saved = { id: 'apt/1/2', houseNm: '신혼희망타운', receiptChannel: 'LH', events: [], unavailable: false };
   // 예전 서버: receiptChannel 필드 자체가 없으면 저장해 둔 'LH'를 지킨다.
   const old = { id: 'apt/1/2', houseNm: '신혼희망타운', events: [], unavailable: false };
@@ -213,7 +213,7 @@ test('guest summary keeps saved receiptChannel when an older server omits the fi
 });
 
 test('상시 접수(마감일 9999-12-31)는 관심 공고 일정·.ics에 접수 마감으로 넣지 않는다', async () => {
-  const { summaryOf, calendarText } = await import('../src/features/planner/plannerUtils.js');
+  const { summaryOf, calendarText } = await import('../src/features/planner/plannerUtils.ts');
   const summary = summaryOf({
     subscriptSeq: 'public-rental/A1/B1',
     houseNm: '상시 임대',

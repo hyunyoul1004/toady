@@ -8,7 +8,7 @@
  *   스토어가 토큰을 풀어 사용자 정보를 만들고 localStorage에 저장하면, 로그인 상태를 구독하는 화면이 모두 다시 그려진다.
  * - props: handleCloseModal(성공 시 닫기), handleSignUpModalOpen, handleFindPwModalOpen(다른 창으로 전환)
  */
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';

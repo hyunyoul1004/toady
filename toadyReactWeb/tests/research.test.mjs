@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatManwon, parseManwon, modelPrices, addressCandidates } from '../src/features/planner/researchUtils.js';
+import { formatManwon, parseManwon, modelPrices, addressCandidates } from '../src/features/planner/researchUtils.ts';
 
 test('supply prices preserve every unit and format the actual ten-thousand-won amount', () => {
   assert.equal(formatManwon(parseManwon('58,900')), '5억 8,900만원');
@@ -36,7 +36,7 @@ test('planner contained links retain readable white text against the dark CTA', 
 });
 
 test('share URLs preserve selected tabs and use matching per-announcement image routes', async () => {
-  const { announcementShareUrl, announcementShareImage } = await import('../src/features/planner/shareUtils.js');
+  const { announcementShareUrl, announcementShareImage } = await import('../src/features/planner/shareUtils.ts');
   assert.equal(
     announcementShareUrl('apt/100/200', 'rate'),
     'https://www.toady.co.kr/announcements/apt/100/200?tabType=rate'
@@ -46,7 +46,7 @@ test('share URLs preserve selected tabs and use matching per-announcement image 
 });
 
 test('comparison price summaries retain highest-price meaning and show readable currency', async () => {
-  const { formatSupplySummary } = await import('../src/features/planner/researchUtils.js');
+  const { formatSupplySummary } = await import('../src/features/planner/researchUtils.ts');
   assert.equal(
     formatSupplySummary('049.5837A: 25325만원 (최고가) / 059.9783A: 30233만원 (최고가)'),
     '49.5837㎡ · A · 2억 5,325만원 (최고가)\n59.9783㎡ · A · 3억 233만원 (최고가)'

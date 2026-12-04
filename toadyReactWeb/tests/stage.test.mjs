@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextStep, resultFacts, normalizeStage, formatRate } from '../src/features/planner/stageRules.js';
+import { nextStep, resultFacts, normalizeStage, formatRate } from '../src/features/planner/stageRules.ts';
 
 const today = '2026-11-13';
 const summary = {
@@ -49,7 +49,7 @@ test('당첨·미당첨·계약 완료', () => {
 });
 
 test('입주 예정까지 남은 기간', async () => {
-  const { moveInText } = await import('../src/features/planner/stageRules.js');
+  const { moveInText } = await import('../src/features/planner/stageRules.ts');
   assert.equal(moveInText('2027-03', '2026-12-15'), '입주 예정 2027년 3월 · 약 3개월 남음');
   assert.equal(moveInText('2028-12', '2026-12-15'), '입주 예정 2028년 12월 · 약 2년 남음');
   assert.equal(moveInText('2026-12', '2026-12-15'), '입주 시작(2026년 12월)');
@@ -71,7 +71,7 @@ test('결과 요약: 경쟁률·당첨가점과 내 가점 비교', () => {
 
 test('가점이 오르는 다음 날짜와 캘린더 파일', async () => {
   const { nextRise, housingFromDates, accountFromDate, riseCalendarText, addMonths } = await import(
-    '../src/features/score/scoreRules.js'
+    '../src/features/score/scoreRules.ts'
   );
   const today = '2026-11-13';
   assert.equal(addMonths('2026-08-31', 6), '2027-03-01');
@@ -134,7 +134,7 @@ test('접수 기간 중이어도 오늘 신청일이 아니면 다음 신청일�
 });
 
 test('관심 공고 비교표의 공급 세대: supplyScale 문구, 예전 숫자 요약은 세대를 붙인다', async () => {
-  const { plannerSupplyText, summaryOf } = await import('../src/features/planner/plannerUtils.js');
+  const { plannerSupplyText, summaryOf } = await import('../src/features/planner/plannerUtils.ts');
   assert.equal(plannerSupplyText({ supply: '300' }), '300세대');
   // 서버 요약의 이번 모집 세대(주택형별 일반+특별 합)가 전체보다 적으면 상세와 같은 문구로 나눠 보여 준다.
   assert.equal(plannerSupplyText({ supply: '300', recruitSupply: 105 }), '이번 모집 105세대 (전체 300세대)');

@@ -7,17 +7,17 @@ import {
   scheduleRows,
   appliesToday,
   periodDays,
-} from '../src/features/announcement/applyDays.js';
+} from '../src/features/announcement/applyDays.ts';
 import {
   groupCalendarSchedules,
   groupsByDate,
   describeGroup,
   describeStages,
   hasOngoing,
-} from '../src/views/main/calendar/calendarGroup.js';
-import { openReceiptText, receiptState } from '../src/features/announcement/receiptState.js';
-import { summaryNumbers } from '../src/features/planner/todaySummaryRules.js';
-import { weeklyStatus, byStatus } from '../src/features/explore/exploreRules.js';
+} from '../src/views/main/calendar/calendarGroup.ts';
+import { openReceiptText, receiptState } from '../src/features/announcement/receiptState.ts';
+import { summaryNumbers } from '../src/features/planner/todaySummaryRules.ts';
+import { weeklyStatus, byStatus } from '../src/features/explore/exploreRules.ts';
 
 // 서버 ApplyDaysTest와 같은 2026-11-19 실제 사례. 접수 기간 중인 공고는 5건이지만 그날 신청할 수 있는 공고는 4건이다.
 const TODAY = '2026-11-19';
