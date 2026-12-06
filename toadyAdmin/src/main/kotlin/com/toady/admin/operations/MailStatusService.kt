@@ -1,12 +1,15 @@
 package com.toady.admin.operations
 
+import com.querydsl.core.types.dsl.Wildcard
+import com.querydsl.jpa.impl.JPAQueryFactory
 import com.toady.admin.Kst
 import com.toady.admin.content.SettingService
+import com.toady.admin.entity.QFavoriteEntity
+import com.toady.admin.entity.QMailAttemptEntity
+import com.toady.admin.entity.QReminderDeliveryEntity
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
-import java.sql.Date
-import java.sql.Timestamp
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -21,7 +24,7 @@ import java.time.ZoneOffset
 // @Service: 업무 로직 빈.
 @Service
 class MailStatusService(
-    private val jdbc: JdbcTemplate,
+    private val repository: MailStatusRepository,
     private val settings: SettingService,
 ) {
     /** 최근 24시간 종류별 발송 시도 수(인증·가입·알림). */
@@ -69,28 +72,20 @@ class MailStatusService(
 
     /** 화면 값을 모은다. 항목별로 실패를 따로 처리해 테이블이 없는 항목만 비워 둔다. */
     fun report(): Report {
-        val since = Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusHours(24))
+        val since = LocalDateTime.now(ZoneOffset.UTC).minusHours(24)
         val usage =
             try {
-                val counts = HashMap<String, Long>()
-                jdbc.query(
-                    "SELECT MAIL_KIND, COUNT(*) FROM TB_MAIL_ATTEMPT WHERE REG_DT>=? GROUP BY MAIL_KIND",
-                    { r -> counts[r.getString(1)] = r.getLong(2) },
-                    since,
-                )
+                val counts = repository.attemptsSince(since)
                 Usage(counts["AUTH"] ?: 0, counts["SIGNUP"] ?: 0, counts["REMINDER"] ?: 0)
             } catch (missing: DataAccessException) {
                 null
             }
         val deliveries =
             try {
-                val from = Date.valueOf(Kst.today().minusDays(6))
                 val byDate = sortedMapOf<LocalDate, MutableMap<String, Long>>(compareByDescending { it })
-                jdbc.query(
-                    "SELECT SEND_DATE, STATUS, COUNT(*) FROM TB_REMINDER_DELIVERY WHERE SEND_DATE>=? GROUP BY SEND_DATE, STATUS",
-                    { r -> byDate.getOrPut(r.getDate(1).toLocalDate()) { HashMap() }[r.getString(2)] = r.getLong(3) },
-                    from,
-                )
+                repository.deliveriesSince(Kst.today().minusDays(6)).forEach { (date, status, count) ->
+                    byDate.getOrPut(date) { HashMap() }[status] = count
+                }
                 byDate.map { (date, s) ->
                     Delivery(date, s["SENT"] ?: 0, s["FAILED"] ?: 0, s["UNKNOWN"] ?: 0, s["SENDING"] ?: 0)
                 }
@@ -99,11 +94,49 @@ class MailStatusService(
             }
         val alertsOn =
             try {
-                jdbc.queryForObject("SELECT COUNT(*) FROM TB_FAVORITE WHERE EMAIL_ENABLED=TRUE", Long::class.java)
+                repository.alertsOn()
             } catch (missing: DataAccessException) {
                 null
             }
         val limits = settings.mailLimits()
         return Report(usage, limits.limit, limits.reserve, limits.signupCap, deliveries, alertsOn, limits.fromSettings)
     }
+}
+
+/** 메일 현황 집계. 모두 읽기 전용이다. */
+@Repository
+class MailStatusRepository(
+    private val query: JPAQueryFactory,
+) {
+    private val attempt = QMailAttemptEntity.mailAttemptEntity
+    private val delivery = QReminderDeliveryEntity.reminderDeliveryEntity
+    private val favorite = QFavoriteEntity.favoriteEntity
+
+    /** since(UTC) 이후 종류별 발송 시도 수. */
+    fun attemptsSince(since: LocalDateTime): Map<String, Long> =
+        query
+            .select(attempt.mailKind, Wildcard.count)
+            .from(attempt)
+            .where(attempt.regDt.goe(since))
+            .groupBy(attempt.mailKind)
+            .fetch()
+            .associate { it.get(attempt.mailKind)!! to (it.get(Wildcard.count) ?: 0L) }
+
+    /** from 이후 날짜·상태별 일정 알림 발송 결과 수. */
+    fun deliveriesSince(from: LocalDate): List<Triple<LocalDate, String, Long>> =
+        query
+            .select(delivery.sendDate, delivery.status, Wildcard.count)
+            .from(delivery)
+            .where(delivery.sendDate.goe(from))
+            .groupBy(delivery.sendDate, delivery.status)
+            .fetch()
+            .map { Triple(it.get(delivery.sendDate)!!, it.get(delivery.status)!!, it.get(Wildcard.count) ?: 0L) }
+
+    /** 메일 알림을 켠 관심 공고 수. */
+    fun alertsOn(): Long =
+        query
+            .select(Wildcard.count)
+            .from(favorite)
+            .where(favorite.emailEnabled.isTrue)
+            .fetchOne() ?: 0L
 }

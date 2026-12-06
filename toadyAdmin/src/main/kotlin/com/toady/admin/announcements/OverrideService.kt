@@ -1,11 +1,11 @@
 package com.toady.admin.announcements
 
 import com.toady.admin.Kst
+import com.toady.admin.entity.QAnnouncementOverrideEntity
+import com.toady.admin.persistence.TableCheck
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -17,7 +17,8 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class OverrideService(
-    private val jdbc: JdbcTemplate,
+    private val repository: OverrideRepository,
+    private val tables: TableCheck,
 ) {
     /** 공고 하나의 운영 설정. empty면 원본 그대로 보이는 상태다. */
     data class Override(
@@ -34,34 +35,14 @@ class OverrideService(
             get() = (if (hidden) "숨김" else "공개") + (notice?.takeIf { it.isNotBlank() }?.let { " · 안내: $it" } ?: "")
     }
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_ANNOUNCEMENT_OVERRIDE WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). */
+    fun available(): Boolean = tables.exists(QAnnouncementOverrideEntity.announcementOverrideEntity)
 
     /** id: apt/주택관리번호/공고번호 (관리자 화면 주소와 같은 모양). */
     fun get(id: String): Override? {
         val key = key(id) ?: return null
         return try {
-            jdbc
-                .query(
-                    "SELECT HIDDEN_YN, NOTICE, ADMIN_NAME, UPDATE_DT FROM TB_ANNOUNCEMENT_OVERRIDE WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
-                    { r, _ ->
-                        Override(
-                            r.getString(1) == "Y",
-                            r.getString(2),
-                            r.getString(3),
-                            r.getTimestamp(4)?.toLocalDateTime(),
-                        )
-                    },
-                    key.first,
-                    key.second,
-                    key.third,
-                ).firstOrNull()
+            repository.find(key)?.let { Override(it.hidden, it.notice, it.adminName, it.updateDt) }
         } catch (missing: DataAccessException) {
             null
         }
@@ -87,57 +68,19 @@ class OverrideService(
                 .ifEmpty { null }
         if (!hidden && text == null) {
             // 숨김·안내를 비운다. 운영자가 확인한 위치 주소(27번)가 남아 있으면 행은 지우지 않는다.
-            jdbc.update(
-                "UPDATE TB_ANNOUNCEMENT_OVERRIDE SET HIDDEN_YN='N', NOTICE=NULL, ADMIN_NAME=?, UPDATE_DT=? WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
-                admin.take(100),
-                Timestamp.valueOf(Kst.now()),
-                key.first,
-                key.second,
-                key.third,
-            )
-            try {
-                jdbc.update(
-                    "DELETE FROM TB_ANNOUNCEMENT_OVERRIDE WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=? AND LOCATION_ADDRESS IS NULL",
-                    key.first,
-                    key.second,
-                    key.third,
-                )
-            } catch (noLocationColumn: DataAccessException) {
-                jdbc.update(
-                    "DELETE FROM TB_ANNOUNCEMENT_OVERRIDE WHERE ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
-                    key.first,
-                    key.second,
-                    key.third,
-                )
-            }
+            repository.clearHideAndNotice(key, admin.take(100), Kst.now())
+            repository.deleteWithoutLocation(key)
             return true to before
         }
-        val now = Timestamp.valueOf(Kst.now())
-        val flag = if (hidden) "Y" else "N"
         // 한 문장 upsert: 행이 없으면 만들고, 있으면 숨김·안내만 바꾼다(위치 주소는 그대로 둔다).
-        // UPDATE 후 0건이면 INSERT하는 방식은 같은 공고를 동시에 처음 저장할 때 InnoDB 간격 잠금끼리 교착되어 한쪽이 실패한다.
-        jdbc.update(
-            "INSERT INTO TB_ANNOUNCEMENT_OVERRIDE (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, HIDDEN_YN, NOTICE, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?,?,?,?) " +
-                "ON DUPLICATE KEY UPDATE HIDDEN_YN=?, NOTICE=?, ADMIN_NAME=?, UPDATE_DT=?",
-            key.first,
-            key.second,
-            key.third,
-            flag,
-            text,
-            admin.take(100),
-            now,
-            flag,
-            text,
-            admin.take(100),
-            now,
-        )
+        repository.upsertHideAndNotice(key, hidden, text, admin.take(100), Kst.now())
         return true to before
     }
 
     /** 숨긴 공고 수(목록 안내용). */
     fun hiddenCount(): Long? =
         try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_ANNOUNCEMENT_OVERRIDE WHERE HIDDEN_YN='Y'", Long::class.java)
+            repository.hiddenCount()
         } catch (missing: DataAccessException) {
             null
         }
@@ -146,7 +89,7 @@ class OverrideService(
         private val PART = Regex("[A-Za-z0-9_-]{1,40}")
 
         /** apt/H/P → (APT, H, P). public-rental → PUBLIC_RENTAL. */
-        fun key(id: String): Triple<String, String, String>? {
+        fun key(id: String): OverrideRepository.Key? {
             val parts = id.split('/')
             if (
                 parts.size != 3 ||
@@ -156,7 +99,7 @@ class OverrideService(
             ) {
                 return null
             }
-            return Triple(parts[0].uppercase().replace('-', '_'), parts[1], parts[2])
+            return OverrideRepository.Key(parts[0].uppercase().replace('-', '_'), parts[1], parts[2])
         }
     }
 }

@@ -1,13 +1,14 @@
 package com.toady.admin.members
 
 import com.toady.admin.Kst
+import com.toady.admin.entity.QUserSanctionEntity
+import com.toady.admin.entity.UserSanctionEntity
+import com.toady.admin.persistence.TableCheck
 import com.toady.admin.reports.ReportService
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -22,7 +23,8 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class SanctionService(
-    private val jdbc: JdbcTemplate,
+    private val repository: MemberRepository,
+    private val tables: TableCheck,
 ) {
     /** 제재 한 건. stateLabel은 종류·해제·종료 시각으로 화면 상태를 정한다. */
     data class Sanction(
@@ -70,35 +72,15 @@ class SanctionService(
         val previousNickname: String? = null,
     )
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_USER_SANCTION WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). */
+    fun available(): Boolean = tables.exists(QUserSanctionEntity.userSanctionEntity)
 
     /** 회원의 최근 제재 50건(최신순). */
     fun list(userSeq: Long): List<Sanction> =
         try {
-            jdbc.query(
-                "SELECT * FROM TB_USER_SANCTION WHERE USER_SEQ=? ORDER BY SANCTION_SEQ DESC LIMIT 50",
-                { r, _ ->
-                    Sanction(
-                        r.getLong("SANCTION_SEQ"),
-                        r.getString("KIND"),
-                        r.getString("REASON"),
-                        r.getString("MEMO"),
-                        r.getTimestamp("START_DT")?.toLocalDateTime(),
-                        r.getTimestamp("END_DT")?.toLocalDateTime(),
-                        r.getTimestamp("CANCELED_DT")?.toLocalDateTime(),
-                        r.getTimestamp("SEEN_DT")?.toLocalDateTime(),
-                        r.getString("ADMIN_NAME"),
-                    )
-                },
-                userSeq,
-            )
+            repository.sanctions(userSeq, 50).map {
+                Sanction(it.sanctionSeq ?: 0, it.kind, it.reason, it.memo, it.startDt, it.endDt, it.canceledDt, it.seenDt, it.adminName)
+            }
         } catch (missing: DataAccessException) {
             emptyList()
         }
@@ -111,8 +93,8 @@ class SanctionService(
      * 제재를 더한다. days는 STORY_BAN에만 쓰며 1·3·7·30·-1(무기한). 이미 진행 중인 이야기 정지가 있으면 새 기간으로 바꾼다(겹쳐 쌓지 않는다).
      * NICKNAME_RESET은 닉네임을 '회원{번호}'로 바꾼다(이미 누가 쓰고 있으면 뒤에 글자를 붙인다).
      */
-    // @Transactional: 회원 행 잠금(FOR UPDATE), 기존 정지 해제, 닉네임 변경, 제재 기록을 한 트랜잭션으로 묶는다.
-    // FOR UPDATE는 같은 회원을 동시에 제재할 때 한쪽이 끝날 때까지 기다리게 한다.
+    // @Transactional: 회원 행 잠금(비관적 잠금, SELECT … FOR UPDATE), 기존 정지 해제, 닉네임 변경, 제재 기록을 한 트랜잭션으로 묶는다.
+    // 잠금은 같은 회원을 동시에 제재할 때 한쪽이 끝날 때까지 기다리게 한다. 저장소의 변경 메서드는 이 트랜잭션에 함께 들어온다.
     @Transactional
     fun add(
         userSeq: Long,
@@ -126,43 +108,26 @@ class SanctionService(
             return Added(Outcome.INVALID)
         }
         if (!available()) return Added(Outcome.UNAVAILABLE)
-        val nickname =
-            jdbc
-                .query(
-                    "SELECT USER_NIC_NAME FROM TB_USER WHERE USER_SEQ=? AND WITHDRAWAL_YN='N' FOR UPDATE",
-                    { r, _ -> r.getString(1) },
-                    userSeq,
-                ).firstOrNull() ?: return Added(Outcome.NOT_ACTIVE_MEMBER)
+        val nickname = repository.lockActiveNickname(userSeq) ?: return Added(Outcome.NOT_ACTIVE_MEMBER)
         val now = Kst.now()
         val end = if (kind == "STORY_BAN" && days > 0) now.plusDays(days.toLong()) else null
-        if (kind == "STORY_BAN") {
-            jdbc.update(
-                "UPDATE TB_USER_SANCTION SET CANCELED_DT=? WHERE USER_SEQ=? AND KIND='STORY_BAN' AND CANCELED_DT IS NULL AND (END_DT IS NULL OR END_DT>?)",
-                Timestamp.valueOf(now),
-                userSeq,
-                Timestamp.valueOf(now),
-            )
-        }
+        if (kind == "STORY_BAN") repository.cancelActiveStoryBans(userSeq, now)
         var renamed: String? = null
         if (kind == "NICKNAME_RESET") {
             renamed = freeNickname(userSeq)
-            jdbc.update(
-                "UPDATE TB_USER SET USER_NIC_NAME=?, UPDATE_DT=? WHERE USER_SEQ=?",
-                renamed,
-                Timestamp.valueOf(now),
-                userSeq,
-            )
+            repository.rename(userSeq, renamed, now)
         }
-        jdbc.update(
-            "INSERT INTO TB_USER_SANCTION (USER_SEQ, KIND, REASON, MEMO, START_DT, END_DT, ADMIN_NAME, REG_DT) VALUES (?,?,?,?,?,?,?,?)",
-            userSeq,
-            kind,
-            reason,
-            memo.trim().take(300).ifEmpty { null },
-            Timestamp.valueOf(now),
-            end?.let(Timestamp::valueOf),
-            admin.take(100),
-            Timestamp.valueOf(now),
+        repository.insert(
+            UserSanctionEntity(
+                userSeq = userSeq,
+                kind = kind,
+                reason = reason,
+                memo = memo.trim().take(300).ifEmpty { null },
+                startDt = now,
+                endDt = end,
+                adminName = admin.take(100),
+                regDt = now,
+            ),
         )
         log.info("회원 제재: userSeq={}, kind={}, reason={}, days={}, admin={}", userSeq, kind, reason, days, admin)
         return Added(Outcome.DONE, renamed, nickname)
@@ -176,14 +141,9 @@ class SanctionService(
     ): Boolean {
         val changed =
             try {
-                jdbc.update(
-                    "UPDATE TB_USER_SANCTION SET CANCELED_DT=? WHERE SANCTION_SEQ=? AND USER_SEQ=? AND CANCELED_DT IS NULL",
-                    Timestamp.valueOf(Kst.now()),
-                    sanctionSeq,
-                    userSeq,
-                )
+                repository.cancelSanction(userSeq, sanctionSeq, Kst.now())
             } catch (missing: DataAccessException) {
-                0
+                0L
             }
         if (changed > 0) log.info("회원 제재 해제: userSeq={}, sanctionSeq={}, admin={}", userSeq, sanctionSeq, admin)
         return changed > 0
@@ -194,14 +154,7 @@ class SanctionService(
         val base = "회원$userSeq"
         for (suffix in listOf("") + ('a'..'z').map { it.toString() }) {
             val candidate = (base + suffix).take(15)
-            val taken =
-                jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM TB_USER WHERE USER_NIC_NAME=? AND USER_SEQ<>?",
-                    Long::class.java,
-                    candidate,
-                    userSeq,
-                ) ?: 0
-            if (taken == 0L) return candidate
+            if (!repository.nicknameTaken(candidate, userSeq)) return candidate
         }
         return "회원" + System.currentTimeMillis().toString().takeLast(10)
     }

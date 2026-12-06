@@ -18,7 +18,6 @@ import com.toady.admin.reports.ReportService
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.*
@@ -802,16 +801,16 @@ class AdminController(
     }
 }
 
-/** 배포 확인용 상태 점검. 앞단 nginx는 /internal을 외부로 내보내지 않는다. DB에 SELECT 1이 되면 UP. */
+/** 배포 확인용 상태 점검. 앞단 nginx는 /internal을 외부로 내보내지 않는다. DB 연결이 살아 있으면(isValid) UP. */
 // @RestController: 반환값을 화면이 아니라 JSON 응답으로 보낸다. SecurityConfig에서 /internal/health만 로그인 없이 연다.
 @RestController
 class HealthController(
-    private val jdbc: JdbcTemplate,
+    private val dataSource: javax.sql.DataSource,
 ) {
     @GetMapping("/internal/health")
     fun health(): ResponseEntity<Map<String, String>> =
         try {
-            jdbc.queryForObject("SELECT 1", Int::class.java)
+            check(dataSource.connection.use { it.isValid(2) })
             ResponseEntity.ok(mapOf("status" to "UP"))
         } catch (failure: Exception) {
             ResponseEntity.status(503).body(mapOf("status" to "DOWN"))

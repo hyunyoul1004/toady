@@ -9,10 +9,8 @@ import java.util.Locale
 import java.util.NavigableSet
 import java.util.TreeSet
 import kotlin.math.roundToLong
+import com.toady.admin.announcements.AnnouncementRepository
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.BadSqlGrammarException
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.RowCallbackHandler
 import org.springframework.stereotype.Service
 
 /**
@@ -20,14 +18,14 @@ import org.springframework.stereotype.Service
  * 운영자가 등록한 브라우저(ExclusionService)는 모든 방문 지표에서 뺀다.
  * 주간 재방문은 그 주의 마지막 방문 전에, 그 주 시작 RETURN_WEEKS주 전부터 다른 날 방문이 한 번 더 있는 방문자다(같은 주의 앞선 날 포함).
  * 읽는 테이블: TB_PAGE_VIEW, TB_USAGE_EVENT, TB_USER, TB_FAVORITE, TB_PUSH_SUBSCRIPTION, TB_MEMBER_VISIT_DAY, 공고 상세 테이블. 읽기 전용.
- * 큰 집계는 SQL로 '방문자·날짜' 같은 작은 행만 받아 오고, 재방문·흐름 계산은 Kotlin 메모리에서 한다(조건이 복잡해 SQL로 쓰기 어렵다).
+ * 큰 집계는 DB에서 '방문자·날짜' 같은 작은 행만 받아 오고(MetricsRepository), 재방문·흐름 계산은 Kotlin 메모리에서 한다(조건이 복잡해 SQL로 쓰기 어렵다).
  * 호출: AdminController의 대시보드와 지표 화면.
  */
 // @Service: 업무 로직 빈.
 @Service
 class MetricsService(
-    private val jdbc: JdbcTemplate,
-    private val exclusions: ExclusionService,
+    private val repository: MetricsRepository,
+    private val announcementRepository: AnnouncementRepository,
     private val announcements: AnnouncementService,
 ) {
     /** 한 주(월~일) 지표. activeExplorers는 관심 저장을 했거나 공고 상세를 2개 이상 본 방문자 수다. */
@@ -105,18 +103,14 @@ class MetricsService(
 
     /** 대시보드 위쪽 숫자. 오늘 방문자는 지표 제외 브라우저를 빼고 센다. */
     fun today(today: LocalDate = Kst.today()): Today {
-        val ex = exclusions.clause()
         return Today(
-            count("SELECT COUNT(DISTINCT VISITOR_ID) FROM TB_PAGE_VIEW WHERE VISIT_DATE = ?$ex", today),
-            count("SELECT COUNT(*) FROM TB_PAGE_VIEW WHERE VISIT_DATE = ?$ex", today),
-            count("SELECT COUNT(*) FROM TB_USER WHERE CREATE_DT >= ?", today.atStartOfDay()),
-            count("SELECT COUNT(*) FROM TB_USER WHERE EMAIL_CERTIFY_YN = 'Y' AND WITHDRAWAL_YN = 'N'"),
-            count(
-                "SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE DELETE_YN = 'N' AND REG_DT >= ?",
-                today.atStartOfDay(),
-            ),
-            count("SELECT COUNT(*) FROM TB_FAVORITE"),
-            count("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION"),
+            count { repository.visitorsOn(today) },
+            count { repository.pageViewsOn(today) },
+            count { repository.signups(today.atStartOfDay()) },
+            count { repository.activeMembers() },
+            count { repository.commentsSince(today.atStartOfDay()) },
+            count { repository.favoriteTotal() },
+            count { repository.pushTotal() },
         )
     }
 
@@ -125,12 +119,7 @@ class MetricsService(
         val start = today.minusDays((days - 1).toLong())
         val rows = HashMap<LocalDate, LongArray>()
         try {
-            jdbc.query(
-                "SELECT VISIT_DATE, COUNT(DISTINCT VISITOR_ID), COUNT(*) FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?${exclusions.clause()} GROUP BY VISIT_DATE",
-                RowCallbackHandler { r -> rows[r.getDate(1).toLocalDate()] = longArrayOf(r.getLong(2), r.getLong(3)) },
-                start,
-                today,
-            )
+            repository.dailyVisitors(start, today).forEach { rows[it.date] = longArrayOf(it.first, it.second) }
         } catch (missing: DataAccessException) {
             return emptyList()
         }
@@ -145,17 +134,9 @@ class MetricsService(
     /** 최근 days일 가장 많이 연 공고 상세(사람 수 기준). */
     fun topAnnouncements(days: Int = 7, limit: Int = 10, today: LocalDate = Kst.today()): List<Ranked> =
         try {
-            val rows =
-                jdbc.query(
-                    """SELECT SUBJECT_ID, COUNT(*) AS VIEWS, COUNT(DISTINCT VISITOR_ID) AS PEOPLE FROM TB_USAGE_EVENT
-			WHERE ACTION_NAME='detail_view' AND SUBJECT_ID NOT LIKE 'tool/%' AND VISIT_DATE >= ?${exclusions.clause()} GROUP BY SUBJECT_ID ORDER BY PEOPLE DESC, VIEWS DESC LIMIT ?"""
-                        .trimIndent(),
-                    { r, _ -> Triple(r.getString(1), r.getLong(2), r.getLong(3)) },
-                    today.minusDays((days - 1).toLong()),
-                    limit,
-                )
-            val names = announcements.names(rows.map { it.first })
-            val max = maxOf(1L, rows.maxOfOrNull { it.third } ?: 1L)
+            val rows = repository.topDetails(today.minusDays((days - 1).toLong()), limit.toLong())
+            val names = announcements.names(rows.map { it.key })
+            val max = maxOf(1L, rows.maxOfOrNull { it.people } ?: 1L)
             rows.map { (id, views, people) ->
                 Ranked(id, names[id]?.takeIf { it.isNotBlank() } ?: id, views, people, people * 100 / max)
             }
@@ -191,24 +172,9 @@ class MetricsService(
             val start = today.minusDays((days - 1).toLong())
             // 신규 판단용으로 28일을 더 읽는다(첫 방문 전 28일 동안 방문이 없어야 신규).
             val loadFrom = start.minusDays(28)
-            val ex = exclusions.clause()
-            val visits = HashMap<String, NavigableSet<LocalDate>>()
-            jdbc.query(
-                "SELECT DISTINCT VISITOR_ID,VISIT_DATE FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?$ex",
-                RowCallbackHandler { r ->
-                    visits.getOrPut(r.getString(1)) { TreeSet() }.add(r.getDate(2).toLocalDate())
-                },
-                loadFrom,
-                today,
-            )
+            val visits = visitsByVisitor(loadFrom, today)
             val recent = visits.filterValues { it.ceiling(start) != null }.keys
-            val acted = HashMap<String, HashSet<String>>()
-            jdbc.query(
-                "SELECT DISTINCT VISITOR_ID,ACTION_NAME FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? AND ACTION_NAME IN ('detail_view','favorite_add','alert_enable','push_enable')$ex",
-                RowCallbackHandler { r -> acted.getOrPut(r.getString(2)) { HashSet() }.add(r.getString(1)) },
-                start,
-                today,
-            )
+            val acted = actorsByAction(start, today, listOf("detail_view", "favorite_add", "alert_enable", "push_enable"))
             val viewed = (acted["detail_view"] ?: emptySet<String>()).filter { it in recent }.toSet()
             val saved = (acted["favorite_add"] ?: emptySet<String>()).filter { it in recent }.toSet()
             val alerted =
@@ -236,13 +202,7 @@ class MetricsService(
                 val again = dates.ceiling(first.plusDays(RETURN_WINDOW_START))
                 return again != null && !again.isAfter(first.plusDays(RETURN_WINDOW_END))
             }
-            val alertOn = HashMap<String, LocalDate>()
-            jdbc.query(
-                "SELECT VISITOR_ID,MIN(VISIT_DATE) FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? AND ACTION_NAME IN ('alert_enable','push_enable')$ex GROUP BY VISITOR_ID",
-                RowCallbackHandler { r -> alertOn[r.getString(1)] = r.getDate(2).toLocalDate() },
-                start,
-                today,
-            )
+            val alertOn = repository.firstActionDay(start, today, listOf("alert_enable", "push_enable"))
             val early =
                 cohort.filter { (visitor, dates) ->
                     alertOn[visitor]?.let { !it.isAfter(dates.first().plusDays(6)) } == true
@@ -303,19 +263,10 @@ class MetricsService(
 
     fun retention(today: LocalDate = Kst.today()): Retention =
         try {
-            val ex = exclusions.clause()
             // 1) 신규 방문자 30일 재방문: 첫 방문 [today-59, today-30], 신규 판단용 28일을 더 읽는다(조회 기록 보관 90일 안).
             val cohortFrom = today.minusDays(59)
             val cohortTo = today.minusDays(30)
-            val visits = HashMap<String, NavigableSet<LocalDate>>()
-            jdbc.query(
-                "SELECT DISTINCT VISITOR_ID,VISIT_DATE FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?$ex",
-                RowCallbackHandler { r ->
-                    visits.getOrPut(r.getString(1)) { TreeSet() }.add(r.getDate(2).toLocalDate())
-                },
-                cohortFrom.minusDays(28),
-                today,
-            )
+            val visits = visitsByVisitor(cohortFrom.minusDays(28), today)
             val cohort =
                 visits.values.filter {
                     val first = it.first()
@@ -330,14 +281,9 @@ class MetricsService(
             var memberRate: Long? = null
             try {
                 val members = HashMap<Long, NavigableSet<LocalDate>>()
-                jdbc.query(
-                    "SELECT USER_SEQ,VISIT_DATE FROM TB_MEMBER_VISIT_DAY WHERE VISIT_DATE BETWEEN ? AND ?",
-                    RowCallbackHandler { r ->
-                        members.getOrPut(r.getLong(1)) { TreeSet() }.add(r.getDate(2).toLocalDate())
-                    },
-                    today.minusDays(60),
-                    today,
-                )
+                repository.memberDays(today.minusDays(60), today).forEach { (member, day) ->
+                    members.getOrPut(member) { TreeSet() }.add(day)
+                }
                 val anchors =
                     members.values.mapNotNull { dates ->
                         dates
@@ -357,20 +303,17 @@ class MetricsService(
             }
             // 3) 관심 공고 주기 재방문.
             data class Saved(val visitor: String, val subject: String, val day: LocalDate)
-            val saved = ArrayList<Saved>()
-            jdbc.query(
-                "SELECT VISITOR_ID,SUBJECT_ID,MIN(VISIT_DATE) FROM TB_USAGE_EVENT WHERE ACTION_NAME='favorite_add' AND VISIT_DATE BETWEEN ? AND ?$ex GROUP BY VISITOR_ID,SUBJECT_ID",
-                RowCallbackHandler { r -> saved += Saved(r.getString(1), r.getString(2), r.getDate(3).toLocalDate()) },
-                today.minusDays(60),
-                today,
-            )
+            val saved =
+                repository.firstActionPerSubject(today.minusDays(60), today, "favorite_add").map {
+                    Saved(it.visitor, it.subject, it.date)
+                }
             // 당첨자 발표일은 유형별 상세 테이블에서 공고 묶음으로 한 번에 읽는다(저장한 공고마다 조회하지 않게).
             val winners = HashMap<String, LocalDate>()
             saved
                 .map { it.subject }
                 .distinct()
                 .mapNotNull { subject ->
-                    subject.split('/').takeIf { it.size == 3 && DETAIL_TABLES.containsKey(it[0]) }
+                    subject.split('/').takeIf { it.size == 3 && AnnouncementRepository.TABLES.containsKey(it[0]) }
                 }
                 .groupBy { it[0] }
                 .forEach { (type, rows) ->
@@ -380,22 +323,15 @@ class MetricsService(
                         .chunked(500)
                         .forEach { houses ->
                             try {
-                                jdbc.query(
-                                    "SELECT HOUSE_MANAGE_NO,PBLANC_NO,PRZWNER_PRESNATN_DE FROM ${DETAIL_TABLES[type]} WHERE HOUSE_MANAGE_NO IN (${houses.joinToString(",") { "?" }})",
-                                    RowCallbackHandler { r ->
-                                        r.getString(3)
-                                            ?.replace("-", "")
-                                            ?.takeIf { it.matches(Regex("\\d{8}")) }
-                                            ?.let {
-                                                winners["$type/${r.getString(1)}/${r.getString(2)}"] =
-                                                    LocalDate.parse(
-                                                        it,
-                                                        java.time.format.DateTimeFormatter.BASIC_ISO_DATE,
-                                                    )
-                                            }
-                                    },
-                                    *houses.toTypedArray(),
-                                )
+                                announcementRepository.winnerDates(type, houses).forEach { row ->
+                                    row.value
+                                        ?.replace("-", "")
+                                        ?.takeIf { it.matches(Regex("\\d{8}")) }
+                                        ?.let {
+                                            winners["$type/${row.house}/${row.notice}"] =
+                                                LocalDate.parse(it, java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+                                        }
+                                }
                             } catch (unavailable: DataAccessException) {
                                 /* 그 유형만 빼고 계산 */
                             }
@@ -418,25 +354,25 @@ class MetricsService(
             val opens = HashMap<String, Long>()
             var denied = 0L
             var disabled = 0L
-            jdbc.query(
-                "SELECT VISITOR_ID,ACTION_NAME,SUBJECT_ID FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? AND ACTION_NAME IN ('detail_view','favorite_add','alert_enable','push_enable','push_open','push_denied','push_disable')$ex",
-                RowCallbackHandler { r ->
-                    when (r.getString(2)) {
+            repository
+                .actions(
+                    start,
+                    today,
+                    listOf("detail_view", "favorite_add", "alert_enable", "push_enable", "push_open", "push_denied", "push_disable"),
+                ).forEach { a ->
+                    when (a.action) {
                         "detail_view" -> {
                             detailCount++
-                            details.merge(r.getString(1), 1, Int::plus)
+                            details.merge(a.visitor, 1, Int::plus)
                         }
                         "favorite_add" -> saveCount++
                         "alert_enable",
-                        "push_enable" -> alerted += r.getString(1)
-                        "push_open" -> opens.merge(PUSH_OPEN_NAMES[r.getString(3)] ?: r.getString(3), 1, Long::plus)
+                        "push_enable" -> alerted += a.visitor
+                        "push_open" -> opens.merge(PUSH_OPEN_NAMES[a.subject] ?: a.subject, 1, Long::plus)
                         "push_denied" -> denied++
                         "push_disable" -> disabled++
                     }
-                },
-                start,
-                today,
-            )
+                }
             val engaged = details.filterValues { it >= 2 }.keys
             fun pct(n: Int, base: Int) = if (base == 0) null else n * 100L / base
             Retention(
@@ -479,17 +415,8 @@ class MetricsService(
     /** 최근 days일 지도 기능 사용(위치 탭): 기능별 횟수와 사람 수. 측정 이름은 웹 trackAction('map_tool', 'tool/…')과 같다. */
     fun mapTools(days: Int = 7, today: LocalDate = Kst.today()): List<Ranked> =
         try {
-            val rows =
-                jdbc.query(
-                    """SELECT SUBJECT_ID, COUNT(*) AS USES, COUNT(DISTINCT VISITOR_ID) AS PEOPLE FROM TB_USAGE_EVENT
-			WHERE ACTION_NAME='map_tool' AND SUBJECT_ID IN (${MAP_TOOL_NAMES.keys.joinToString(",") { "?" }}) AND VISIT_DATE >= ?${exclusions.clause()}
-			GROUP BY SUBJECT_ID ORDER BY USES DESC"""
-                        .trimIndent(),
-                    { r, _ -> Triple(r.getString(1), r.getLong(2), r.getLong(3)) },
-                    *MAP_TOOL_NAMES.keys.toTypedArray(),
-                    today.minusDays((days - 1).toLong()),
-                )
-            val max = maxOf(1L, rows.maxOfOrNull { it.second } ?: 1L)
+            val rows = repository.subjectCounts("map_tool", today.minusDays((days - 1).toLong()), MAP_TOOL_NAMES.keys)
+            val max = maxOf(1L, rows.maxOfOrNull { it.count } ?: 1L)
             rows.map { (subject, uses, people) ->
                 Ranked(subject, MAP_TOOL_NAMES[subject] ?: subject, uses, people, uses * 100 / max)
             }
@@ -500,15 +427,8 @@ class MetricsService(
     /** 최근 days일 화면별 페이지뷰. */
     fun topPages(days: Int = 7, today: LocalDate = Kst.today()): List<Ranked> =
         try {
-            val rows =
-                jdbc.query(
-                    """SELECT PAGE_PATH, COUNT(*) AS VIEWS, COUNT(DISTINCT VISITOR_ID) AS PEOPLE FROM TB_PAGE_VIEW
-			WHERE VISIT_DATE >= ?${exclusions.clause()} GROUP BY PAGE_PATH ORDER BY VIEWS DESC LIMIT 12"""
-                        .trimIndent(),
-                    { r, _ -> Triple(r.getString(1), r.getLong(2), r.getLong(3)) },
-                    today.minusDays((days - 1).toLong()),
-                )
-            val max = maxOf(1L, rows.maxOfOrNull { it.second } ?: 1L)
+            val rows = repository.topPages(today.minusDays((days - 1).toLong()), 12)
+            val max = maxOf(1L, rows.maxOfOrNull { it.count } ?: 1L)
             rows.map { (path, views, people) ->
                 Ranked(path, PAGE_NAMES[path] ?: path, views, people, views * 100 / max)
             }
@@ -525,14 +445,12 @@ class MetricsService(
     fun nextSteps(days: Int = 28, today: LocalDate = Kst.today()): NextSteps =
         try {
             val start = today.minusDays((days - 1).toLong())
-            val acted = HashMap<String, HashSet<String>>()
-            jdbc.query(
-                "SELECT DISTINCT VISITOR_ID,ACTION_NAME FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? " +
-                    "AND ACTION_NAME IN ('detail_view','related_open','alert_cta','calendar_add','favorite_add','alert_enable','push_enable')${exclusions.clause()}",
-                RowCallbackHandler { r -> acted.getOrPut(r.getString(2)) { HashSet() }.add(r.getString(1)) },
-                start,
-                today,
-            )
+            val acted =
+                actorsByAction(
+                    start,
+                    today,
+                    listOf("detail_view", "related_open", "alert_cta", "calendar_add", "favorite_add", "alert_enable", "push_enable"),
+                )
             val viewers = acted["detail_view"] ?: emptySet<String>()
             val base = viewers.size.toLong()
             fun step(label: String, vararg actions: String): Step {
@@ -559,12 +477,9 @@ class MetricsService(
     fun clients(days: Int = 28, today: LocalDate = Kst.today()): List<Ranked> =
         try {
             val rows =
-                jdbc
-                    .query(
-                        "SELECT SUBJECT_ID, COUNT(DISTINCT VISITOR_ID) FROM TB_USAGE_EVENT WHERE ACTION_NAME='client_kind' AND VISIT_DATE >= ?${exclusions.clause()} GROUP BY SUBJECT_ID",
-                        { r, _ -> r.getString(1) to r.getLong(2) },
-                        today.minusDays((days - 1).toLong()),
-                    )
+                repository
+                    .subjectCounts("client_kind", today.minusDays((days - 1).toLong()))
+                    .map { it.key to it.people }
                     .filter { it.first in CLIENT_NAMES }
             val total = rows.sumOf { it.second }
             rows
@@ -601,16 +516,9 @@ class MetricsService(
             // 조회 기록 전체를 관리자 메모리로 가져오지 않는다. 같은 시각 조회가 둘이면 먼저 읽은 한 줄만 쓴다.
             class First(val path: String, val host: String?)
             val firsts = HashMap<String, First>()
-            jdbc.query(
-                "SELECT f.SESSION_ID,p.PAGE_PATH,f.HOST FROM (SELECT SESSION_ID,MIN(REG_DT) AS FIRST_AT,MAX(REFERRER_HOST) AS HOST FROM TB_PAGE_VIEW " +
-                    "WHERE VISIT_DATE BETWEEN ? AND ?${exclusions.clause()} GROUP BY SESSION_ID) f JOIN TB_PAGE_VIEW p ON p.VISIT_DATE BETWEEN ? AND ? AND p.SESSION_ID=f.SESSION_ID AND p.REG_DT=f.FIRST_AT",
-                // 바깥 조인에도 날짜 범위를 줘야 (VISIT_DATE, SESSION_ID) 인덱스를 타고 전 기간을 훑지 않는다.
-                RowCallbackHandler { r -> firsts.putIfAbsent(r.getString(1), First(r.getString(2), r.getString(3))) },
-                today.minusDays((days - 1).toLong()),
-                today,
-                today.minusDays((days - 1).toLong()),
-                today,
-            )
+            repository.sessionEntries(today.minusDays((days - 1).toLong()), today).forEach { (session, path, host) ->
+                firsts.putIfAbsent(session, First(path, host))
+            }
             val total = maxOf(1, firsts.size)
             firsts.values
                 .groupBy { it.path }
@@ -654,16 +562,10 @@ class MetricsService(
         val counts = HashMap<Pair<String, String>, Long>()
         var imports = 0L
         try {
-            jdbc.query(
-                """SELECT ACTION_NAME, SUBJECT_ID, COUNT(*) FROM TB_USAGE_EVENT WHERE VISIT_DATE >= ?
-				AND ACTION_NAME IN ('signup_prompt_view','signup_prompt_click','guest_import')${exclusions.clause()} GROUP BY ACTION_NAME, SUBJECT_ID"""
-                    .trimIndent(),
-                RowCallbackHandler { r ->
-                    if (r.getString(1) == "guest_import") imports += r.getLong(3)
-                    else counts[r.getString(1) to r.getString(2)] = r.getLong(3)
-                },
-                since,
-            )
+            repository.actionSubjectCounts(since, listOf("signup_prompt_view", "signup_prompt_click", "guest_import")).forEach {
+                (action, subject, count) ->
+                if (action == "guest_import") imports += count else counts[action to subject] = count
+            }
         } catch (missing: DataAccessException) {
             /* 기록이 없으면 0으로 보여 준다 */
         }
@@ -675,11 +577,7 @@ class MetricsService(
         val weekly =
             (3 downTo 0).map { back ->
                 val start = monday.minusWeeks(back.toLong())
-                count(
-                    "SELECT COUNT(*) FROM TB_USER WHERE CREATE_DT >= ? AND CREATE_DT < ?",
-                    start.atStartOfDay(),
-                    start.plusWeeks(1).atStartOfDay(),
-                ) ?: 0
+                count { repository.signups(start.atStartOfDay(), start.plusWeeks(1).atStartOfDay()) } ?: 0
             }
         return SignupPrompts(days, prompts, weekly, imports)
     }
@@ -687,30 +585,32 @@ class MetricsService(
     /** 최근 가입 회원 몇 명. */
     fun recentSignups(limit: Int = 6): List<Signup> =
         try {
-            jdbc.query(
-                "SELECT USER_SEQ, USER_NIC_NAME, USER_EMAIL, EMAIL_CERTIFY_YN, CREATE_DT FROM TB_USER ORDER BY USER_SEQ DESC LIMIT ?",
-                { r, _ ->
-                    Signup(
-                        r.getLong(1),
-                        r.getString(2),
-                        r.getString(3),
-                        r.getString(4) == "Y",
-                        r.getTimestamp(5)?.toLocalDateTime(),
-                    )
-                },
-                limit,
-            )
+            repository.recentUsers(limit.toLong()).map { Signup(it.userSeq, it.userNicName, it.userEmail, it.emailCertified, it.createDt) }
         } catch (missing: DataAccessException) {
             emptyList()
         }
 
     /** 숫자 하나를 읽는다. 테이블이 없으면 null. */
-    private fun count(sql: String, vararg args: Any): Long? =
+    private fun count(read: () -> Long): Long? =
         try {
-            jdbc.queryForObject(sql, Long::class.java, *args)
+            read()
         } catch (missing: DataAccessException) {
             null
         }
+
+    /** 방문자별 방문 날짜 집합(지표 제외 브라우저 제외). */
+    private fun visitsByVisitor(from: LocalDate, to: LocalDate): HashMap<String, NavigableSet<LocalDate>> {
+        val visits = HashMap<String, NavigableSet<LocalDate>>()
+        repository.visitorDays(from, to).forEach { (visitor, day) -> visits.getOrPut(visitor) { TreeSet() }.add(day) }
+        return visits
+    }
+
+    /** 행동별로 그 행동을 한 방문자 집합. */
+    private fun actorsByAction(from: LocalDate, to: LocalDate, actions: List<String>): HashMap<String, HashSet<String>> {
+        val acted = HashMap<String, HashSet<String>>()
+        repository.actors(from, to, actions).forEach { (visitor, action) -> acted.getOrPut(action) { HashSet() }.add(visitor) }
+        return acted
+    }
 
     /**
      * 최근 8주 주간 지표와 유입 경로. 방문자별 방문 날짜 집합(TreeSet)을 만들어 두고,
@@ -719,43 +619,20 @@ class MetricsService(
     fun report(today: LocalDate = Kst.today()): Report {
         val first = weekStart(today).minusWeeks((WEEKS - 1).toLong())
         val windowStart = first.minusWeeks(RETURN_WEEKS.toLong())
-        val ex = exclusions.clause()
         return try {
-            val visitorDays = HashMap<String, NavigableSet<LocalDate>>()
-            jdbc.query(
-                "SELECT DISTINCT VISITOR_ID,VISIT_DATE FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?$ex",
-                RowCallbackHandler { r ->
-                    visitorDays.getOrPut(r.getString(1)) { TreeSet() }.add(r.getDate(2).toLocalDate())
-                },
-                windowStart,
-                today,
-            )
+            val visitorDays = visitsByVisitor(windowStart, today)
             val traffic = HashMap<LocalDate, LongArray>()
-            jdbc.query(
-                "SELECT VISIT_DATE,COUNT(*),COUNT(DISTINCT SESSION_ID) FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?$ex GROUP BY VISIT_DATE",
-                RowCallbackHandler { r ->
-                    traffic[r.getDate(1).toLocalDate()] = longArrayOf(r.getLong(2), r.getLong(3))
-                },
-                first,
-                today,
-            )
+            repository.dailyTraffic(first, today).forEach { traffic[it.date] = longArrayOf(it.first, it.second) }
             val actions = HashMap<String, HashMap<String, HashSet<String>>>() // 주 시작일 → 행동 → 방문자
             val subjects = HashMap<String, HashMap<String, HashSet<String>>>() // 주 시작일 → 방문자 → 본 공고
             val counts = HashMap<String, HashMap<String, Long>>()
-            jdbc.query(
-                "SELECT VISITOR_ID,ACTION_NAME,SUBJECT_ID,VISIT_DATE FROM TB_USAGE_EVENT WHERE VISIT_DATE BETWEEN ? AND ? AND ACTION_NAME IN ('detail_view','favorite_add','share')$ex",
-                RowCallbackHandler { r ->
-                    val week = weekStart(r.getDate(4).toLocalDate()).toString()
-                    val visitor = r.getString(1)
-                    val action = r.getString(2)
-                    actions.getOrPut(week) { HashMap() }.getOrPut(action) { HashSet() }.add(visitor)
-                    counts.getOrPut(week) { HashMap() }.merge(action, 1L, Long::plus)
-                    if (action == "detail_view")
-                        subjects.getOrPut(week) { HashMap() }.getOrPut(visitor) { HashSet() }.add(r.getString(3))
-                },
-                first,
-                today,
-            )
+            repository.actions(first, today, listOf("detail_view", "favorite_add", "share")).forEach { a ->
+                val week = weekStart(a.date).toString()
+                actions.getOrPut(week) { HashMap() }.getOrPut(a.action) { HashSet() }.add(a.visitor)
+                counts.getOrPut(week) { HashMap() }.merge(a.action, 1L, Long::plus)
+                if (a.action == "detail_view")
+                    subjects.getOrPut(week) { HashMap() }.getOrPut(a.visitor) { HashSet() }.add(a.subject)
+            }
             val weeks =
                 (0 until WEEKS).map { i ->
                     val start = weekStart(today).minusWeeks(i.toLong())
@@ -796,7 +673,7 @@ class MetricsService(
                         c["share"] ?: 0,
                     )
                 }
-            val (sources, total, notice) = sources(today, ex)
+            val (sources, total, notice) = sources(today)
             Report(weeks, sources, total, notice, null)
         } catch (failure: DataAccessException) {
             Report(
@@ -813,43 +690,25 @@ class MetricsService(
      * 최근 28일 유입 경로. 리퍼러 도메인별 세션 수를 sourceLabel로 묶고, 리퍼러가 없는 세션은 '직접 방문·알 수 없음'으로 센다.
      * 반환: (경로 목록, 전체 세션 수, 안내 문구).
      */
-    private fun sources(today: LocalDate, ex: String): Triple<List<Source>, Long, String?> {
+    private fun sources(today: LocalDate): Triple<List<Source>, Long, String?> {
         val start = today.minusDays(27)
-        return try {
-            val total =
-                jdbc.queryForObject(
-                    "SELECT COUNT(DISTINCT SESSION_ID) FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ?$ex",
-                    Long::class.java,
-                    start,
-                    today,
-                ) ?: 0L
-            val byLabel = LinkedHashMap<String, Long>()
-            val hosts = HashMap<String, String>()
-            for (row in
-                jdbc.queryForList(
-                    "SELECT REFERRER_HOST,COUNT(DISTINCT SESSION_ID) AS SESSIONS FROM TB_PAGE_VIEW WHERE VISIT_DATE BETWEEN ? AND ? AND REFERRER_HOST IS NOT NULL$ex GROUP BY REFERRER_HOST",
-                    start,
-                    today,
-                )) {
-                val host = row["REFERRER_HOST"].toString()
-                val label = sourceLabel(host)
-                byLabel.merge(label, (row["SESSIONS"] as Number).toLong(), Long::plus)
-                hosts.merge(label, host) { a, b -> if (a.length <= b.length) a else b }
-            }
-            byLabel["직접 방문·알 수 없음"] = maxOf(0, total - byLabel.values.sum())
-            val denominator = maxOf(1, total)
-            Triple(
-                byLabel.entries
-                    .sortedByDescending { it.value }
-                    .map {
-                        Source(it.key, hosts[it.key] ?: "", it.value, (it.value * 100.0 / denominator).roundToLong())
-                    },
-                total,
-                null,
-            )
-        } catch (missing: BadSqlGrammarException) {
-            Triple(emptyList(), 0L, "유입 경로 컬럼(REFERRER_HOST)이 아직 없습니다. database.sql 10번을 적용하면 이후 방문부터 집계됩니다.")
+        val total = repository.sessions(start, today)
+        val byLabel = LinkedHashMap<String, Long>()
+        val hosts = HashMap<String, String>()
+        for ((host, sessions) in repository.sessionsByReferrer(start, today)) {
+            val label = sourceLabel(host)
+            byLabel.merge(label, sessions, Long::plus)
+            hosts.merge(label, host) { a, b -> if (a.length <= b.length) a else b }
         }
+        byLabel["직접 방문·알 수 없음"] = maxOf(0, total - byLabel.values.sum())
+        val denominator = maxOf(1, total)
+        return Triple(
+            byLabel.entries
+                .sortedByDescending { it.value }
+                .map { Source(it.key, hosts[it.key] ?: "", it.value, (it.value * 100.0 / denominator).roundToLong()) },
+            total,
+            null,
+        )
     }
 
     companion object {
@@ -942,15 +801,6 @@ class MetricsService(
 
         fun isHost(host: String, domain: String) = host == domain || host.endsWith(".$domain")
 
-        /** 재방문 지표에서 공고 키의 당첨자 발표일을 읽을 상세 테이블(고정 목록). */
-        val DETAIL_TABLES =
-            mapOf(
-                "apt" to "TB_APT_LTTOT_PBLANC_DETAIL",
-                "urban" to "TB_URBTY_OFCTL_LTTOT_PBLANC_DETAIL",
-                "remaining" to "TB_REMNDR_LTTOT_PBLANC_DETAIL",
-                "public-rental" to "TB_PBL_PVT_RENT_LTTOT_PBLANC_DETAIL",
-                "optional" to "TB_OPT_LTTOT_PBLANC_DETAIL",
-            )
         /** 웹 trackAction('push_open', 'tool/push-…')의 알림 종류 이름. */
         val PUSH_OPEN_NAMES =
             mapOf(

@@ -9,6 +9,15 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  jpa:
+    # 화면을 그리는 동안 DB 연결을 붙잡지 않는다. 엔티티는 저장소에서 필요한 값만 읽어 화면용 객체로 바꾼다.
+    open-in-view: false
+    hibernate:
+      # 테이블은 API·스케줄러와 database.sql이 관리한다. 관리자 앱은 테이블을 만들거나 바꾸지 않는다.
+      ddl-auto: none
+      naming:
+        # 엔티티의 @Table·@Column 이름(대문자)을 그대로 쓴다. 운영 MariaDB(리눅스)는 테이블 이름의 대소문자를 구분한다.
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
   # 템플릿을 한 번 읽으면 메모리에 둔다(운영용). 화면을 고치며 바로 보려면 로컬에서 false로 바꾼다.
   thymeleaf:
     cache: true
@@ -59,3 +68,5 @@ toady:
 logging:
   level:
     com.toady.admin: INFO
+    # 실행되는 SQL을 보려면 로컬에서 DEBUG로 바꾼다(운영은 끈다).
+    org.hibernate.SQL: ${LOG_LEVEL_HIBERNATE_SQL:OFF}

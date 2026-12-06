@@ -2,11 +2,7 @@ package com.toady.admin.insights
 
 import com.toady.admin.Kst
 import com.toady.admin.announcements.AnnouncementService
-import com.toady.admin.metrics.ExclusionService
-import java.sql.Date
-import java.sql.Timestamp
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 
 /**
@@ -19,18 +15,27 @@ import org.springframework.stereotype.Service
 // @Service: 업무 로직 빈.
 @Service
 class InsightService(
-    private val jdbc: JdbcTemplate,
+    private val repository: InsightRepository,
     private val announcements: AnnouncementService,
-    private val exclusions: ExclusionService,
 ) {
-    data class Term(val term: String, val hits: Long)
+    data class Term(
+        val term: String,
+        val hits: Long,
+    )
 
-    data class Shared(val id: String, val name: String?, val shares: Long) {
+    data class Shared(
+        val id: String,
+        val name: String?,
+        val shares: Long,
+    ) {
         val adminPath
             get() = if (id.startsWith("tool/")) null else "/admin/announcements/$id"
     }
 
-    data class Inflow(val host: String, val sessions: Long)
+    data class Inflow(
+        val host: String,
+        val sessions: Long,
+    )
 
     data class Story(
         val id: String,
@@ -60,38 +65,28 @@ class InsightService(
 
     /**
      * 최근 days일 지표를 모은다. 항목마다 따로 try로 감싸 하나가 실패해도 나머지는 보인다.
-     * 메신저 유입은 SQL로 상위 50개 사이트를 받은 뒤 isMessenger(MESSENGERS 목록, 하위 도메인 포함)에 맞는 것만 남긴다. 검색 엔진은 넣지 않는다.
+     * 메신저 유입은 DB에서 상위 50개 사이트를 받은 뒤 isMessenger(MESSENGERS 목록, 하위 도메인 포함)에 맞는 것만 남긴다. 검색 엔진은 넣지 않는다.
      */
-    fun report(days: Int, excludeTest: Boolean): Report {
+    fun report(
+        days: Int,
+        excludeTest: Boolean,
+    ): Report {
         val since = Kst.today().minusDays(days.toLong() - 1)
-        val ex = exclusions.clause()
         val terms =
             try {
-                jdbc.query(
-                    "SELECT TERM, SUM(HITS) H FROM TB_SEARCH_STAT WHERE STAT_DATE>=? GROUP BY TERM ORDER BY H DESC, TERM LIMIT 20",
-                    { r, _ -> Term(r.getString(1), r.getLong(2)) },
-                    Date.valueOf(since),
-                )
+                repository.terms(since, false, 20).map { Term(it.first, it.second) }
             } catch (missing: DataAccessException) {
                 null
             }
         val empty =
             try {
-                jdbc.query(
-                    "SELECT TERM, SUM(HITS) H FROM TB_SEARCH_STAT WHERE STAT_DATE>=? AND EMPTY_YN='Y' GROUP BY TERM ORDER BY H DESC, TERM LIMIT 20",
-                    { r, _ -> Term(r.getString(1), r.getLong(2)) },
-                    Date.valueOf(since),
-                )
+                repository.terms(since, true, 20).map { Term(it.first, it.second) }
             } catch (missing: DataAccessException) {
                 null
             }
         val shareRows =
             try {
-                jdbc.query(
-                    "SELECT SUBJECT_ID, COUNT(*) C FROM TB_USAGE_EVENT WHERE ACTION_NAME='share' AND VISIT_DATE>=?$ex GROUP BY SUBJECT_ID ORDER BY C DESC LIMIT 20",
-                    { r, _ -> r.getString(1) to r.getLong(2) },
-                    Date.valueOf(since),
-                )
+                repository.shares(since, 20)
             } catch (missing: DataAccessException) {
                 null
             }
@@ -104,23 +99,13 @@ class InsightService(
         val shares = shareRows?.map { (id, count) -> Shared(id, names[id] ?: TOOLS[id], count) }
         val shareTotal =
             try {
-                jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM TB_USAGE_EVENT WHERE ACTION_NAME='share' AND VISIT_DATE>=?$ex",
-                    Long::class.java,
-                    Date.valueOf(since),
-                )
+                repository.shareTotal(since)
             } catch (missing: DataAccessException) {
                 null
             }
         val inflow =
             try {
-                jdbc
-                    .query(
-                        "SELECT REFERRER_HOST, COUNT(DISTINCT SESSION_ID) C FROM TB_PAGE_VIEW WHERE VISIT_DATE>=? AND REFERRER_HOST IS NOT NULL$ex GROUP BY REFERRER_HOST ORDER BY C DESC LIMIT 50",
-                        { r, _ -> Inflow(r.getString(1), r.getLong(2)) },
-                        Date.valueOf(since),
-                    )
-                    .filter { isMessenger(it.host) }
+                repository.inflow(since, 50).map { Inflow(it.first, it.second) }.filter { isMessenger(it.host) }
             } catch (missing: DataAccessException) {
                 null
             }
@@ -132,12 +117,11 @@ class InsightService(
      * 단지별 이야기: 원글·답글 수, 글쓴이 수, 원글에 첫 답글이 달리기까지 걸린 시간(중앙값, 분), 신고 수.
      * 합계는 단지별 값을 다시 모으지 않고 전체 글에서 따로 센다(여러 단지에 쓴 사람은 한 번, 첫 답글 중앙값은 모든 원글 기준).
      */
-    private fun stories(since: java.time.LocalDate, excludeTest: Boolean): Pair<List<Story>, Story?> {
-        // 테스트 계정(이메일이 .test로 끝남)이 쓴 글을 뺀다. 중앙값은 정렬한 목록의 가운데 값으로 구한다.
-        val testFilter =
-            if (excludeTest)
-                " AND C.CREATE_USER_SEQ NOT IN (SELECT USER_SEQ FROM TB_USER WHERE USER_EMAIL LIKE '%.test')"
-            else ""
+    private fun stories(
+        since: java.time.LocalDate,
+        excludeTest: Boolean,
+    ): Pair<List<Story>, Story?> {
+        // 테스트 계정(이메일이 .test로 끝남)이 쓴 글은 excludeTest일 때 뺀다. 중앙값은 정렬한 목록의 가운데 값으로 구한다.
         data class Row(
             val id: String,
             val seq: Long,
@@ -145,37 +129,20 @@ class InsightService(
             val user: Long,
             val at: java.time.LocalDateTime?,
         )
+        val from = since.atStartOfDay()
         val rows =
             try {
-                jdbc.query(
-                    "SELECT C.ANNOUNCEMENT_TYPE, C.HOUSE_MANAGE_NO, C.PBLANC_NO, C.COMMENT_SEQ, C.PARENT_COMMENT_SEQ, C.CREATE_USER_SEQ, C.REG_DT FROM TB_LTTOT_PBLANC_COMMENT C" +
-                        " WHERE C.DELETE_YN='N' AND C.REG_DT>=?$testFilter",
-                    { r, _ ->
-                        val parent = r.getLong(5).let { if (r.wasNull()) null else it }
-                        Row(
-                            "${r.getString(1).lowercase().replace('_', '-')}/${r.getString(2)}/${r.getString(3)}",
-                            r.getLong(4),
-                            parent,
-                            r.getLong(6),
-                            r.getTimestamp(7)?.toLocalDateTime(),
-                        )
-                    },
-                    Timestamp.valueOf(since.atStartOfDay()),
-                )
+                repository.stories(from, excludeTest).map {
+                    Row("${it.type.lowercase().replace('_', '-')}/${it.house}/${it.notice}", it.seq, it.parent, it.user, it.at)
+                }
             } catch (missing: DataAccessException) {
                 return emptyList<Story>() to null
             }
         val reports =
             try {
-                val map = HashMap<Long, Long>()
-                jdbc.query(
-                    "SELECT TARGET_SEQ, COUNT(*) FROM TB_USER_REPORT WHERE TARGET_TYPE='COMMENT' AND REG_DT>=? GROUP BY TARGET_SEQ",
-                    { r -> map[r.getLong(1)] = r.getLong(2) },
-                    Timestamp.valueOf(since.atStartOfDay()),
-                )
-                map
+                repository.commentReports(from)
             } catch (missing: DataAccessException) {
-                emptyMap<Long, Long>()
+                emptyMap()
             }
         val byId = rows.groupBy { it.id }
         val names = announcements.names(byId.keys.toList())
@@ -193,7 +160,12 @@ class InsightService(
                             .mapNotNull { (parent, replies) ->
                                 val root = bySeq[parent] ?: return@mapNotNull null
                                 val first = replies.mapNotNull { it.at }.minOrNull() ?: return@mapNotNull null
-                                root.at?.let { java.time.Duration.between(it, first).toMinutes().coerceAtLeast(0) }
+                                root.at?.let {
+                                    java.time.Duration
+                                        .between(it, first)
+                                        .toMinutes()
+                                        .coerceAtLeast(0)
+                                }
                             }
                     allFirstReplies += firstReply
                     Story(
@@ -201,24 +173,33 @@ class InsightService(
                         names[id],
                         roots.size.toLong(),
                         (list.size - roots.size).toLong(),
-                        list.map { it.user }.distinct().size.toLong(),
+                        list
+                            .map { it.user }
+                            .distinct()
+                            .size
+                            .toLong(),
                         median(firstReply),
                         list.sumOf { reports[it.seq] ?: 0L },
                     )
-                }
-                .sortedByDescending { it.roots + it.replies }
+                }.sortedByDescending { it.roots + it.replies }
         val totals =
-            if (stories.isEmpty()) null
-            else
+            if (stories.isEmpty()) {
+                null
+            } else {
                 Story(
                     "",
                     null,
                     stories.sumOf { it.roots },
                     stories.sumOf { it.replies },
-                    rows.map { it.user }.distinct().size.toLong(),
+                    rows
+                        .map { it.user }
+                        .distinct()
+                        .size
+                        .toLong(),
                     median(allFirstReplies),
                     stories.sumOf { it.reports },
                 )
+            }
         return stories to totals
     }
 
@@ -245,8 +226,7 @@ class InsightService(
             )
 
         /** 메신저·SNS 유입인지. 부분 문자열이 아니라 도메인·하위 도메인으로만 판별한다(search.naver.com·search.daum.net 같은 검색은 빠진다). */
-        fun isMessenger(host: String): Boolean =
-            host.lowercase().let { h -> MESSENGERS.any { h == it || h.endsWith(".$it") } }
+        fun isMessenger(host: String): Boolean = host.lowercase().let { h -> MESSENGERS.any { h == it || h.endsWith(".$it") } }
 
         val TOOLS = mapOf("tool/score" to "가점 계산기", "tool/match" to "맞춤 청약", "tool/weekly" to "이번 주 청약")
     }

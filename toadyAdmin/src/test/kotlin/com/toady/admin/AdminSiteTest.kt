@@ -48,6 +48,9 @@ class AdminSiteTest {
     @Autowired lateinit var comments: com.toady.admin.comments.CommentService
     @Autowired lateinit var insights: com.toady.admin.insights.InsightService
     @Autowired lateinit var operations: com.toady.admin.operations.OperationsService
+    @Autowired lateinit var queryFactory: com.querydsl.jpa.impl.JPAQueryFactory
+    @Autowired lateinit var entityManager: jakarta.persistence.EntityManager
+    @Autowired lateinit var tableCheck: com.toady.admin.persistence.TableCheck
     private val admin = user("operator").roles("ADMIN")
 
     @BeforeEach
@@ -1154,16 +1157,14 @@ class AdminSiteTest {
         jdbc.update("INSERT INTO TB_APP_SETTING VALUES ('dm.dailyMessages','30','operator',CURRENT_TIMESTAMP)")
         // 관리자 DB 계정에 DELETE 권한이 없을 때(database.sql 34번 미적용)처럼 DELETE만 실패하게 한다.
         val noDelete =
-            object : JdbcTemplate(jdbc.dataSource!!) {
-                override fun update(sql: String, vararg args: Any?): Int =
-                    if (sql.startsWith("DELETE"))
-                        throw org.springframework.dao.PermissionDeniedDataAccessException(
-                            "DELETE command denied",
-                            java.sql.SQLException("denied"),
-                        )
-                    else super.update(sql, *args)
+            object : com.toady.admin.content.ContentRepository(queryFactory, entityManager) {
+                override fun deleteSetting(key: String): Long =
+                    throw org.springframework.dao.PermissionDeniedDataAccessException(
+                        "DELETE command denied",
+                        java.sql.SQLException("denied"),
+                    )
             }
-        val service = com.toady.admin.content.SettingService(noDelete, 400, 100, 0)
+        val service = com.toady.admin.content.SettingService(noDelete, tableCheck, 400, 100, 0)
         val result = service.save("dm.dailyMessages", "", "operator")
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()!!.message!!.contains("database.sql 34번"))
@@ -1536,6 +1537,19 @@ class AdminSiteTest {
         assertEquals(3, comments.hideAllBy(1, "operator"))
         assertEquals(3L, count("SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE DELETE_YN='Y'"))
         assertEquals(3L, count("SELECT COUNT(*) FROM TB_COMMENT_ADMIN_HIDE WHERE ADMIN_NAME='operator'"))
+    }
+
+    @Test
+    fun hidingStillWorksWhenTheHideRecordCannotBeSaved() {
+        // 숨김 기록 저장이 실패해도(권한·제약 오류 등) 숨김은 그대로 반영되고, 기록만 빠진다.
+        jdbc.execute("ALTER TABLE TB_COMMENT_ADMIN_HIDE ADD CONSTRAINT TEST_FAIL_RECORD CHECK (COMMENT_SEQ<>10)")
+        try {
+            assertEquals(2, comments.hide(10, "operator"))
+        } finally {
+            jdbc.execute("ALTER TABLE TB_COMMENT_ADMIN_HIDE DROP CONSTRAINT TEST_FAIL_RECORD")
+        }
+        assertEquals(2L, count("SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE DELETE_YN='Y'"))
+        assertEquals(0L, count("SELECT COUNT(*) FROM TB_COMMENT_ADMIN_HIDE"))
     }
 
     @Test

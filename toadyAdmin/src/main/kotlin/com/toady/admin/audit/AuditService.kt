@@ -1,12 +1,22 @@
 package com.toady.admin.audit
 
+import com.querydsl.core.types.dsl.BooleanExpression
+import com.querydsl.core.types.dsl.Wildcard
+import com.querydsl.jpa.impl.JPAQueryFactory
 import com.toady.admin.Kst
 import com.toady.admin.Page
+import com.toady.admin.entity.AdminAuditEntity
+import com.toady.admin.entity.QAdminAuditEntity
+import com.toady.admin.persistence.QuerydslRepository
+import com.toady.admin.persistence.TableCheck
+import com.toady.admin.persistence.containsText
+import jakarta.persistence.EntityManager
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 /**
@@ -14,10 +24,11 @@ import java.time.LocalDateTime
  * 기록에 실패해도(테이블 미적용 등) 원래 조치는 그대로 두고 로그로만 남긴다. 이력은 고치거나 지우지 않는다.
  * (1년이 지난 이력은 스케줄러의 DataRetentionJob이 지운다.) 호출: 거의 모든 관리자 조치 서비스·컨트롤러.
  */
-// @Service: 업무 로직 빈. 생성자의 JdbcTemplate은 스프링이 넣어 준다.
+// @Service: 업무 로직 빈. 생성자의 저장소는 스프링이 넣어 준다.
 @Service
 class AuditService(
-    private val jdbc: JdbcTemplate,
+    private val repository: AuditRepository,
+    private val tables: TableCheck,
 ) {
     /** 이력 한 줄. actionLabel·targetLabel은 화면에 보일 한국어 이름이다. */
     data class Entry(
@@ -67,14 +78,8 @@ class AuditService(
                 }
     }
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_ADMIN_AUDIT WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). */
+    fun available(): Boolean = tables.exists(QAdminAuditEntity.adminAuditEntity)
 
     /** 기록한다. 긴 값은 잘라 저장한다. */
     fun record(
@@ -87,16 +92,17 @@ class AuditService(
         note: String? = null,
     ) {
         try {
-            jdbc.update(
-                "INSERT INTO TB_ADMIN_AUDIT (ADMIN_NAME, ACTION, TARGET_TYPE, TARGET_ID, BEFORE_VALUE, AFTER_VALUE, NOTE, REG_DT) VALUES (?,?,?,?,?,?,?,?)",
-                admin.take(100),
-                action.take(40),
-                targetType.take(20),
-                targetId.toString().take(120),
-                before?.take(500),
-                after?.take(500),
-                note?.trim()?.take(300)?.ifEmpty { null },
-                Timestamp.valueOf(Kst.now()),
+            repository.record(
+                AdminAuditEntity(
+                    adminName = admin.take(100),
+                    action = action.take(40),
+                    targetType = targetType.take(20),
+                    targetId = targetId.toString().take(120),
+                    beforeValue = before?.take(500),
+                    afterValue = after?.take(500),
+                    note = note?.trim()?.take(300)?.ifEmpty { null },
+                    regDt = Kst.now(),
+                ),
             )
         } catch (failure: DataAccessException) {
             log.warn(
@@ -118,42 +124,17 @@ class AuditService(
         size: Int = PAGE_SIZE,
     ): Page<Entry> {
         if (!available()) return Page(emptyList(), 0, 0, size)
-        val where = StringBuilder(" WHERE 1=1")
-        val args = ArrayList<Any>()
-        targetType
-            ?.takeIf { it in TARGETS }
-            ?.let {
-                where.append(" AND TARGET_TYPE=?")
-                args += it
-            }
-        action
-            ?.takeIf { it in ACTIONS }
-            ?.let {
-                where.append(" AND ACTION=?")
-                args += it
-            }
-        query
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.take(100)
-            ?.let {
-                val like = com.toady.admin.likeContains(it)
-                where.append(" AND (TARGET_ID LIKE ? OR NOTE LIKE ? OR ADMIN_NAME LIKE ?)")
-                args += like
-                args += like
-                args += like
-            }
-        val total =
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_ADMIN_AUDIT$where", Long::class.java, *args.toTypedArray())
-                ?: 0
         val safePage = page.coerceIn(0, 10_000)
-        val items =
-            jdbc.query(
-                "SELECT * FROM TB_ADMIN_AUDIT$where ORDER BY AUDIT_SEQ DESC LIMIT ? OFFSET ?",
-                { r, _ -> row(r) },
-                *(args + size + safePage * size).toTypedArray(),
+        // 목록에 있는 값만 조건으로 쓴다. 검색어는 대상 ID·메모·관리자 이름 부분 일치.
+        val (total, items) =
+            repository.search(
+                targetType?.takeIf { it in TARGETS },
+                action?.takeIf { it in ACTIONS },
+                query?.trim()?.takeIf { it.isNotEmpty() }?.take(100),
+                safePage.toLong() * size,
+                size.toLong(),
             )
-        return Page(items, total, safePage, size)
+        return Page(items.map(::row), total, safePage, size)
     }
 
     /** 한 대상의 최근 이력(회원·공고 상세 화면용). 열람 기록은 빼고 보여 준다. */
@@ -163,30 +144,14 @@ class AuditService(
         limit: Int = 20,
     ): List<Entry> =
         try {
-            jdbc.query(
-                "SELECT * FROM TB_ADMIN_AUDIT WHERE TARGET_TYPE=? AND TARGET_ID=? AND ACTION<>'MEMBER_VIEW' ORDER BY AUDIT_SEQ DESC LIMIT ?",
-                { r, _ -> row(r) },
-                targetType,
-                targetId.toString(),
-                limit,
-            )
+            repository.forTarget(targetType, targetId.toString(), limit.toLong()).map(::row)
         } catch (missing: DataAccessException) {
             emptyList()
         }
 
     /** DB 한 행을 Entry로 바꾼다. */
-    private fun row(r: java.sql.ResultSet) =
-        Entry(
-            r.getLong("AUDIT_SEQ"),
-            r.getString("ADMIN_NAME"),
-            r.getString("ACTION"),
-            r.getString("TARGET_TYPE"),
-            r.getString("TARGET_ID"),
-            r.getString("BEFORE_VALUE"),
-            r.getString("AFTER_VALUE"),
-            r.getString("NOTE"),
-            r.getTimestamp("REG_DT")?.toLocalDateTime(),
-        )
+    private fun row(e: AdminAuditEntity) =
+        Entry(e.auditSeq ?: 0, e.adminName, e.action, e.targetType, e.targetId, e.beforeValue, e.afterValue, e.note, e.regDt)
 
     // ACTIONS·TARGETS: 저장 코드 → 화면 이름. 검색 조건도 이 목록에 있는 값만 받아 SQL에 넣는다.
     companion object {
@@ -252,4 +217,72 @@ class AuditService(
             )
         private val log = LoggerFactory.getLogger(AuditService::class.java)
     }
+}
+
+/** TB_ADMIN_AUDIT 기록·조회. 이력은 추가만 한다. */
+@Repository
+class AuditRepository(
+    query: JPAQueryFactory,
+    em: EntityManager,
+) : QuerydslRepository(query, em) {
+    private val audit = QAdminAuditEntity.adminAuditEntity
+
+    /**
+     * 이력 한 줄을 넣는다. 새 트랜잭션(REQUIRES_NEW)에서 따로 커밋한다:
+     * 기록이 실패해도(테이블 미적용 등) 이미 한 조치의 트랜잭션을 되돌리지 않게 하고, 조치가 되돌려져도 시도 기록은 남긴다.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun record(entry: AdminAuditEntity) {
+        em.persist(entry)
+        em.flush()
+    }
+
+    /** 조건에 맞는 전체 수와 한 페이지(최신순). */
+    fun search(
+        targetType: String?,
+        action: String?,
+        keyword: String?,
+        offset: Long,
+        limit: Long,
+    ): Pair<Long, List<AdminAuditEntity>> {
+        val conditions: Array<BooleanExpression?> =
+            arrayOf(
+                targetType?.let(audit.targetType::eq),
+                action?.let(audit.action::eq),
+                keyword?.let {
+                    audit.targetId
+                        .containsText(it)
+                        .or(audit.note.containsText(it))
+                        .or(audit.adminName.containsText(it))
+                },
+            )
+        val total =
+            query
+                .select(Wildcard.count)
+                .from(audit)
+                .where(*conditions)
+                .fetchOne() ?: 0L
+        val items =
+            query
+                .selectFrom(audit)
+                .where(*conditions)
+                .orderBy(audit.auditSeq.desc())
+                .offset(offset)
+                .limit(limit)
+                .fetch()
+        return total to items
+    }
+
+    /** 한 대상의 최근 이력. 회원 상세 열람 기록은 뺀다. */
+    fun forTarget(
+        targetType: String,
+        targetId: String,
+        limit: Long,
+    ): List<AdminAuditEntity> =
+        query
+            .selectFrom(audit)
+            .where(audit.targetType.eq(targetType), audit.targetId.eq(targetId), audit.action.ne("MEMBER_VIEW"))
+            .orderBy(audit.auditSeq.desc())
+            .limit(limit)
+            .fetch()
 }

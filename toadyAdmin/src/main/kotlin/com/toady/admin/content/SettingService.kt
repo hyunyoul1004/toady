@@ -1,12 +1,12 @@
 package com.toady.admin.content
 
 import com.toady.admin.Kst
+import com.toady.admin.entity.QAppSettingEntity
+import com.toady.admin.persistence.TableCheck
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -18,7 +18,8 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈. 생성자 매개변수의 @Value로 application.yml의 toady.mail.* 값을 받는다.
 @Service
 class SettingService(
-    private val jdbc: JdbcTemplate,
+    private val repository: ContentRepository,
+    private val tables: TableCheck,
     @Value("\${toady.mail.rolling-limit:400}") private val envMailLimit: Int,
     @Value("\${toady.mail.auth-reserve:100}") private val envAuthReserve: Int,
     @Value("\${toady.mail.signup-limit:0}") private val envSignupLimit: Int,
@@ -49,22 +50,14 @@ class SettingService(
         val fromSettings: Boolean,
     )
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_APP_SETTING WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
+    fun available(): Boolean = tables.exists(QAppSettingEntity.appSettingEntity)
 
     /** 정의된 모든 설정과 DB에 저장된 값. 저장 값이 없으면 value가 null(환경변수 기본값 사용)이다. */
     fun list(): List<Item> {
         val rows = HashMap<String, Triple<String, String, LocalDateTime?>>()
         try {
-            jdbc.query("SELECT SETTING_KEY, SETTING_VALUE, ADMIN_NAME, UPDATE_DT FROM TB_APP_SETTING") { r ->
-                rows[r.getString(1)] = Triple(r.getString(2), r.getString(3), r.getTimestamp(4)?.toLocalDateTime())
-            }
+            repository.settings().forEach { rows[it.settingKey] = Triple(it.settingValue, it.adminName, it.updateDt) }
         } catch (missing: DataAccessException) {}
         return DEFINITIONS.map { def -> rows[def.key].let { Item(def, it?.first, it?.second, it?.third) } }
     }
@@ -139,27 +132,10 @@ class SettingService(
         }
         return try {
             if (normalized == null) {
-                jdbc.update("DELETE FROM TB_APP_SETTING WHERE SETTING_KEY=?", key)
+                repository.deleteSetting(key)
             } else {
-                val now = Timestamp.valueOf(Kst.now())
-                // UPDATE가 0행이면 처음 저장하는 키라 INSERT한다.
-                if (
-                    jdbc.update(
-                        "UPDATE TB_APP_SETTING SET SETTING_VALUE=?, ADMIN_NAME=?, UPDATE_DT=? WHERE SETTING_KEY=?",
-                        normalized,
-                        admin.take(100),
-                        now,
-                        key,
-                    ) == 0
-                ) {
-                    jdbc.update(
-                        "INSERT INTO TB_APP_SETTING (SETTING_KEY, SETTING_VALUE, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?)",
-                        key,
-                        normalized,
-                        admin.take(100),
-                        now,
-                    )
-                }
+                // 행이 있으면 값을 바꾸고, 처음 저장하는 키면 새로 넣는다.
+                repository.saveSetting(key, normalized, admin.take(100), Kst.now())
             }
             Result.success(before)
         } catch (failure: DataAccessException) {

@@ -1,10 +1,11 @@
 package com.toady.admin.content
 
 import com.toady.admin.Kst
+import com.toady.admin.entity.QSiteNoticeEntity
+import com.toady.admin.entity.SiteNoticeEntity
+import com.toady.admin.persistence.TableCheck
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -14,7 +15,8 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class NoticeService(
-    private val jdbc: JdbcTemplate,
+    private val repository: ContentRepository,
+    private val tables: TableCheck,
 ) {
     /** 공지 한 건. live·stateLabel은 지금 시각(한국시간)으로 노출 상태를 계산한다. */
     data class Notice(
@@ -46,30 +48,24 @@ class NoticeService(
                 }
     }
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_SITE_NOTICE WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
+    fun available(): Boolean = tables.exists(QSiteNoticeEntity.siteNoticeEntity)
 
     fun list(): List<Notice> =
         try {
-            jdbc.query("SELECT * FROM TB_SITE_NOTICE ORDER BY NOTICE_SEQ DESC LIMIT 100") { r, _ ->
+            repository.notices(100).map {
                 Notice(
-                    r.getLong("NOTICE_SEQ"),
-                    r.getString("MESSAGE"),
-                    r.getString("LINK_URL"),
-                    r.getString("LINK_LABEL"),
-                    r.getString("PLACEMENT"),
-                    r.getString("LEVEL"),
-                    r.getTimestamp("START_DT")?.toLocalDateTime(),
-                    r.getTimestamp("END_DT")?.toLocalDateTime(),
-                    r.getString("USE_YN") == "Y",
-                    r.getString("ADMIN_NAME"),
-                    r.getTimestamp("UPDATE_DT")?.toLocalDateTime(),
+                    it.noticeSeq ?: 0,
+                    it.message,
+                    it.linkUrl,
+                    it.linkLabel,
+                    it.placement,
+                    it.level,
+                    it.startDt,
+                    it.endDt,
+                    it.enabled,
+                    it.adminName,
+                    it.updateDt,
                 )
             }
         } catch (missing: DataAccessException) {
@@ -93,17 +89,19 @@ class NoticeService(
         if (url != null && !SAFE_LINK.matches(url)) return "링크는 /로 시작하는 사이트 안 경로나 https 주소만 쓸 수 있습니다."
         if (!end.isAfter(start)) return "끝나는 시각이 시작 시각보다 뒤여야 합니다."
         if (!available()) return "공지 테이블이 없습니다. database.sql 27번과 관리자 계정 권한을 적용하세요."
-        jdbc.update(
-            "INSERT INTO TB_SITE_NOTICE (MESSAGE, LINK_URL, LINK_LABEL, PLACEMENT, LEVEL, START_DT, END_DT, USE_YN, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?,?,?,?,'Y',?,?)",
-            text,
-            url,
-            linkLabel.trim().take(30).ifEmpty { null },
-            if (placement == "HOME") "HOME" else "ALL",
-            if (level == "WARN") "WARN" else "INFO",
-            Timestamp.valueOf(start),
-            Timestamp.valueOf(end),
-            admin.take(100),
-            Timestamp.valueOf(Kst.now()),
+        repository.insert(
+            SiteNoticeEntity(
+                message = text,
+                linkUrl = url,
+                linkLabel = linkLabel.trim().take(30).ifEmpty { null },
+                placement = if (placement == "HOME") "HOME" else "ALL",
+                level = if (level == "WARN") "WARN" else "INFO",
+                startDt = start,
+                endDt = end,
+                enabled = true,
+                adminName = admin.take(100),
+                updateDt = Kst.now(),
+            ),
         )
         return null
     }
@@ -115,20 +113,14 @@ class NoticeService(
         admin: String,
     ): Boolean =
         try {
-            jdbc.update(
-                "UPDATE TB_SITE_NOTICE SET USE_YN=?, ADMIN_NAME=?, UPDATE_DT=? WHERE NOTICE_SEQ=?",
-                if (enabled) "Y" else "N",
-                admin.take(100),
-                Timestamp.valueOf(Kst.now()),
-                seq,
-            ) > 0
+            repository.setNoticeEnabled(seq, enabled, admin.take(100), Kst.now()) > 0
         } catch (missing: DataAccessException) {
             false
         }
 
     fun delete(seq: Long): Boolean =
         try {
-            jdbc.update("DELETE FROM TB_SITE_NOTICE WHERE NOTICE_SEQ=?", seq) > 0
+            repository.deleteNotice(seq) > 0
         } catch (missing: DataAccessException) {
             false
         }

@@ -1,11 +1,17 @@
 package com.toady.admin.moderation
 
+import com.querydsl.jpa.impl.JPAQueryFactory
 import com.toady.admin.Kst
+import com.toady.admin.entity.ModerationRuleEntity
+import com.toady.admin.entity.QModerationRuleEntity
+import com.toady.admin.persistence.QuerydslRepository
+import com.toady.admin.persistence.TableCheck
+import jakarta.persistence.EntityManager
 import org.springframework.dao.DataAccessException
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -17,7 +23,8 @@ import java.util.Locale
 // @Service: 업무 로직 빈.
 @Service
 class RuleService(
-    private val jdbc: JdbcTemplate,
+    private val repository: RuleRepository,
+    private val tables: TableCheck,
 ) {
     data class Rule(
         val seq: Long,
@@ -44,32 +51,14 @@ class RuleService(
         UNAVAILABLE,
     }
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_MODERATION_RULE WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). */
+    fun available(): Boolean = tables.exists(QModerationRuleEntity.moderationRuleEntity)
 
     fun list(): List<Rule> =
         try {
-            jdbc.query(
-                "SELECT * FROM TB_MODERATION_RULE ORDER BY USE_YN DESC, RULE_SEQ DESC",
-                { r, _ ->
-                    Rule(
-                        r.getLong("RULE_SEQ"),
-                        r.getString("PATTERN"),
-                        r.getString("SCOPE"),
-                        r.getString("ACTION"),
-                        r.getString("USE_YN") == "Y",
-                        r.getString("NOTE"),
-                        r.getString("ADMIN_NAME"),
-                        r.getTimestamp("UPDATE_DT")?.toLocalDateTime(),
-                    )
-                },
-            )
+            repository.all().map {
+                Rule(it.ruleSeq ?: 0, it.pattern, it.scope, it.action, it.enabled, it.note, it.adminName, it.updateDt)
+            }
         } catch (missing: DataAccessException) {
             emptyList()
         }
@@ -91,20 +80,22 @@ class RuleService(
         }
         if (!available()) return Outcome.UNAVAILABLE to null
         if (list().any { normalize(it.pattern) == compact && it.scope == scope }) return Outcome.DUPLICATE to null
-        val now = Timestamp.valueOf(Kst.now())
+        val now = Kst.now()
         return try {
-            jdbc.update(
-                "INSERT INTO TB_MODERATION_RULE (PATTERN, SCOPE, ACTION, USE_YN, NOTE, ADMIN_NAME, REG_DT, UPDATE_DT) VALUES (?,?,?,'Y',?,?,?,?)",
-                text,
-                scope,
-                action,
-                note.trim().take(200).ifEmpty { null },
-                admin.take(100),
-                now,
-                now,
+            repository.insert(
+                ModerationRuleEntity(
+                    pattern = text,
+                    scope = scope,
+                    action = action,
+                    enabled = true,
+                    note = note.trim().take(200).ifEmpty { null },
+                    adminName = admin.take(100),
+                    regDt = now,
+                    updateDt = now,
+                ),
             )
             Outcome.ADDED to list().firstOrNull { it.pattern == text && it.scope == scope }
-        } catch (duplicate: DuplicateKeyException) {
+        } catch (duplicate: DataIntegrityViolationException) {
             Outcome.DUPLICATE to null
         }
     }
@@ -116,21 +107,14 @@ class RuleService(
         admin: String,
     ): Boolean =
         try {
-            jdbc.update(
-                "UPDATE TB_MODERATION_RULE SET USE_YN=?, ADMIN_NAME=?, UPDATE_DT=? WHERE RULE_SEQ=? AND USE_YN<>?",
-                if (enabled) "Y" else "N",
-                admin.take(100),
-                Timestamp.valueOf(Kst.now()),
-                seq,
-                if (enabled) "Y" else "N",
-            ) > 0
+            repository.setEnabled(seq, enabled, admin.take(100), Kst.now()) > 0
         } catch (missing: DataAccessException) {
             false
         }
 
     fun delete(seq: Long): Boolean =
         try {
-            jdbc.update("DELETE FROM TB_MODERATION_RULE WHERE RULE_SEQ=?", seq) > 0
+            repository.delete(seq) > 0
         } catch (missing: DataAccessException) {
             false
         }
@@ -149,4 +133,35 @@ class RuleService(
         /** 띄어쓰기·줄바꿈·대소문자를 무시한다(API ModerationRules.normalize와 같아야 한다). */
         fun normalize(text: String?): String = (text ?: "").lowercase(Locale.ROOT).replace(Regex("\\s+"), "")
     }
+}
+
+/** TB_MODERATION_RULE 조회·변경. */
+@Repository
+class RuleRepository(
+    query: JPAQueryFactory,
+    em: EntityManager,
+) : QuerydslRepository(query, em) {
+    private val rule = QModerationRuleEntity.moderationRuleEntity
+
+    /** 사용 중인 것 먼저, 최근 추가한 것 먼저. */
+    fun all(): List<ModerationRuleEntity> = query.selectFrom(rule).orderBy(rule.enabled.desc(), rule.ruleSeq.desc()).fetch()
+
+    /** 사용 켬·끔. 이미 같은 상태면 바꾸지 않는다. 바뀐 행 수. */
+    @Transactional
+    fun setEnabled(
+        seq: Long,
+        enabled: Boolean,
+        admin: String,
+        now: LocalDateTime,
+    ): Long =
+        query
+            .update(rule)
+            .set(rule.enabled, enabled)
+            .set(rule.adminName, admin)
+            .set(rule.updateDt, now)
+            .where(rule.ruleSeq.eq(seq), rule.enabled.ne(enabled))
+            .execute()
+
+    @Transactional
+    fun delete(seq: Long): Long = query.delete(rule).where(rule.ruleSeq.eq(seq)).execute()
 }

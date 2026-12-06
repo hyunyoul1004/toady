@@ -3,12 +3,9 @@ package com.toady.admin.members
 import com.toady.admin.Kst
 import com.toady.admin.Page
 import com.toady.admin.announcements.AnnouncementService
-import com.toady.admin.likeContains
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -20,7 +17,7 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class MemberService(
-    private val jdbc: JdbcTemplate,
+    private val repository: MemberRepository,
     private val announcements: AnnouncementService,
 ) {
     /** 관심 공고 한 줄. 회원의 비공개 메모는 관리자 화면에도 보여 주지 않는다. */
@@ -48,25 +45,13 @@ class MemberService(
     /** 회원 한 명의 상세. 기본 정보는 search를 회원 번호 조건으로 재사용해 같은 모양으로 얻는다. */
     fun detail(seq: Long): Detail? {
         val member = search(null, null, 0, 1, seq).items.firstOrNull() ?: return null
-        val updated =
-            jdbc
-                .queryForObject("SELECT UPDATE_DT FROM TB_USER WHERE USER_SEQ=?", Timestamp::class.java, seq)
-                ?.toLocalDateTime()
+        val updated = repository.find(seq)?.updateDt
         val favorites =
             try {
                 val rows =
-                    jdbc.query(
-                        "SELECT ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, STAGE, REG_DT FROM TB_FAVORITE WHERE USER_SEQ=? ORDER BY REG_DT DESC",
-                        { r, _ ->
-                            Favorite(
-                                "${r.getString(1)}/${r.getString(2)}/${r.getString(3)}",
-                                null,
-                                r.getInt(4),
-                                r.getTimestamp(5)?.toLocalDateTime(),
-                            )
-                        },
-                        seq,
-                    )
+                    repository.favorites(seq).map {
+                        Favorite("${it.announcementType}/${it.houseManageNo}/${it.pblancNo}", null, it.stage, it.regDt)
+                    }
                 val names = announcements.names(rows.map { it.id })
                 rows.map { it.copy(houseNm = names[it.id]) }
             } catch (missing: DataAccessException) {
@@ -74,7 +59,7 @@ class MemberService(
             }
         val push =
             try {
-                jdbc.queryForObject("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE USER_SEQ=?", Long::class.java, seq)
+                repository.pushSubscriptions(seq)
             } catch (missing: DataAccessException) {
                 null
             }
@@ -112,57 +97,30 @@ class MemberService(
         size: Int = PAGE_SIZE,
         seq: Long? = null,
     ): Page<Member> {
-        val where = StringBuilder(" WHERE 1=1")
-        val args = ArrayList<Any>()
-        seq?.let {
-            where.append(" AND U.USER_SEQ=?")
-            args += it
-        }
-        query
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.take(100)
-            ?.let {
-                val like = likeContains(it)
-                where.append(" AND (U.USER_EMAIL LIKE ? OR U.USER_NIC_NAME LIKE ?)")
-                args += like
-                args += like
-            }
-        when (filter) {
-            "certified" -> where.append(" AND U.EMAIL_CERTIFY_YN='Y' AND U.WITHDRAWAL_YN='N' AND U.LOCK_YN='N'")
-            "unverified" -> where.append(" AND U.EMAIL_CERTIFY_YN<>'Y' AND U.WITHDRAWAL_YN='N'")
-            "locked" -> where.append(" AND U.LOCK_YN='Y'")
-            "withdrawn" -> where.append(" AND U.WITHDRAWAL_YN='Y'")
-        }
-        val total =
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_USER U$where", Long::class.java, *args.toTypedArray()) ?: 0
         val safePage = page.coerceIn(0, 10_000)
-        // 관심 공고 수·이야기 수는 회원마다 하위 쿼리로 센다(한 페이지 30명이라 부담이 적다).
-        val items =
-            jdbc.query(
-                """
-                SELECT U.USER_SEQ,U.USER_EMAIL,U.USER_NIC_NAME,U.EMAIL_CERTIFY_YN,U.LOCK_YN,U.WITHDRAWAL_YN,U.CREATE_DT,U.LOCK_DT,
-                  (SELECT COUNT(*) FROM TB_FAVORITE F WHERE F.USER_SEQ=U.USER_SEQ) AS FAVORITES,
-                  (SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT C WHERE C.CREATE_USER_SEQ=U.USER_SEQ AND C.DELETE_YN='N') AS COMMENTS
-                FROM TB_USER U$where ORDER BY U.USER_SEQ DESC LIMIT ? OFFSET ?
-
-                """.trimIndent(),
-                { r, _ ->
-                    Member(
-                        r.getLong("USER_SEQ"),
-                        r.getString("USER_EMAIL"),
-                        r.getString("USER_NIC_NAME"),
-                        r.getString("EMAIL_CERTIFY_YN") == "Y",
-                        r.getString("LOCK_YN") == "Y",
-                        r.getString("WITHDRAWAL_YN") == "Y",
-                        r.getTimestamp("CREATE_DT")?.toLocalDateTime(),
-                        r.getTimestamp("LOCK_DT")?.toLocalDateTime(),
-                        r.getLong("FAVORITES"),
-                        r.getLong("COMMENTS"),
-                    )
-                },
-                *(args + size + safePage * size).toTypedArray(),
+        val (total, rows) =
+            repository.search(
+                query?.trim()?.takeIf { it.isNotEmpty() }?.take(100),
+                filter,
+                seq,
+                safePage.toLong() * size,
+                size.toLong(),
             )
+        val items =
+            rows.map { (u, favorites, comments) ->
+                Member(
+                    u.userSeq,
+                    u.userEmail,
+                    u.userNicName,
+                    u.emailCertified,
+                    u.locked,
+                    u.withdrawn,
+                    u.createDt,
+                    u.lockDt,
+                    favorites,
+                    comments,
+                )
+            }
         return Page(items, total, safePage, size)
     }
 
@@ -172,17 +130,9 @@ class MemberService(
         locked: Boolean,
         admin: String,
     ): Boolean {
-        val changed =
-            jdbc.update(
-                "UPDATE TB_USER SET LOCK_YN=?, LOCK_DT=?, UPDATE_DT=? WHERE USER_SEQ=? AND WITHDRAWAL_YN='N' AND LOCK_YN<>?",
-                if (locked) "Y" else "N",
-                if (locked) Timestamp.valueOf(Kst.now()) else null,
-                Timestamp.valueOf(Kst.now()),
-                seq,
-                if (locked) "Y" else "N",
-            )
-        if (changed == 1) log.info("관리자 회원 {}: userSeq={}, admin={}", if (locked) "잠금" else "잠금 해제", seq, admin)
-        return changed == 1
+        val changed = repository.setLocked(seq, locked, Kst.now())
+        if (changed == 1L) log.info("관리자 회원 {}: userSeq={}, admin={}", if (locked) "잠금" else "잠금 해제", seq, admin)
+        return changed == 1L
     }
 
     companion object {

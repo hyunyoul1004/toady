@@ -1,11 +1,12 @@
 package com.toady.admin.content
 
 import com.toady.admin.Kst
+import com.toady.admin.entity.FaqItemEntity
+import com.toady.admin.entity.QFaqItemEntity
+import com.toady.admin.persistence.TableCheck
 import org.springframework.dao.DataAccessException
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -16,7 +17,8 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class FaqService(
-    private val jdbc: JdbcTemplate,
+    private val repository: ContentRepository,
+    private val tables: TableCheck,
 ) {
     data class Item(
         val id: String,
@@ -36,31 +38,16 @@ class FaqService(
         val items: List<Item>,
     )
 
-    /** 테이블이 있는지 확인한다(WHERE 1=0이라 행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
-    fun available(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_FAQ_ITEM WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    /** 테이블이 있는지 확인한다(행은 읽지 않는다). 없으면 화면에 적용 안내를 보여 준다. */
+    fun available(): Boolean = tables.exists(QFaqItemEntity.faqItemEntity)
 
     /** 모든 질문을 정렬 순서대로 읽어 묶음(GROUP_ID)별로 나눈다. */
     fun groups(): List<Group> =
         try {
-            jdbc
-                .query("SELECT * FROM TB_FAQ_ITEM ORDER BY SORT_ORDER, ITEM_ID") { r, _ ->
-                    Item(
-                        r.getString("ITEM_ID"),
-                        r.getString("GROUP_ID"),
-                        r.getString("GROUP_TITLE"),
-                        r.getString("QUESTION"),
-                        r.getString("ANSWER"),
-                        r.getInt("SORT_ORDER"),
-                        r.getString("USE_YN") == "Y",
-                        r.getString("ADMIN_NAME"),
-                        r.getTimestamp("UPDATE_DT")?.toLocalDateTime(),
-                    )
+            repository
+                .faqItems()
+                .map {
+                    Item(it.itemId, it.groupId, it.groupTitle, it.question, it.answer, it.sortOrder, it.enabled, it.adminName, it.updateDt)
                 }.groupBy { it.groupId }
                 .map { (id, items) -> Group(id, items.first().groupTitle, items) }
         } catch (missing: DataAccessException) {
@@ -99,20 +86,14 @@ class FaqService(
             return it
         }
         if (!available()) return "자주 묻는 질문 테이블이 없습니다. database.sql 27번과 관리자 계정 권한을 적용하세요."
+        if (repository.faqExists(id)) return "이미 있는 질문 ID입니다."
         return try {
-            jdbc.update(
-                "INSERT INTO TB_FAQ_ITEM (ITEM_ID, GROUP_ID, GROUP_TITLE, QUESTION, ANSWER, SORT_ORDER, USE_YN, ADMIN_NAME, UPDATE_DT) VALUES (?,?,?,?,?,?,'Y',?,?)",
-                id,
-                groupId,
-                groupTitle.trim(),
-                question.trim(),
-                answer.trim(),
-                order,
-                admin.take(100),
-                Timestamp.valueOf(Kst.now()),
+            repository.insert(
+                FaqItemEntity(id, groupId, groupTitle.trim(), question.trim(), answer.trim(), order, true, admin.take(100), Kst.now()),
             )
             null
-        } catch (duplicate: DuplicateKeyException) {
+        } catch (duplicate: DataIntegrityViolationException) {
+            // 확인과 저장 사이에 같은 ID가 먼저 저장된 경우.
             "이미 있는 질문 ID입니다."
         }
     }
@@ -133,27 +114,28 @@ class FaqService(
         }
         val changed =
             try {
-                jdbc.update(
-                    "UPDATE TB_FAQ_ITEM SET GROUP_ID=?, GROUP_TITLE=?, QUESTION=?, ANSWER=?, SORT_ORDER=?, USE_YN=?, ADMIN_NAME=?, UPDATE_DT=? WHERE ITEM_ID=?",
-                    groupId,
-                    groupTitle.trim(),
-                    question.trim(),
-                    answer.trim(),
-                    order,
-                    if (enabled) "Y" else "N",
-                    admin.take(100),
-                    Timestamp.valueOf(Kst.now()),
-                    id,
+                repository.updateFaq(
+                    FaqItemEntity(
+                        id,
+                        groupId,
+                        groupTitle.trim(),
+                        question.trim(),
+                        answer.trim(),
+                        order,
+                        enabled,
+                        admin.take(100),
+                        Kst.now(),
+                    ),
                 )
             } catch (missing: DataAccessException) {
-                0
+                0L
             }
         return if (changed > 0) null else "없는 질문입니다."
     }
 
     fun delete(id: String): Boolean =
         try {
-            jdbc.update("DELETE FROM TB_FAQ_ITEM WHERE ITEM_ID=?", id) > 0
+            repository.deleteFaq(id) > 0
         } catch (missing: DataAccessException) {
             false
         }

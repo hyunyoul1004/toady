@@ -2,6 +2,9 @@ plugins {
 	id("com.diffplug.spotless") version "7.2.1"
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
+	// plugin.jpa: @Entity 클래스에 JPA가 쓰는 빈 생성자를 만들어 준다. kapt: QueryDSL Q클래스(QUser 등)를 컴파일 때 만든다.
+	kotlin("plugin.jpa") version "1.9.25"
+	kotlin("kapt") version "1.9.25"
 	id("org.springframework.boot") version "3.5.16"
 	id("io.spring.dependency-management") version "1.1.7"
 }
@@ -22,6 +25,15 @@ kotlin {
 	}
 }
 
+val querydslVersion = "6.12"
+
+// JPA 엔티티는 Hibernate가 지연 로딩용 하위 클래스를 만들 수 있게 열어 둔다(Kotlin 클래스는 기본이 final).
+allOpen {
+	annotation("jakarta.persistence.Entity")
+	annotation("jakarta.persistence.MappedSuperclass")
+	annotation("jakarta.persistence.Embeddable")
+}
+
 repositories {
 	mavenCentral()
 }
@@ -30,7 +42,11 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 	implementation("org.springframework.boot:spring-boot-starter-security")
-	implementation("org.springframework.boot:spring-boot-starter-jdbc")
+	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	// QueryDSL: 조건이 바뀌는 조회(검색·필터·집계)를 문자열 SQL 대신 타입이 있는 코드로 쓴다. 원래 querydsl 5.x가 멈춰 OpenFeign 유지 판을 쓴다.
+	implementation("io.github.openfeign.querydsl:querydsl-jpa:$querydslVersion")
+	kapt("io.github.openfeign.querydsl:querydsl-apt:$querydslVersion:jpa")
+	kapt("jakarta.persistence:jakarta.persistence-api")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	runtimeOnly("org.mariadb.jdbc:mariadb-java-client")

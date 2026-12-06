@@ -3,15 +3,19 @@ package com.toady.admin.comments
 import com.toady.admin.Kst
 import com.toady.admin.Page
 import com.toady.admin.announcements.AnnouncementService
-import com.toady.admin.likeContains
+import com.toady.admin.entity.CommentEntity
+import com.toady.admin.entity.CommentOfficialEntity
+import com.toady.admin.entity.QCommentAdminHideEntity
+import com.toady.admin.entity.QCommentOfficialEntity
+import com.toady.admin.persistence.TableCheck
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
+import org.springframework.transaction.TransactionException
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.net.URLEncoder
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -23,8 +27,9 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class CommentService(
-    private val jdbc: JdbcTemplate,
+    private val repository: CommentRepository,
     private val announcements: AnnouncementService,
+    private val tables: TableCheck,
 ) {
     /** 목록 한 줄. deleted는 DELETE_YN='Y'(숨김 또는 작성자 삭제)이고, adminHidden이 둘을 구분한다. */
     data class Comment(
@@ -65,66 +70,36 @@ class CommentService(
         announcementId: String? = null,
         authorSeq: Long? = null,
     ): Page<Comment> {
-        val where = StringBuilder(" WHERE 1=1")
-        val args = ArrayList<Any>()
-        announcementId
-            ?.split('/')
-            ?.takeIf { it.size == 3 }
-            ?.let { (type, house, notice) ->
-                where.append(" AND C.ANNOUNCEMENT_TYPE=? AND C.HOUSE_MANAGE_NO=? AND C.PBLANC_NO=?")
-                args += type.uppercase().replace('-', '_')
-                args += house
-                args += notice
-            }
-        authorSeq?.let {
-            where.append(" AND C.CREATE_USER_SEQ=?")
-            args += it
-        }
-        when (state) {
-            "hidden" -> {
-                where.append(" AND C.DELETE_YN='Y'")
-            }
-
-            "all" -> {}
-
-            else -> {
-                where.append(" AND C.DELETE_YN='N'")
-            }
-        }
-        query
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.take(100)
-            ?.let {
-                val like = likeContains(it)
-                where.append(" AND (C.CONTENT LIKE ? OR U.USER_NIC_NAME LIKE ?)")
-                args += like
-                args += like
-            }
-        val from = " FROM TB_LTTOT_PBLANC_COMMENT C LEFT JOIN TB_USER U ON U.USER_SEQ=C.CREATE_USER_SEQ"
-        val total = jdbc.queryForObject("SELECT COUNT(*)$from$where", Long::class.java, *args.toTypedArray()) ?: 0
         val safePage = page.coerceIn(0, 10_000)
-        val items =
-            jdbc.query(
-                "SELECT C.*,U.USER_NIC_NAME$from$where ORDER BY C.COMMENT_SEQ DESC LIMIT ? OFFSET ?",
-                { r, _ ->
-                    val parent = r.getLong("PARENT_COMMENT_SEQ").takeUnless { r.wasNull() }
-                    Comment(
-                        r.getLong("COMMENT_SEQ"),
-                        "${r.getString(
-                            "ANNOUNCEMENT_TYPE",
-                        ).lowercase().replace('_', '-')}/${r.getString("HOUSE_MANAGE_NO")}/${r.getString("PBLANC_NO")}",
-                        parent,
-                        r.getString("CONTENT"),
-                        r.getString("DELETE_YN") == "Y",
-                        r.getLong("CREATE_USER_SEQ"),
-                        r.getString("USER_NIC_NAME"),
-                        r.getTimestamp("REG_DT")?.toLocalDateTime(),
-                        r.getTimestamp("UPDATE_DT")?.toLocalDateTime(),
-                    )
+        val (total, rows) =
+            repository.search(
+                announcementId?.split('/')?.takeIf { it.size == 3 }?.let { (type, house, notice) ->
+                    repository.inAnnouncement(type.uppercase().replace('-', '_'), house, notice)
                 },
-                *(args + size + safePage * size).toTypedArray(),
+                authorSeq,
+                when (state) {
+                    "hidden" -> true
+                    "all" -> null
+                    else -> false
+                },
+                query?.trim()?.takeIf { it.isNotEmpty() }?.take(100),
+                safePage.toLong() * size,
+                size.toLong(),
             )
+        val items =
+            rows.map { (c, author) ->
+                Comment(
+                    c.commentSeq ?: 0,
+                    "${c.announcementType.lowercase().replace('_', '-')}/${c.houseManageNo}/${c.pblancNo}",
+                    c.parentCommentSeq,
+                    c.content,
+                    c.deleted,
+                    c.createUserSeq,
+                    author,
+                    c.regDt,
+                    c.updateDt,
+                )
+            }
         // 공고 ID 대신 단지명을 함께 보여 준다.
         val names = announcements.names(items.map { it.announcementId }.distinct())
         val hiddenByAdmin = adminHidden(items.filter { it.deleted }.map { it.seq })
@@ -138,85 +113,87 @@ class CommentService(
 
     /** 관리자가 숨긴 댓글 번호. 기록 테이블(database.sql 21번)이 없으면 비어 있다(되살리기도 막힌다). */
     private fun adminHidden(seqs: List<Long>): Set<Long> {
-        if (seqs.isEmpty()) return emptySet()
+        if (seqs.isEmpty() || !hideRecordReady()) return emptySet()
         return try {
-            jdbc
-                .queryForList(
-                    "SELECT COMMENT_SEQ FROM TB_COMMENT_ADMIN_HIDE WHERE COMMENT_SEQ IN (${seqs.joinToString(",") { "?" }})",
-                    Long::class.java,
-                    *seqs.toTypedArray(),
-                ).toSet()
+            repository.adminHidden(seqs)
         } catch (missing: DataAccessException) {
             emptySet()
         }
     }
 
     /**
+     * 관리자 숨김 기록 테이블(database.sql 21번)이 있는지. 숨김·복구 트랜잭션에 들어가기 전에 확인한다
+     * (트랜잭션 안에서 없는 테이블을 조회하면 그 트랜잭션 전체가 되돌려지기 때문이다).
+     */
+    private fun hideRecordReady(): Boolean = tables.exists(QCommentAdminHideEntity.commentAdminHideEntity)
+
+    /**
      * 숨긴다. 원댓글이면 답글도 함께 숨긴다. 바뀐 댓글 수를 돌려준다.
      * 관리자가 숨긴 댓글만 기록해 두어, 작성자가 직접 지운 댓글(같은 DELETE_YN='Y')을 되살리지 않게 한다.
      */
-    // @Transactional: 댓글 숨김과 숨김 기록을 한 트랜잭션으로 묶는다. 다른 빈에서 부를 때만 적용된다
+    // @Transactional: 원글과 답글 숨김을 한 트랜잭션으로 묶는다(숨김 기록은 커밋 뒤 따로 남긴다). 다른 빈에서 부를 때만 적용된다
     // (같은 클래스 안에서 부르면 스프링 프록시를 거치지 않으므로, hideAllBy는 자기 트랜잭션을 따로 건다).
     @Transactional
     fun hide(
         seq: Long,
         admin: String,
     ): Int {
-        val now = Timestamp.valueOf(Kst.now())
-        val targets =
-            jdbc.queryForList(
-                "SELECT COMMENT_SEQ FROM TB_LTTOT_PBLANC_COMMENT WHERE (COMMENT_SEQ=? OR PARENT_COMMENT_SEQ=?) AND DELETE_YN='N'",
-                Long::class.java,
-                seq,
-                seq,
-            )
+        val now = Kst.now()
+        val targets = repository.visibleWithReplies(seq)
         if (targets.isEmpty()) return 0
-        val changed =
-            jdbc.update(
-                "UPDATE TB_LTTOT_PBLANC_COMMENT SET DELETE_YN='Y', UPDATE_DT=? WHERE COMMENT_SEQ IN (${targets.joinToString(
-                    ",",
-                ) { "?" }}) AND DELETE_YN='N'",
-                now,
-                *targets.toTypedArray(),
-            )
-        // 건별로 남긴다(이미 기록이 있으면 그대로 두고 나머지 답글도 계속 기록한다).
-        val unrecorded =
-            targets.count {
-                try {
-                    jdbc.update(
-                        "INSERT INTO TB_COMMENT_ADMIN_HIDE (COMMENT_SEQ, ADMIN_NAME, REG_DT) VALUES (?,?,?)",
-                        it,
-                        admin.take(100),
-                        now,
-                    )
-                    false
-                } catch (duplicate: DuplicateKeyException) {
-                    false
-                } catch (failure: DataAccessException) {
-                    true
-                }
-            }
-        if (unrecorded > 0) {
-            log.warn("관리자 숨김 기록 {}건을 남기지 못했습니다(TB_COMMENT_ADMIN_HIDE, database.sql 21번 적용 여부 확인).", unrecorded)
-        }
+        val changed = repository.setDeleted(targets, true, now).toInt()
+        // 숨김 기록은 숨김이 커밋된 뒤 따로 남긴다. 기록 저장이 실패해도 숨김은 그대로 두고 경고만 남기며,
+        // 숨김이 되돌려지면(hideAllBy 중간 실패 등) 기록도 남기지 않는다.
+        afterCommit { recordHides(targets, admin.take(100), now) }
         if (changed > 0) log.info("관리자 댓글 숨김: commentSeq={}, total={}, admin={}", seq, changed, admin)
         return changed
     }
 
+    /** 숨김 기록을 남긴다. 테이블이 없거나 저장이 실패하면 경고만 남긴다(숨김은 이미 반영됨, 되살리기만 막힌다). */
+    private fun recordHides(
+        targets: List<Long>,
+        admin: String,
+        at: LocalDateTime,
+    ) {
+        val failure =
+            if (!hideRecordReady()) {
+                null
+            } else {
+                try {
+                    repository.recordHides(targets, admin, at)
+                    return
+                } catch (error: DataAccessException) {
+                    error
+                } catch (error: TransactionException) {
+                    error
+                }
+            }
+        log.warn(
+            "관리자 숨김 기록 {}건을 남기지 못했습니다(TB_COMMENT_ADMIN_HIDE, database.sql 21번 적용 여부 확인): {}",
+            targets.size,
+            failure?.message ?: "테이블 없음",
+        )
+    }
+
+    /** 진행 중인 트랜잭션이 커밋된 뒤 실행한다. 트랜잭션 밖에서 불리면 바로 실행한다. */
+    private fun afterCommit(action: () -> Unit) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return action()
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() = action()
+            },
+        )
+    }
+
     /** 한 회원이 쓴 보이는 이야기를 모두 숨긴다(원글이면 답글도 함께). 숨긴 건수를 돌려준다. */
     // @Transactional: 안에서 부르는 hide()는 같은 클래스 호출이라 트랜잭션이 따로 걸리지 않는다.
-    // 그래서 여기서 한 번에 묶어, 중간에 실패하면 앞서 숨긴 댓글과 숨김 기록까지 모두 되돌린다(한 번에 최대 1000건이라 짧게 끝난다).
+    // 그래서 여기서 한 번에 묶어, 중간에 실패하면 앞서 숨긴 댓글까지 모두 되돌린다(숨김 기록은 커밋 뒤에만 남으므로 함께 남지 않는다)(한 번에 최대 1000건이라 짧게 끝난다).
     @Transactional
     fun hideAllBy(
         userSeq: Long,
         admin: String,
     ): Int {
-        val roots =
-            jdbc.queryForList(
-                "SELECT COMMENT_SEQ FROM TB_LTTOT_PBLANC_COMMENT WHERE CREATE_USER_SEQ=? AND DELETE_YN='N' ORDER BY COMMENT_SEQ LIMIT 1000",
-                Long::class.java,
-                userSeq,
-            )
+        val roots = repository.visibleBy(userSeq, 1000)
         return roots.sumOf { hide(it, admin) }
     }
 
@@ -225,7 +202,7 @@ class CommentService(
      * pinned면 공고 이야기 맨 위에 고정한다(원글만). 새 이야기 번호를 돌려준다.
      */
     // 댓글 INSERT와 운영팀 표시 INSERT를 한 트랜잭션으로 묶는다. 표시 저장이 실패하면 댓글도 되돌린다.
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     fun writeOfficial(
         announcementId: String,
         officialUserSeq: Long,
@@ -237,48 +214,26 @@ class CommentService(
         val (type, house, notice) = announcementId.split('/').also { require(it.size == 3) }
         val typeName = type.uppercase().replace('-', '_')
         if (parentSeq != null) {
-            val ok =
-                jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE COMMENT_SEQ=? AND PARENT_COMMENT_SEQ IS NULL AND DELETE_YN='N' AND ANNOUNCEMENT_TYPE=? AND HOUSE_MANAGE_NO=? AND PBLANC_NO=?",
-                    Long::class.java,
-                    parentSeq,
-                    typeName,
-                    house,
-                    notice,
-                ) ?: 0
-            require(ok > 0) { "답글을 달 원글을 찾을 수 없습니다." }
+            require(repository.visibleRootIn(parentSeq, repository.inAnnouncement(typeName, house, notice))) {
+                "답글을 달 원글을 찾을 수 없습니다."
+            }
         }
-        val now = Timestamp.valueOf(Kst.now())
-        // GeneratedKeyHolder: INSERT 후 DB가 매긴 COMMENT_SEQ(AUTO_INCREMENT)를 받아 오는 그릇.
-        val key =
-            org.springframework.jdbc.support
-                .GeneratedKeyHolder()
-        jdbc.update(
-            { c ->
-                c
-                    .prepareStatement(
-                        "INSERT INTO TB_LTTOT_PBLANC_COMMENT (ANNOUNCEMENT_TYPE, HOUSE_MANAGE_NO, PBLANC_NO, PARENT_COMMENT_SEQ, CONTENT, RECOMMEND, OPPOSE, DELETE_YN, CREATE_USER_SEQ, REG_DT) VALUES (?,?,?,?,?,0,0,'N',?,?)",
-                        arrayOf("COMMENT_SEQ"),
-                    ).apply {
-                        setString(1, typeName)
-                        setString(2, house)
-                        setString(3, notice)
-                        if (parentSeq == null) setNull(4, java.sql.Types.BIGINT) else setLong(4, parentSeq)
-                        setString(5, content.trim())
-                        setLong(6, officialUserSeq)
-                        setTimestamp(7, now)
-                    }
-            },
-            key,
-        )
-        val seq = key.key!!.toLong()
-        jdbc.update(
-            "INSERT INTO TB_COMMENT_OFFICIAL (COMMENT_SEQ, PINNED_YN, ADMIN_NAME, REG_DT) VALUES (?,?,?,?)",
-            seq,
-            if (pinned && parentSeq == null) "Y" else "N",
-            admin.take(100),
-            now,
-        )
+        val now = Kst.now()
+        // persist 하면 DB가 매긴 COMMENT_SEQ(AUTO_INCREMENT)가 엔티티에 채워진다.
+        val seq =
+            repository
+                .insert(
+                    CommentEntity(
+                        announcementType = typeName,
+                        houseManageNo = house,
+                        pblancNo = notice,
+                        parentCommentSeq = parentSeq,
+                        content = content.trim(),
+                        createUserSeq = officialUserSeq,
+                        regDt = now,
+                    ),
+                ).commentSeq!!
+        repository.insert(CommentOfficialEntity(seq, pinned && parentSeq == null, admin.take(100), now))
         log.info("운영팀 이야기 작성: commentSeq={}, announcement={}, admin={}", seq, announcementId, admin)
         return seq
     }
@@ -289,12 +244,7 @@ class CommentService(
         pinned: Boolean,
     ): Boolean =
         try {
-            jdbc.update(
-                "UPDATE TB_COMMENT_OFFICIAL SET PINNED_YN=? WHERE COMMENT_SEQ=? AND PINNED_YN<>?",
-                if (pinned) "Y" else "N",
-                seq,
-                if (pinned) "Y" else "N",
-            ) > 0
+            repository.setPinned(seq, pinned) > 0
         } catch (missing: DataAccessException) {
             false
         }
@@ -304,28 +254,14 @@ class CommentService(
         val parts = announcementId.split('/')
         if (parts.size != 3) return emptyMap()
         return try {
-            val result = LinkedHashMap<Long, Boolean>()
-            jdbc.query(
-                "SELECT O.COMMENT_SEQ, O.PINNED_YN FROM TB_COMMENT_OFFICIAL O JOIN TB_LTTOT_PBLANC_COMMENT C ON C.COMMENT_SEQ=O.COMMENT_SEQ WHERE C.ANNOUNCEMENT_TYPE=? AND C.HOUSE_MANAGE_NO=? AND C.PBLANC_NO=?",
-                { r -> result[r.getLong(1)] = r.getString(2) == "Y" },
-                parts[0].uppercase().replace('-', '_'),
-                parts[1],
-                parts[2],
-            )
-            result
+            repository.officialIn(repository.inAnnouncement(parts[0].uppercase().replace('-', '_'), parts[1], parts[2]))
         } catch (missing: DataAccessException) {
             emptyMap()
         }
     }
 
     /** 운영팀 글 테이블(database.sql 27번)이 있는지. 없으면 운영팀 글쓰기 칸을 숨긴다. */
-    fun officialReady(): Boolean =
-        try {
-            jdbc.queryForObject("SELECT COUNT(*) FROM TB_COMMENT_OFFICIAL WHERE 1=0", Long::class.java)
-            true
-        } catch (missing: DataAccessException) {
-            false
-        }
+    fun officialReady(): Boolean = tables.exists(QCommentOfficialEntity.commentOfficialEntity)
 
     /** 관리자가 숨긴 댓글을 되살린다. 작성자가 지운 댓글과 원댓글이 숨겨진 답글은 되살리지 않는다. */
     @Transactional
@@ -333,64 +269,21 @@ class CommentService(
         seq: Long,
         admin: String,
     ): RestoreResult {
-        val parent =
-            jdbc.query(
-                "SELECT PARENT_COMMENT_SEQ FROM TB_LTTOT_PBLANC_COMMENT WHERE COMMENT_SEQ=? AND DELETE_YN='Y'",
-                { r, _ -> r.getLong(1).takeUnless { r.wasNull() } },
-                seq,
-            )
-        if (parent.isEmpty()) return RestoreResult.NOT_FOUND
+        val target = repository.find(seq)?.takeIf { it.deleted } ?: return RestoreResult.NOT_FOUND
         if (seq !in adminHidden(listOf(seq))) return RestoreResult.NOT_ADMIN_HIDDEN
-        parent.first()?.let { parentSeq ->
-            val parentHidden =
-                jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM TB_LTTOT_PBLANC_COMMENT WHERE COMMENT_SEQ=? AND DELETE_YN='Y'",
-                    Long::class.java,
-                    parentSeq,
-                ) ?: 0
-            if (parentHidden > 0) return RestoreResult.PARENT_HIDDEN
+        target.parentCommentSeq?.let { parentSeq ->
+            if (repository.find(parentSeq)?.deleted == true) return RestoreResult.PARENT_HIDDEN
         }
-        val now = Timestamp.valueOf(Kst.now())
+        val now = Kst.now()
         // 원댓글을 숨긴 시각. hide()는 원댓글과 함께 숨긴 답글에 같은 시각을 남기므로, 그 시각의 답글만 함께 되살린다.
-        val hiddenAt =
-            jdbc
-                .query(
-                    "SELECT REG_DT FROM TB_COMMENT_ADMIN_HIDE WHERE COMMENT_SEQ=?",
-                    { r, _ -> r.getTimestamp(1) },
-                    seq,
-                ).firstOrNull()
-        val changed =
-            jdbc.update(
-                "UPDATE TB_LTTOT_PBLANC_COMMENT SET DELETE_YN='N', UPDATE_DT=? WHERE COMMENT_SEQ=? AND DELETE_YN='Y'",
-                now,
-                seq,
-            )
-        jdbc.update("DELETE FROM TB_COMMENT_ADMIN_HIDE WHERE COMMENT_SEQ=?", seq)
+        val hiddenAt = repository.hiddenAt(seq)
+        val changed = repository.setDeleted(listOf(seq), false, now).toInt()
+        repository.deleteHideRecords(listOf(seq))
         // 원댓글을 숨길 때 함께 숨긴 답글만 되살린다. 그보다 먼저 따로 숨긴 답글(예: 욕설)과 작성자가 지운 답글은 그대로 둔다.
-        if (changed == 1 && parent.first() == null && hiddenAt != null) {
-            val hiddenByAdmin =
-                jdbc.queryForList(
-                    """
-                    SELECT c.COMMENT_SEQ FROM TB_LTTOT_PBLANC_COMMENT c JOIN TB_COMMENT_ADMIN_HIDE h ON h.COMMENT_SEQ=c.COMMENT_SEQ
-                    WHERE c.PARENT_COMMENT_SEQ=? AND c.DELETE_YN='Y' AND h.REG_DT=?
-
-                    """.trimIndent(),
-                    Long::class.java,
-                    seq,
-                    hiddenAt,
-                )
-            if (hiddenByAdmin.isNotEmpty()) {
-                val marks = hiddenByAdmin.joinToString(",") { "?" }
-                jdbc.update(
-                    "UPDATE TB_LTTOT_PBLANC_COMMENT SET DELETE_YN='N', UPDATE_DT=? WHERE COMMENT_SEQ IN ($marks) AND DELETE_YN='Y'",
-                    now,
-                    *hiddenByAdmin.toTypedArray(),
-                )
-                jdbc.update(
-                    "DELETE FROM TB_COMMENT_ADMIN_HIDE WHERE COMMENT_SEQ IN ($marks)",
-                    *hiddenByAdmin.toTypedArray(),
-                )
-            }
+        if (changed == 1 && target.parentCommentSeq == null && hiddenAt != null) {
+            val hiddenByAdmin = repository.repliesHiddenAt(seq, hiddenAt)
+            repository.setDeleted(hiddenByAdmin, false, now)
+            repository.deleteHideRecords(hiddenByAdmin)
         }
         if (changed == 1) log.info("관리자 댓글 복구: commentSeq={}, admin={}", seq, admin)
         return if (changed == 1) RestoreResult.RESTORED else RestoreResult.NOT_FOUND

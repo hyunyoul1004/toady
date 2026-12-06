@@ -2,7 +2,7 @@
 
 TOADY를 운영하면서 필요한 것들을 모아 둔 관리자 사이트입니다. 지표를 보고, 회원을 제재하고, 이야기와 신고를 처리하고, 공지·FAQ·생활권을 고치고, 수집을 돌리는 일을 여기서 합니다. 사용자 API, 수집기와는 컨테이너를 나눴고 휴대폰에서도 쓸 수 있게 만들었습니다.
 
-Kotlin, Spring Boot 3.5, Thymeleaf, Spring Security, JdbcTemplate
+Kotlin, Spring Boot 3.5, Thymeleaf, Spring Security, Spring Data JPA(Hibernate), QueryDSL
 
 주소는 `https://admin.toady.co.kr/admin/`이고, 앞단 nginx가 허용한 IP에서만 열립니다.
 
@@ -57,11 +57,19 @@ com.toady.admin
 ├── support        API 내부 API 클라이언트(푸시, 인증 메일, 탈퇴 대행), 회원 메모
 ├── audit          작업 이력
 ├── security       로그인, 실패 제한, 로그인 유지, 쿠키
+├── entity         JPA 엔티티(테이블 매핑)
+├── persistence    QueryDSL 설정, 테이블 존재 확인
 └── web            컨트롤러
 ```
 
+각 기능 패키지는 화면 로직을 맡는 `*Service`와 쿼리를 모아 둔 `*Repository`로 나눴습니다. 쿼리는 QueryDSL로 쓰고 `@Repository`에만 둡니다.
+
 ## 만들면서 정한 것들
 
+- DB는 JPA 엔티티와 QueryDSL로 다룹니다. 테이블은 API·수집기와 [database.sql](../database.sql)이 관리하므로 관리자 앱은 테이블을 만들거나 바꾸지 않습니다(`ddl-auto: none`). 공고 5개 유형은 주소·접수일 컬럼 이름만 달라서 공통 부모 엔티티(`AnnouncementDetail`)에 두고 유형별로 컬럼 이름만 바꿔, 유형과 상관없이 같은 조회 코드를 씁니다.
+- 관리자 DB 계정은 컬럼 단위 권한만 받은 테이블이 있습니다. 그래서 엔티티에는 읽을 수 있는 컬럼만 매핑하고, 값을 바꿀 때는 엔티티를 저장하지 않고 바꿀 컬럼만 고르는 QueryDSL update 문을 씁니다. 키 컬럼을 읽을 권한이 없는 푸시 구독은 `count(*)`로만 셉니다.
+- QueryDSL(JPQL)로 쓸 수 없는 두 가지만 네이티브 SQL로 둡니다. 공고 숨김·위치의 한 문장 upsert와, 세션별 첫 화면 집계(FROM 절 하위 쿼리)입니다.
+- 테이블이 아직 없으면(해당 database.sql 미적용) 그 화면 부분만 비웁니다. 테이블이 있는지는 트랜잭션 밖에서 확인합니다. 트랜잭션 안에서 쿼리가 실패하면 Hibernate가 그 트랜잭션 전체를 되돌리기로 표시하기 때문입니다.
 - 관리자 전용 DB 계정(`toady_admin`)은 화면에 필요한 테이블·컬럼만 읽고, 운영에 필요한 것만 바꿀 수 있게 권한을 좁혔습니다. 비밀번호 해시, 푸시 구독 키, 관심 공고 메모는 읽지 못하고, 작업 이력은 추가만 됩니다([database.sql](../database.sql) 19·25·26·27번).
 - 로그인 계정은 환경변수로 하나만 둡니다. 비밀번호는 시작할 때 BCrypt로 해시해 메모리에 들고 있고, 같은 IP에서 15분 안에 5번 틀리면 15분 동안 막습니다.
 - 세션은 30분 동안 아무것도 안 하면 끝납니다. "로그인 유지"를 고르면 서명된 쿠키로 14일 동안 다시 로그인됩니다. 비밀번호나 서명 키를 바꾸면 로그인 유지가 모두 풀립니다. 쿠키는 `Path=/admin`, `SameSite=Strict`이고, 바꾸는 요청은 모두 CSRF 토큰이 필요합니다.

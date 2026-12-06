@@ -3,12 +3,8 @@ package com.toady.admin.operations
 import com.toady.admin.Kst
 import com.toady.admin.jobs.JobKind
 import org.springframework.dao.DataAccessException
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.RowCallbackHandler
 import org.springframework.scheduling.support.CronExpression
 import org.springframework.stereotype.Service
-import java.sql.Date
-import java.sql.Timestamp
 import java.time.LocalDateTime
 
 /**
@@ -20,7 +16,7 @@ import java.time.LocalDateTime
 // @Service: 업무 로직 빈.
 @Service
 class OperationsService(
-    private val jdbc: JdbcTemplate,
+    private val repository: OperationsRepository,
 ) {
     /** 공고 유형별 저장 건수와 마지막으로 새 행이 생긴 시각(REG_DT는 기존 행을 갱신해도 바뀌지 않는다). */
     data class Collection(
@@ -158,46 +154,23 @@ class OperationsService(
 
     /**
      * 작업 종류마다 가장 최근 실행 1건과 마지막 성공 시각(수동 포함)·마지막 자동 성공 시각을 붙인다.
-     * 첫 쿼리는 '같은 종류 안에서 CREATED_AT이 가장 큰 행'만 고르는 상관 하위 쿼리다.
+     * 최근 실행은 '같은 종류 안에서 CREATED_AT이 가장 큰 행'만 고르는 상관 하위 쿼리로 읽는다(OperationsRepository.latestJobs).
      */
     private fun runs(schedules: List<AutoSchedule>?): List<LastRun>? =
         try {
             val latest =
-                jdbc
-                    .query(
-                        """
-                        SELECT J.JOB_KIND, J.STATUS, J.FINISHED_AT, J.JOB_ID, J.JOB_SOURCE, J.MESSAGE FROM TB_SCHEDULER_ADMIN_JOB J
-                        WHERE J.CREATED_AT = (SELECT MAX(X.CREATED_AT) FROM TB_SCHEDULER_ADMIN_JOB X WHERE X.JOB_KIND = J.JOB_KIND)
-
-                        """.trimIndent(),
-                    ) { r, _ ->
-                        LastRun(
-                            r.getString(1),
-                            r.getString(2),
-                            r.getTimestamp(3)?.toLocalDateTime(),
-                            null,
-                            r.getString(4),
-                            r.getString(5),
-                            r.getString(6),
-                        )
-                    }.associateBy { it.kind }
+                repository
+                    .latestJobs()
+                    .map { LastRun(it.jobKind, it.status, it.finishedAt, null, it.jobId, it.jobSource, it.message) }
+                    .associateBy { it.kind }
             val successes = HashMap<String, LocalDateTime>()
             val autoSuccesses = HashMap<String, LocalDateTime>()
             val autoKinds = HashSet<String>()
-            jdbc.query(
-                """
-                SELECT JOB_KIND, MAX(CASE WHEN STATUS='SUCCEEDED' THEN FINISHED_AT END),
-                       MAX(CASE WHEN STATUS='SUCCEEDED' AND JOB_SOURCE='SCHEDULE' THEN FINISHED_AT END),
-                       SUM(CASE WHEN JOB_SOURCE='SCHEDULE' THEN 1 ELSE 0 END)
-                FROM TB_SCHEDULER_ADMIN_JOB GROUP BY JOB_KIND
-                """.trimIndent(),
-                RowCallbackHandler { r ->
-                    val kind = r.getString(1)
-                    r.getTimestamp(2)?.let { successes[kind] = it.toLocalDateTime() }
-                    r.getTimestamp(3)?.let { autoSuccesses[kind] = it.toLocalDateTime() }
-                    if (r.getLong(4) > 0) autoKinds.add(kind)
-                },
-            )
+            repository.jobSummaries().forEach { summary ->
+                summary.lastSuccess?.let { successes[summary.kind] = it }
+                summary.lastAutoSuccess?.let { autoSuccesses[summary.kind] = it }
+                if (summary.autoRuns > 0) autoKinds.add(summary.kind)
+            }
             val now = Kst.now()
             val byKind = schedules?.associateBy { it.kind }
             val withSuccess = { r: LastRun ->
@@ -225,43 +198,26 @@ class OperationsService(
 
     /** 테이블별 행 수와 마지막 INSERT 시각. 없는 테이블은 값 없이 보인다. */
     private fun collections(): List<Collection> =
-        TABLES.map { (label, table) ->
+        OperationsRepository.TABLES.map { table ->
             try {
-                jdbc
-                    .query("SELECT COUNT(*), MAX(REG_DT) FROM $table") { r, _ ->
-                        Collection(label, r.getLong(1), r.getTimestamp(2)?.toLocalDateTime())
-                    }.first()
+                val (total, latest) = repository.countAndLatest(table)
+                Collection(table.label, total, latest)
             } catch (missing: DataAccessException) {
-                Collection(label, null, null)
+                Collection(table.label, null, null)
             }
         }
 
     private fun gaps(): List<GapStatus>? =
         try {
-            jdbc.query("SELECT STATUS, COUNT(*), MAX(COMPUTED_DT) FROM TB_PRICE_GAP GROUP BY STATUS ORDER BY STATUS") {
-                r,
-                _,
-                ->
-                GapStatus(r.getString(1), r.getLong(2), r.getTimestamp(3)?.toLocalDateTime())
-            }
+            repository.gapStatuses().map { (status, count, latest) -> GapStatus(status, count, latest) }
         } catch (missing: DataAccessException) {
             null
         }
 
     private fun recentGaps(): List<GapRow> =
         try {
-            jdbc.query(
-                "SELECT ANNOUNCEMENT_ID,STATUS,DONG,AREA,SUPPLY_MANWON,CONFIDENCE,COMPUTED_DT FROM TB_PRICE_GAP ORDER BY COMPUTED_DT DESC LIMIT 20",
-            ) { r, _ ->
-                GapRow(
-                    r.getString(1),
-                    r.getString(2),
-                    r.getString(3),
-                    r.getObject(4)?.let { (it as Number).toInt() },
-                    r.getObject(5)?.let { (it as Number).toLong() },
-                    r.getString(6),
-                    r.getTimestamp(7)?.toLocalDateTime(),
-                )
+            repository.recentGaps(20).map {
+                GapRow(it.announcementId, it.status, it.dong, it.area, it.supplyManwon?.toLong(), it.confidence, it.computedDt)
             }
         } catch (missing: DataAccessException) {
             emptyList()
@@ -270,40 +226,22 @@ class OperationsService(
     private fun push(): Push? =
         try {
             val now = Kst.now()
-
-            fun count(
-                sql: String,
-                vararg args: Any,
-            ) = jdbc.queryForObject(sql, Long::class.java, *args) ?: 0L
             val topics = HashMap<String, Long>()
-            jdbc.query(
-                "SELECT AREA_SLUGS FROM TB_PUSH_SUBSCRIPTION WHERE AREA_SLUGS <> ''",
-                RowCallbackHandler { r ->
-                    r
-                        .getString(1)
-                        .split(',')
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .forEach { topics.merge(it, 1L, Long::plus) }
-                },
-            )
+            repository.pushAreaSlugs().forEach { slugs ->
+                slugs
+                    .split(',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .forEach { topics.merge(it, 1L, Long::plus) }
+            }
             Push(
-                count("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION"),
-                count("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE USER_SEQ IS NOT NULL"),
-                count("SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE AREA_SLUGS <> ''"),
-                count(
-                    "SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE LAST_SUCCESS_DT >= ?",
-                    Timestamp.valueOf(now.minusDays(7)),
-                ),
+                repository.pushTotal(),
+                repository.pushMembers(),
+                repository.pushWithAreas(),
+                repository.pushSucceededSince(now.minusDays(7)),
                 // 오늘 발송을 시도했는데 푸시 서비스가 받지 않은 구독(만료·차단 의심)
-                count(
-                    "SELECT COUNT(*) FROM TB_PUSH_SUBSCRIPTION WHERE LAST_ATTEMPT_DATE = ? AND (LAST_SUCCESS_DT IS NULL OR LAST_SUCCESS_DT < ?)",
-                    Date.valueOf(now.toLocalDate()),
-                    Timestamp.valueOf(now.toLocalDate().atStartOfDay()),
-                ),
-                jdbc
-                    .queryForObject("SELECT MAX(LAST_DIGEST_DT) FROM TB_PUSH_SUBSCRIPTION", Timestamp::class.java)
-                    ?.toLocalDateTime(),
+                repository.pushFailingOn(now.toLocalDate()),
+                repository.lastDigest(),
                 topics.entries
                     .sortedByDescending { it.value }
                     .take(12)
@@ -371,16 +309,5 @@ class OperationsService(
             }
             return null
         }
-
-        val TABLES =
-            listOf(
-                "APT" to "TB_APT_LTTOT_PBLANC_DETAIL",
-                "오피스텔/도시형" to "TB_URBTY_OFCTL_LTTOT_PBLANC_DETAIL",
-                "무순위·잔여세대" to "TB_REMNDR_LTTOT_PBLANC_DETAIL",
-                "공공지원 민간임대" to "TB_PBL_PVT_RENT_LTTOT_PBLANC_DETAIL",
-                "임의공급" to "TB_OPT_LTTOT_PBLANC_DETAIL",
-                "APT 경쟁률" to "TB_APT_LTTOT_PBLANC_CMPET",
-                "APT 당첨가점" to "TB_APT_LTTOT_PBLANC_SCORE",
-            )
     }
 }

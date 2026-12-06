@@ -11,7 +11,7 @@
 | [toadyReactWeb](toadyReactWeb/README.md) | 사용자 화면 | React 18, MUI 5, Vite, TypeScript(규칙·API·스토어) |
 | [toadyWebApi](toadyWebApi/README.md) | 공고·실거래·회원·커뮤니티 API | Java 21, Spring Boot 3.5 |
 | [toadyScheduler](toadyScheduler/README.md) | 청약홈 데이터 수집 | Java 21, Spring Boot 3.5 |
-| [toadyAdmin](toadyAdmin/README.md) | 운영 관리자 사이트 | Kotlin, Spring Boot 3.5, Thymeleaf |
+| [toadyAdmin](toadyAdmin/README.md) | 운영 관리자 사이트 | Kotlin, Spring Boot 3.5, Thymeleaf, JPA·QueryDSL |
 
 ## 할 수 있는 것
 
