@@ -43,6 +43,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 	export "$key=$value"
 done < .env.local
 
+# 화면 파일을 소스 폴더에서 바로 읽는 로컬 설정(application-local.yml)을 켠다.
+export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
+
 if (($# == 0)); then
 	exec ./gradlew bootRun
 fi

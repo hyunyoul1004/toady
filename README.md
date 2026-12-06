@@ -126,7 +126,7 @@ Gmail 계정 하나(하루 약 500통)로 가입 인증, 비밀번호 찾기, �
 | --- | --- | --- |
 | toadyWebApi | 324 | 통합 공고 조회, 가입부터 비밀번호 변경까지 흐름, 토큰 무효화, 요청 제한, 실거래 호출 조절, 쪽지·차단·신고, Redis 대체 동작, DB 장애 때 503·오류 화면 |
 | toadyScheduler | 86 | 청약홈 응답 매핑, 건수 검증, 빈 응답 보호, 수집 작업과 일정, 일정 맞춤 대상 선정, 보관 기간 정리, `database.sql` 전체 실행 |
-| toadyAdmin | 44 | 로그인 제한·CSRF, 회원 제재, 이야기 숨김, 지표 집계, 수집기 장애 때 화면, cron 기준 자동 수집 멈춤 판정 |
+| toadyAdmin | 45 | 로그인 제한·CSRF, 회원 제재, 이야기 숨김(기록 저장이 실패해도 숨김 유지), 검색어 그대로 찾기, 지표 집계, 수집기 장애 때 화면, cron 기준 자동 수집 멈춤 판정 |
 | toadyReactWeb | 262 | JSDOM에 실제 앱을 띄운 화면 흐름, 히스토리 레이어, 토큰 경합, 위치 판정, 지도 규칙 |
 | toadyReactWeb E2E | 13 × 2 | 실제 Chromium에서 PC·모바일 크기로 뒤로가기·앞으로가기, 스크롤 복원, 팝업 닫힘, 메뉴 왕복, 필터 유지 |
 | scripts | 31 | 배포 스크립트의 재시작 대상 선정, 롤백, 설정 누락 시 중단 |
@@ -173,7 +173,7 @@ Java 21, Node.js 22가 필요합니다.
 python3 scripts/check-repository.py
 ```
 
-화면은 `toadyReactWeb`에서 `npm run dev`로 띄우면 `http://localhost:3000`에서 열리고, `/api` 요청은 `localhost:8081`의 API로 넘깁니다. API와 수집기를 띄우려면 MariaDB와 각 프로젝트의 `.env`가 필요합니다. Redis는 없어도 됩니다(`REDIS_HOST`를 비우면 메모리로 동작).
+화면은 `toadyReactWeb`에서 `npm run dev`로 띄우면 `http://localhost:3000`에서 열리고, `/api` 요청은 `localhost:8081`의 API로 넘깁니다. API와 수집기를 띄우려면 MariaDB와 각 프로젝트의 `.env`가 필요합니다. Redis는 없어도 됩니다(`REDIS_HOST`를 비우면 메모리로 동작). 관리자 사이트는 `local` 프로필로 띄우면 화면(html·css·js)은 저장 후 새로고침만으로, 코틀린은 빌드하면 자동 재시작으로 반영됩니다([toadyAdmin](toadyAdmin/README.md#실행)).
 
 `npm run lint`는 ESLint(기본 규칙·React·훅 규칙, `.ts`는 typescript-eslint 추천 규칙도)로 검사하고, 오류가 있으면 CI가 멈춥니다(경고는 알림만). `npm run typecheck`는 TypeScript로 타입을 검사합니다. 계산·판정 규칙(`features/**/*Rules.ts` 등), 공통 도구(`utils`), API 클라이언트·공고 API, 인증·관심 공고·푸시 스토어는 `.ts`로 옮겼고, 서버 JSON과 맞물리는 공통 타입은 `src/types/domain.ts`에 둡니다. 화면(`.jsx`)은 아직 JS입니다. node 단위 테스트가 `.ts`를 직접 가져오므로(Node의 타입 지우기) 지울 수 있는 타입 문법만 쓰고(enum·namespace 금지), `.ts`끼리의 상대 경로 import에는 `.ts` 확장자를 적습니다.
 
@@ -196,7 +196,7 @@ python3 scripts/check-repository.py
 
 ### 서버
 - AWS Lightsail 1대, 메모리 2GB, swap 2GB. 앱 JVM 3개와 MariaDB, Redis, Nginx가 같이 돕니다. CPU보다 메모리가 먼저 모자랍니다.
-- 공인 IP가 고정이 아니라서 인스턴스를 중지했다가 시작하면 IP가 바뀝니다. 그때는 DNS A 레코드 4개와 GitHub Actions 비밀값 `EC2_HOST`를 같이 바꿔야 합니다. 서버가 멈추면 중지/시작보다 재부팅을 먼저 해 봅니다.
+- 공인 IP가 고정이 아니라서 인스턴스를 중지했다가 시작하면 IP가 바뀝니다. 그때는 DNS A 레코드 4개, GitHub Actions 비밀값 `EC2_HOST`, 카카오 개발자 콘솔 REST API 키의 '호출 허용 IP'를 같이 바꿔야 합니다(안 바꾸면 주변 시설·주소 확인이 멈춤). Lightsail 고정 IP로 바꾸면 이 일이 없어집니다. 서버가 멈추면 중지/시작보다 재부팅을 먼저 해 봅니다.
 
 ### 배포와 롤백
 - `master`에 푸시하면 GitHub Actions가 검증한 뒤 이미지를 커밋 SHA 태그로 Docker Hub에 올리고, 서버의 `~/toady`에서 Compose로 바꿉니다.
@@ -205,6 +205,11 @@ python3 scripts/check-repository.py
 - 카카오 지도 키(`VITE_KAKAO_MAP_KEY`)를 바꾸거나 기반 이미지를 새로 받고 싶으면 Actions의 Run workflow로 전부 다시 빌드합니다.
 - 배포 확인에 실패하면 교체했던 앱만 직전 성공 태그로 되돌립니다. DB 변경은 되돌리지 않습니다.
 - 관리자 사이트는 서버에 `toadyAdmin/.env.prod`가 채워져 있을 때만 같이 배포됩니다.
+- 배포 없이 `.env.prod`만 바꿨다면 `~/toady`에서 그 앱만 다시 만듭니다(예: API). 재시작으로는 새 값을 읽지 않고, 전체 down/up은 JVM 3개가 한꺼번에 떠 메모리가 몰리므로 피합니다.
+  ```bash
+  IMAGE_TAG=$(tr -d '[:space:]' < .deployed-image-tag) docker-compose -p toady up -d --force-recreate toadyWebApi
+  ```
+- API의 `WITHDRAWN_HASH_KEY`(탈퇴 회원 제재 기록의 이메일 해시 키)는 한 번 정하면 바꾸지 않습니다. 바꾸면 기존 기록과 맞지 않습니다.
 - 일정 맞춤 수집이 들어가기 전 스케줄러(`496da74` 이전)로 직접 되돌릴 때는 먼저 `DELETE FROM TB_SCHEDULER_ADMIN_SCHEDULE WHERE JOB_KIND='SCHEDULED_RESULTS'`를 실행합니다. 이전 버전은 이 작업 종류와 `|`로 이은 cron을 읽지 못합니다.
 
 손으로 배포할 때:
@@ -236,6 +241,7 @@ bash scripts/check-deployment.sh
 - 앞단 설정 원본은 [nginx/toady.conf](nginx/toady.conf)이고 CI가 같은 nginx 이미지로 문법을 검사합니다. 서버의 `/usr/local/dockerVolumes/nginx/conf.d/toady.conf`에 복사한 뒤 `docker exec nginx nginx -t && docker exec nginx nginx -s reload`로 적용합니다.
 - 관리자 허용 IP는 저장소에 두지 않고 서버의 `conf.d/admin-allow.inc`에만 둡니다(형식은 [nginx/admin-allow.inc.example](nginx/admin-allow.inc.example)).
 - 모든 프록시 블록에 `proxy_set_header X-Real-IP $remote_addr;`가 있어야 합니다. API 요청 제한과 관리자 로그인 실패 제한이 이 값을 씁니다.
+- 콘텐츠 보안 정책(CSP)은 2026-11-18부터 보고 전용(`Content-Security-Policy-Report-Only`)입니다. 지도·공유·로그인·푸시 화면에서 1~2주 위반이 없으면 헤더 이름을 `Content-Security-Policy`로 바꿔 실제로 적용합니다.
 - 인증서 하나(`toady.co.kr-0002`)에 네 도메인을 담습니다. 도메인을 추가할 때는 DNS를 먼저 만든 뒤 `docker-compose -p toady run --rm --no-deps certbot`으로 다시 받고 nginx를 reload합니다. 갱신은 서버 cron으로 돌립니다.
   ```cron
   0 4 * * 1 cd /home/ec2-user/toady && docker-compose -p toady run --rm --no-deps certbot renew && docker exec nginx nginx -s reload

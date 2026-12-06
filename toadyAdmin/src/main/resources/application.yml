@@ -18,7 +18,7 @@ spring:
       naming:
         # 엔티티의 @Table·@Column 이름(대문자)을 그대로 쓴다. 운영 MariaDB(리눅스)는 테이블 이름의 대소문자를 구분한다.
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
-  # 템플릿을 한 번 읽으면 메모리에 둔다(운영용). 화면을 고치며 바로 보려면 로컬에서 false로 바꾼다.
+  # 템플릿을 한 번 읽으면 메모리에 둔다(운영용). 로컬(local 프로필)은 맨 아래 구역에서 끄고 소스 폴더를 바로 읽는다.
   thymeleaf:
     cache: true
 
@@ -70,3 +70,24 @@ logging:
     com.toady.admin: INFO
     # 실행되는 SQL을 보려면 로컬에서 DEBUG로 바꾼다(운영은 끈다).
     org.hibernate.SQL: ${LOG_LEVEL_HIBERNATE_SQL:OFF}
+
+---
+# 로컬 실행용(local 프로필: IntelliJ 실행 구성, run-local.sh). 운영 컨테이너는 이 프로필을 켜지 않는다.
+# 화면(html)·css·js는 빌드 결과가 아니라 소스 폴더를 바로 읽어, 저장 후 브라우저 새로고침만 하면 반영된다.
+# 경로는 작업 폴더(toadyAdmin) 기준이다. 코틀린은 빌드하면(IntelliJ Build, ./gradlew classes) devtools가 앱을 재시작한다.
+spring:
+  config:
+    activate:
+      on-profile: local
+  thymeleaf:
+    cache: false
+    prefix: file:src/main/resources/templates/
+  web:
+    resources:
+      static-locations: file:src/main/resources/static/
+      cache:
+        period: 0
+  devtools:
+    # 브라우저 확장용 자동 새로고침 서버(35729 포트)는 쓰지 않는다.
+    livereload:
+      enabled: false

@@ -50,6 +50,8 @@ dependencies {
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	runtimeOnly("org.mariadb.jdbc:mariadb-java-client")
+	// 로컬 실행에서만 쓴다: 코틀린을 다시 빌드하면 앱을 자동으로 재시작한다. developmentOnly라 배포 jar(bootJar)에는 들어가지 않는다.
+	developmentOnly("org.springframework.boot:spring-boot-devtools")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")

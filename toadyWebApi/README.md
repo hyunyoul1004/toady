@@ -105,14 +105,18 @@ cp .env.example .env.local   # DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET(open
 | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MariaDB 접속 |
 | `JWT_SECRET` | JWT 서명 키(64바이트 이상, Base64) |
+| `WITHDRAWN_HASH_KEY` | 탈퇴 회원 제재 기록(`TB_WITHDRAWN_SANCTION`)의 이메일 해시 키(Base64, 없으면 JWT 서명 키). 한 번 정하면 바꾸지 않음(바꾸면 기존 기록과 맞지 않음) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | 요청 제한·캐시용 Redis. 호스트를 비우면 메모리로 동작합니다. 운영은 Compose가 `REDIS_HOST=redis`를 넣습니다 |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` | SMTP와 보내는 사람 |
-| `GMAIL_ROLLING_LIMIT`, `GMAIL_AUTH_RESERVE`, `PLANNER_REMINDERS_ENABLED` | 24시간 발송 상한, 인증용 여유분, 일정 알림 사용 |
-| `MOLIT_TRADE_SERVICE_KEY` | 국토교통부 아파트 매매 실거래 인증키 |
-| `KAKAO_REST_API_KEY` | 카카오 로컬 API(좌표, 주변 시설) |
+| `GMAIL_ROLLING_LIMIT`, `GMAIL_AUTH_RESERVE`, `GMAIL_SIGNUP_LIMIT`, `PLANNER_REMINDERS_ENABLED` | 24시간 발송 상한, 인증용 여유분, 가입 인증 메일 상한, 일정 알림 사용 |
+| `MOLIT_TRADE_SERVICE_KEY`, `MOLIT_DAILY_LIMIT` | 국토교통부 아파트 매매 실거래 인증키, 하루 호출 상한(기본 9000, 관리자 설정이 있으면 그 값) |
+| `PRICE_GAP_CRON` | 접수 중·예정 공고 분양가 비교 미리 계산 일정(기본 매일 17:20) |
+| `KAKAO_REST_API_KEY` | 카카오 로컬 API(좌표, 주변 시설). 카카오 개발자 콘솔의 '호출 허용 IP'에 서버 IP가 있어야 함 |
 | `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT`, `PUSH_DIGEST_ENABLED` | 웹 푸시 키와 발송 사용 |
 | `INDEXNOW_ENABLED`, `INDEXNOW_KEY` | 새 공고 IndexNow 알림(운영 compose에서만 켬, 운영 주소일 때만 보냄). 키는 공개 값이고 웹의 `public/{키}.txt`와 같아야 함 |
 | `ADMIN_API_TOKEN` | 관리자 사이트가 부르는 내부 API 토큰(32자 이상, 비우면 끔) |
+| `TOADY_WEB_DOMAIN`, `CORS_ALLOWED_ORIGINS` | 메일·알림 링크에 넣는 서비스 주소, 브라우저 요청 허용 출처 |
+| `ANALYTICS_ENABLED` | 익명 측정 기록 사용(기본 켬) |
 | `DM_MIN_ACCOUNT_HOURS`, `DM_REQUIRE_STORY`, `DM_DAILY_NEW_THREADS`, `DM_DAILY_MESSAGES` | 쪽지 시작 조건과 하루 한도의 기본값(관리자 설정이 있으면 그 값을 씀) |
 
 키가 없는 기능(실거래, 좌표, 푸시, 메일 알림)은 꺼진 채로 나머지가 동작합니다. 필요한 테이블은 루트의 [database.sql](../database.sql)에 구역 번호로 있습니다.

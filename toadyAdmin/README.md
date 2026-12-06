@@ -2,7 +2,7 @@
 
 TOADY를 운영하면서 필요한 것들을 모아 둔 관리자 사이트입니다. 지표를 보고, 회원을 제재하고, 이야기와 신고를 처리하고, 공지·FAQ·생활권을 고치고, 수집을 돌리는 일을 여기서 합니다. 사용자 API, 수집기와는 컨테이너를 나눴고 휴대폰에서도 쓸 수 있게 만들었습니다.
 
-Kotlin, Spring Boot 3.5, Thymeleaf, Spring Security, Spring Data JPA(Hibernate), QueryDSL
+Kotlin, Spring Boot 3.5, Thymeleaf, Spring Security, JPA(Hibernate), QueryDSL(OpenFeign 6.x)
 
 주소는 `https://admin.toady.co.kr/admin/`이고, 앞단 nginx가 허용한 IP에서만 열립니다.
 
@@ -74,7 +74,7 @@ com.toady.admin
 - 로그인 계정은 환경변수로 하나만 둡니다. 비밀번호는 시작할 때 BCrypt로 해시해 메모리에 들고 있고, 같은 IP에서 15분 안에 5번 틀리면 15분 동안 막습니다.
 - 세션은 30분 동안 아무것도 안 하면 끝납니다. "로그인 유지"를 고르면 서명된 쿠키로 14일 동안 다시 로그인됩니다. 비밀번호나 서명 키를 바꾸면 로그인 유지가 모두 풀립니다. 쿠키는 `Path=/admin`, `SameSite=Strict`이고, 바꾸는 요청은 모두 CSRF 토큰이 필요합니다.
 - 수집 실행기와 자동 일정 타이머는 수집기 안에 있어서, 관리자 사이트는 공유 토큰으로 수집기 내부 API를 부릅니다. 수집기가 꺼져 있어도 다른 화면은 그대로 열립니다.
-- 작성자가 지운 이야기와 관리자가 숨긴 이야기는 DB에서 둘 다 `DELETE_YN='Y'`라 구분이 안 됩니다. 그래서 숨김 기록을 따로 남기고, 되살리기는 관리자가 숨긴 것만 됩니다.
+- 작성자가 지운 이야기와 관리자가 숨긴 이야기는 DB에서 둘 다 `DELETE_YN='Y'`라 구분이 안 됩니다. 그래서 숨김 기록을 따로 남기고, 되살리기는 관리자가 숨긴 것만 됩니다. 숨김 기록은 숨김이 커밋된 뒤 별도 트랜잭션으로 남깁니다. 기록이 실패해도 숨김은 유지되고(경고 로그만), 숨김이 되돌려지면 기록도 남지 않습니다.
 - 자동 수집이 멈췄는지는 일정의 cron(`|`로 이은 것 모두)으로 '지났어야 할 실행 시각'을 구해, 6시간 유예 뒤에도 그 시각 이후 자동 실행 성공이 없을 때만 알립니다. 주 1회 일정이 주중에 멈춤으로 보이지 않고, 일정을 켜거나 바꾼 직후도 오탐하지 않습니다. 실행 기록이 한 번도 없는 자동 일정도 표에 나옵니다. 수집기에 연결하지 못해 cron을 모르면 자동 성공이 8일 넘게 없을 때만 알립니다.
 - 공고 숨김·위치 저장은 `INSERT … ON DUPLICATE KEY UPDATE` 한 문장으로 해서, 두 관리자가 동시에 저장해도 키 중복이나 교착 상태로 실패하지 않습니다.
 - 재방문은 첫 방문 전 28일 동안 오지 않았던 신규 방문자만 대상으로, 첫 방문 7~13일 뒤에 다시 왔는지로 셉니다. 알림 효과는 첫 주에 알림을 켠 사람과 아닌 사람을 나눠서 봅니다. 다시 와서 켠 사람 때문에 수치가 부풀지 않게 하려는 것입니다.
@@ -83,9 +83,15 @@ com.toady.admin
 
 ```bash
 cp .env.example .env.local
-./run-local.sh            # http://localhost:8083/admin/
-./gradlew test            # 44개, H2, 외부 연결 없음
+./run-local.sh            # http://localhost:8083/admin/ (local 프로필)
+./gradlew -t classes      # 켜 두면 코틀린 저장 때마다 빌드 → 앱 자동 재시작
+./gradlew test            # 45개, H2, 외부 연결 없음
 ```
+
+IntelliJ에서는 `ToadyAdminApplication`을 `local` 프로필로 실행합니다(작업 폴더 `toadyAdmin`). `local` 프로필은 `application.yml` 맨 아래 구역에 있습니다.
+- 화면(`templates`의 html, `static`의 css·js)은 빌드 결과가 아니라 소스 폴더를 바로 읽고 캐시하지 않습니다. 저장 후 브라우저 새로고침만 하면 됩니다.
+- 코틀린은 빌드하면(Build Project ⌘F9 또는 위의 `-t classes`) devtools가 몇 초 안에 앱을 다시 띄웁니다. devtools는 `developmentOnly`라 배포 jar에는 들어가지 않습니다.
+- 실행되는 SQL을 보려면 `LOG_LEVEL_HIBERNATE_SQL=DEBUG`를 넣습니다.
 
 | 환경변수 | 용도 |
 | --- | --- |
@@ -95,12 +101,13 @@ cp .env.example .env.local
 | `ADMIN_SECURE_COOKIE` | 운영(HTTPS)에서 `true` |
 | `SCHEDULER_BASE_URL`, `SCHEDULER_INTERNAL_TOKEN` | 수집기 내부 API 주소와 공유 토큰 |
 | `API_BASE_URL`, `ADMIN_API_TOKEN` | API 내부 API 주소와 공유 토큰(API의 `ADMIN_API_TOKEN`과 같은 값) |
-| `GMAIL_ROLLING_LIMIT`, `GMAIL_AUTH_RESERVE` | 메일 발송 현황 화면의 한도 표시 |
+| `GMAIL_ROLLING_LIMIT`, `GMAIL_AUTH_RESERVE`, `GMAIL_SIGNUP_LIMIT` | 메일 발송 현황 화면의 한도 표시(API와 같은 값) |
 | `TOADY_SITE_URL` | "서비스에서 보기" 링크 앞부분(기본 `https://www.toady.co.kr`, 로컬은 `http://localhost:3000`) |
+| `SERVER_PORT`, `LOG_LEVEL_HIBERNATE_SQL` | 포트(기본 8083), 실행 SQL 로그(기본 끔) |
 
 ## 운영에 처음 올릴 때
 
-1. [database.sql](../database.sql) 19번으로 `toady_admin` 계정과 권한을 만듭니다. 이후 구역(25~27번)의 관리자 권한도 같이 적용합니다.
+1. [database.sql](../database.sql) 19번으로 `toady_admin` 계정과 권한을 만듭니다. 이후 구역(25~27번, 34번)의 관리자 권한도 같이 적용합니다. 엔티티는 권한 있는 컬럼만 매핑하므로, 권한이 빠지면 그 화면만 '권한 없음'이나 빈 칸으로 보입니다.
 2. `openssl rand -hex 32`로 만든 값을 수집기의 `SCHEDULER_INTERNAL_TOKEN`과 이 앱에 같은 값으로 넣습니다. API와 쓰는 `ADMIN_API_TOKEN`도 같은 방식으로 따로 만듭니다.
 3. 서버에 `~/toady/toadyAdmin/.env.prod`를 만들고 `chmod 600` 합니다. 이 파일이 비어 있으면 배포 스크립트가 관리자 컨테이너를 띄우지 않습니다.
 4. 앞단 nginx의 `admin.toady.co.kr` 블록에서 이 앱으로 넘기고, 허용 IP는 서버의 `conf.d/admin-allow.inc`에 둡니다. 로그인 실패 제한이 실제 접속 주소를 쓰도록 `proxy_set_header X-Real-IP $remote_addr;`가 꼭 있어야 합니다. 설정 원본은 루트의 [nginx/toady.conf](../nginx/toady.conf)입니다.
